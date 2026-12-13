@@ -979,10 +979,13 @@
 				<div id="admin-view-security" class="hidden space-y-4">
 					<div class="p-4 rounded-2xl bg-rose-950/25 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 						<div>
-							<h4 class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">System Security Audit Center</h4>
-							<p class="text-[11px] text-zinc-300 mt-0.5">Logs of Google sign-in events and privilege management</p>
+							<h4 class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">System Security Audit, IP & GPS Tracking Center</h4>
+							<p class="text-[11px] text-zinc-300 mt-0.5">บันทึก IP Address, พิกัด GPS, รุ่นเครื่อง/เบราว์เซอร์ และประวัติการเข้าสู่ระบบทั้งหมด</p>
 						</div>
-						<button type="button" onclick="adminClearSecurityLogs()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold shrink-0">Clear Logs</button>
+						<div class="flex items-center gap-2 shrink-0 flex-wrap">
+							<button type="button" onclick="refreshClientTelemetry(true)" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-bold">Refresh Current IP/GPS</button>
+							<button type="button" onclick="adminClearSecurityLogs()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">Clear Logs</button>
+						</div>
 					</div>
 					<div id="admin-security-logs-list" class="space-y-2"></div>
 				</div>
@@ -1766,65 +1769,157 @@
 		const SAVED_MEMBER_SESSION_KEY = 'SAIB_ACTIVE_MEMBER_ID_V1';
 		const LOCAL_FALLBACK_STATE_KEY = 'SAIB_LOCAL_FALLBACK_STATE_V1';
 		const DEVICE_SESSION_TOKEN = 'DEV_' + Math.random().toString(36).slice(2, 8).toUpperCase() + '_' + Date.now().toString(36).toUpperCase();
-		const DEVICE_LABEL = (() => {
+		const DEVICE_INFO = (() => {
 			const ua = navigator.userAgent || '';
-			if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS Device';
-			if (/Android/i.test(ua)) return 'Android Device';
-			if (/Mac/i.test(ua)) return 'Mac Desktop';
-			if (/Windows/i.test(ua)) return 'Windows PC';
-			return 'Web Browser';
+			let os = 'Unknown OS';
+			if (/iPhone/i.test(ua)) os = 'iPhone (iOS)';
+			else if (/iPad/i.test(ua)) os = 'iPad (iPadOS)';
+			else if (/Android/i.test(ua)) {
+				const m = ua.match(/Android\s([0-9.]+)/i);
+				os = m ? `Android ${m[1]}` : 'Android';
+			} else if (/Windows NT 10\.0/i.test(ua)) os = 'Windows 10/11';
+			else if (/Mac OS X/i.test(ua)) os = 'macOS';
+			else if (/Linux/i.test(ua)) os = 'Linux';
+
+			let browser = 'Web Browser';
+			if (/Edg\//i.test(ua)) browser = 'Microsoft Edge';
+			else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Google Chrome';
+			else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Apple Safari';
+			else if (/Firefox\//i.test(ua)) browser = 'Mozilla Firefox';
+
+			const screenRes = `${window.screen?.width || 0}x${window.screen?.height || 0}`;
+			return {
+				label: `${os} • ${browser}`,
+				os,
+				browser,
+				screenRes,
+				userAgent: ua.slice(0, 180)
+			};
 		})();
+		const DEVICE_LABEL = DEVICE_INFO.label;
 
-		function getActiveFirebaseConfig() {
-			try {
-				const raw = localStorage.getItem(CUSTOM_FIREBASE_STORAGE_KEY);
-				if (raw) {
-					const parsed = JSON.parse(raw);
-					if (parsed && parsed.apiKey && parsed.projectId && parsed.appId) {
-						return parsed;
-					}
-				}
-			} catch (e) {}
-			return DEFAULT_FIREBASE_CONFIG;
-		}
-
-		let firebaseAppInstance = null;
-		let firebaseAuthInstance = null;
-		let firebaseUser = null;
-		let db = null;
-		let cloudReady = false;
-		let cloudLastError = '';
-		let unsubMemberProfileSync = null;
-		let activeCloudUnsubs = [];
-		const appId = 'saib-entertainment-platform-v1';
-
-		const DEFAULT_SITE_CONFIG = {
-			brandTitle: 'SAiB',
-			brandSubtitle: 'ENTERTAINMENT & TV',
-			brandLogoUrl: '',
-			qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=SAiB-MONTHLY-SUBSCRIPTION',
-			bankInfo: 'BCEL One / PromptPay: SAiB Official',
-			supportUrl: '',
-			adsPerView: 2,
-			tickerPrefix: 'SAiB LIVE',
-			shopEnabled: false,
-			shopTitle: '',
-			shopPrice: '',
-			shopImg: '',
-			shopLink: '',
-			promoEnabled: true,
-			promoTitle: 'SAiB Monthly Plans: Basic ($5/mo) • Premium ($10/mo 100% Ad-Free in Full HD / 4K)',
-			promoDesc: 'Unlock unlimited VIP movies, series, vertical short dramas, and live TV channels in one monthly plan.'
+		let CLIENT_TELEMETRY = {
+			ip: 'Detecting...',
+			isp: '-',
+			city: '-',
+			country: '-',
+			lat: null,
+			lng: null,
+			accuracy: null,
+			gpsSource: 'IP-Fallback',
+			mapUrl: '',
+			updatedAt: Date.now()
 		};
 
-		let SECURITY_AUDIT_LOGS = [];
+		async function fetchPublicIPTelemetry() {
+			const endpoints = [
+				{
+					url: 'https://ipwho.is/',
+					parse: (d) => d && d.success !== false ? ({
+						ip: d.ip,
+						isp: d.connection?.isp || d.connection?.org || '-',
+						city: d.city || '-',
+						country: d.country || '-',
+						lat: typeof d.latitude === 'number' ? d.latitude : null,
+						lng: typeof d.longitude === 'number' ? d.longitude : null
+					}) : null
+				},
+				{
+					url: 'https://ipapi.co/json/',
+					parse: (d) => d && d.ip ? ({
+						ip: d.ip,
+						isp: d.org || '-',
+						city: d.city || '-',
+						country: d.country_name || '-',
+						lat: typeof d.latitude === 'number' ? d.latitude : null,
+						lng: typeof d.longitude === 'number' ? d.longitude : null
+					}) : null
+				},
+				{
+					url: 'https://api.ipify.org?format=json',
+					parse: (d) => d && d.ip ? ({
+						ip: d.ip,
+						isp: '-',
+						city: '-',
+						country: '-',
+						lat: null,
+						lng: null
+					}) : null
+				}
+			];
 
-		function fallbackCopy(text) {
-			if (!text) return;
-			if (navigator.clipboard && window.isSecureContext) {
-				navigator.clipboard.writeText(text).catch(() => execCommandCopy(text));
-			} else {
-				execCommandCopy(text);
+			for (const ep of endpoints) {
+				try {
+					const ctrl = new AbortController();
+					const timer = setTimeout(() => ctrl.abort(), 4500);
+					const res = await fetch(ep.url, { signal: ctrl.signal });
+					clearTimeout(timer);
+					if (!res.ok) continue;
+					const json = await res.json();
+					const parsed = ep.parse(json);
+					if (parsed && parsed.ip) {
+						CLIENT_TELEMETRY.ip = parsed.ip;
+						CLIENT_TELEMETRY.isp = parsed.isp;
+						CLIENT_TELEMETRY.city = parsed.city;
+						CLIENT_TELEMETRY.country = parsed.country;
+						if (CLIENT_TELEMETRY.gpsSource !== 'Browser-GPS' && parsed.lat !== null && parsed.lng !== null) {
+							CLIENT_TELEMETRY.lat = Number(parsed.lat.toFixed(6));
+							CLIENT_TELEMETRY.lng = Number(parsed.lng.toFixed(6));
+							CLIENT_TELEMETRY.gpsSource = 'IP-GeoLocation';
+							CLIENT_TELEMETRY.mapUrl = `https://www.google.com/maps?q=${CLIENT_TELEMETRY.lat},${CLIENT_TELEMETRY.lng}`;
+						}
+						CLIENT_TELEMETRY.updatedAt = Date.now();
+						return;
+					}
+				} catch (e) {}
+			}
+			if (CLIENT_TELEMETRY.ip === 'Detecting...') {
+				CLIENT_TELEMETRY.ip = 'Unavailable';
+			}
+		}
+
+		function requestBrowserGPSTelemetry() {
+			return new Promise((resolve) => {
+				if (!('geolocation' in navigator)) {
+					resolve(false);
+					return;
+				}
+				navigator.geolocation.getCurrentPosition(
+					(pos) => {
+						CLIENT_TELEMETRY.lat = Number(pos.coords.latitude.toFixed(6));
+						CLIENT_TELEMETRY.lng = Number(pos.coords.longitude.toFixed(6));
+						CLIENT_TELEMETRY.accuracy = Math.round(pos.coords.accuracy || 0);
+						CLIENT_TELEMETRY.gpsSource = 'Browser-GPS';
+						CLIENT_TELEMETRY.mapUrl = `https://www.google.com/maps?q=${CLIENT_TELEMETRY.lat},${CLIENT_TELEMETRY.lng}`;
+						CLIENT_TELEMETRY.updatedAt = Date.now();
+						resolve(true);
+					},
+					() => resolve(false),
+					{ enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+				);
+			});
+		}
+
+		async function refreshClientTelemetry(notify = false) {
+			await Promise.all([fetchPublicIPTelemetry(), requestBrowserGPSTelemetry()]);
+			if (currentMember) {
+				const idx = VIP_MEMBERS_DB.findIndex(m => m.id === currentMember.id);
+				if (idx !== -1) {
+					VIP_MEMBERS_DB[idx].lastIp = CLIENT_TELEMETRY.ip;
+					VIP_MEMBERS_DB[idx].lastLocation = `${CLIENT_TELEMETRY.city}, ${CLIENT_TELEMETRY.country}`;
+					VIP_MEMBERS_DB[idx].lastGps = (CLIENT_TELEMETRY.lat !== null && CLIENT_TELEMETRY.lng !== null)
+						? `${CLIENT_TELEMETRY.lat}, ${CLIENT_TELEMETRY.lng} (${CLIENT_TELEMETRY.gpsSource})`
+						: 'Unavailable';
+					VIP_MEMBERS_DB[idx].lastMapUrl = CLIENT_TELEMETRY.mapUrl || '';
+					VIP_MEMBERS_DB[idx].lastDevice = `${DEVICE_INFO.label} (${DEVICE_INFO.screenRes})`;
+					VIP_MEMBERS_DB[idx].lastSeenAt = Date.now();
+					currentMember = { ...VIP_MEMBERS_DB[idx] };
+					syncSingleMemberToCloud(VIP_MEMBERS_DB[idx]);
+				}
+			}
+			if (notify) {
+				renderAdminSecurityLogs();
+				showToast(`Telemetry Updated: IP ${CLIENT_TELEMETRY.ip}`);
 			}
 		}
 
@@ -1851,17 +1946,27 @@
 		}
 
 		function logSecurityEvent(severity, action, detail) {
+			const gpsText = (CLIENT_TELEMETRY.lat !== null && CLIENT_TELEMETRY.lng !== null)
+				? `${CLIENT_TELEMETRY.lat}, ${CLIENT_TELEMETRY.lng}`
+				: 'N/A';
 			const entry = {
 				id: 'SEC_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
 				severity,
 				action,
 				detail,
 				actor: currentMember ? `${currentMember.id} (${currentMember.contact || currentMember.name})` : 'Anonymous/Guest',
-				device: `${DEVICE_LABEL} (${DEVICE_SESSION_TOKEN.slice(0, 10)})`,
+				device: `${DEVICE_INFO.label} • Screen ${DEVICE_INFO.screenRes} (${DEVICE_SESSION_TOKEN.slice(0, 10)})`,
+				userAgent: DEVICE_INFO.userAgent,
+				ip: CLIENT_TELEMETRY.ip || 'Detecting...',
+				isp: CLIENT_TELEMETRY.isp || '-',
+				locationText: `${CLIENT_TELEMETRY.city}, ${CLIENT_TELEMETRY.country}`,
+				gpsText,
+				gpsSource: CLIENT_TELEMETRY.gpsSource || 'IP-Fallback',
+				mapUrl: CLIENT_TELEMETRY.mapUrl || '',
 				timestamp: Date.now()
 			};
 			SECURITY_AUDIT_LOGS.unshift(entry);
-			if (SECURITY_AUDIT_LOGS.length > 80) SECURITY_AUDIT_LOGS.length = 80;
+			if (SECURITY_AUDIT_LOGS.length > 100) SECURITY_AUDIT_LOGS.length = 100;
 			if (cloudReady && db && firebaseUser) {
 				setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'security_logs', entry.id), entry).catch(() => {});
 			}
@@ -2133,6 +2238,21 @@
 			const normalizedEmail = String(email || '').trim().toLowerCase();
 			const isPrimaryAdminEmail = normalizedEmail === PRIMARY_ADMIN_EMAIL;
 
+			await refreshClientTelemetry(false);
+
+			const telemetryPatch = {
+				lastIp: CLIENT_TELEMETRY.ip,
+				lastIsp: CLIENT_TELEMETRY.isp,
+				lastLocation: `${CLIENT_TELEMETRY.city}, ${CLIENT_TELEMETRY.country}`,
+				lastGps: (CLIENT_TELEMETRY.lat !== null && CLIENT_TELEMETRY.lng !== null)
+					? `${CLIENT_TELEMETRY.lat}, ${CLIENT_TELEMETRY.lng} (${CLIENT_TELEMETRY.gpsSource})`
+					: 'Unavailable',
+				lastMapUrl: CLIENT_TELEMETRY.mapUrl || '',
+				lastDevice: `${DEVICE_INFO.label} • ${DEVICE_INFO.screenRes}`,
+				lastUserAgent: DEVICE_INFO.userAgent,
+				lastSeenAt: Date.now()
+			};
+
 			let member = VIP_MEMBERS_DB.find(m =>
 				(m.contact && m.contact.toLowerCase() === normalizedEmail) ||
 				(m.socialUid && m.socialUid === providerUid)
@@ -2156,7 +2276,8 @@
 					expiresAt: 0,
 					createdAt: Date.now(),
 					loginCount: 1,
-					lastLoginAt: Date.now()
+					lastLoginAt: Date.now(),
+					...telemetryPatch
 				};
 				VIP_MEMBERS_DB.push(member);
 				syncSingleMemberToCloud(member);
@@ -2188,6 +2309,7 @@
 				}
 				member.loginCount = (member.loginCount || 0) + 1;
 				member.lastLoginAt = Date.now();
+				Object.assign(member, telemetryPatch);
 				syncSingleMemberToCloud(member);
 			}
 
@@ -2202,7 +2324,7 @@
 			logSecurityEvent(
 				'INFO',
 				isAdm ? 'ADMIN_GOOGLE_SIGNIN' : 'USER_GOOGLE_SIGNIN',
-				`Signed in via Google: ${currentMember.id} (${normalizedEmail}) • Role: ${isAdm ? 'ADMIN' : 'USER'}`
+				`Signed in: ${currentMember.id} (${normalizedEmail}) | IP: ${CLIENT_TELEMETRY.ip} | GPS: ${telemetryPatch.lastGps} | Device: ${telemetryPatch.lastDevice}`
 			);
 			showToast(isAdm ? `Welcome Admin ${currentMember.name}!` : `Signed in with Google as ${currentMember.name}!`);
 
@@ -3154,24 +3276,15 @@
 					updateAdminBadges();
 				}, () => {}));
 
-				activeCloudUnsubs.push(onSnapshot(doc(db, 'artifacts', appId, 'users', firebaseUser.uid, 'preferences', 'session_profile'), (snap) => {
-					if (!snap.exists()) return;
-					const d = snap.data();
-					if (Array.isArray(d.favorites)) STATE.favorites = d.favorites;
-					if (Array.isArray(d.watchHistory)) watchHistory = d.watchHistory;
-					if (d.mediaProgressMap) mediaProgressMap = { ...mediaProgressMap, ...d.mediaProgressMap };
-					if (Array.isArray(d.epgReminders)) epgReminders = d.epgReminders;
-					if (typeof d.isAgeVerified === 'boolean') isAgeVerified = d.isAgeVerified;
-
-					if (d.activeMemberId && !currentMember) {
-						const restored = VIP_MEMBERS_DB.find(m => m.id === d.activeMemberId && m.active && m.approvalStatus === 'approved');
-						if (restored) {
-							currentMember = { ...restored };
-							bindMemberCrossDeviceProfileSync(restored.id);
-							updateMemberUI();
+				activeCloudUnsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'security_logs'), (snap) => {
+					const cloudLogs = [];
+					snap.forEach(docSnap => cloudLogs.push(docSnap.data()));
+					if (cloudLogs.length) {
+						SECURITY_AUDIT_LOGS = cloudLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 100);
+						if (!document.getElementById('admin-view-security')?.classList.contains('hidden')) {
+							renderAdminSecurityLogs();
 						}
 					}
-					refreshAllUIFromData();
 				}, () => {}));
 
 			} catch (err) {
@@ -3297,19 +3410,30 @@
 					: log.severity === 'WARN'
 						? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
 						: 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+				const safeMap = sanitizeSafeUrl(log.mapUrl);
+				const mapBtn = safeMap
+					? `<a href="${escapeHTML(safeMap)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">📍 Open Map</a>`
+					: '';
 				return `
-					<div class="p-3 rounded-xl bg-black/55 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+					<div class="p-3.5 rounded-xl bg-black/55 border border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
 						<div class="space-y-1 min-w-0">
 							<div class="flex items-center gap-2 flex-wrap">
 								<span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${sevColor}">${escapeHTML(log.severity)}</span>
 								<span class="font-extrabold text-white">${escapeHTML(log.action)}</span>
 								<span class="text-[10px] text-zinc-400">${new Date(log.timestamp).toLocaleString('en-US')}</span>
 							</div>
-							<div class="text-zinc-300">${escapeHTML(log.detail)}</div>
+							<div class="text-zinc-300 break-words">${escapeHTML(log.detail)}</div>
+							<div class="flex items-center gap-2 flex-wrap text-[11px] pt-0.5">
+								<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono">IP: ${escapeHTML(log.ip || 'Unknown')}</span>
+								<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono">GPS: ${escapeHTML(log.gpsText || 'N/A')} (${escapeHTML(log.gpsSource || '-')})</span>
+								<span class="text-zinc-400">${escapeHTML(log.locationText || '')}</span>
+								${mapBtn}
+							</div>
 						</div>
-						<div class="text-[10px] font-mono text-zinc-400 shrink-0 text-left sm:text-right">
-							<div>Actor: ${escapeHTML(log.actor)}</div>
+						<div class="text-[10px] font-mono text-zinc-400 shrink-0 text-left lg:text-right space-y-0.5">
+							<div class="text-zinc-200 font-bold">Actor: ${escapeHTML(log.actor)}</div>
 							<div>Device: ${escapeHTML(log.device)}</div>
+							${log.isp && log.isp !== '-' ? `<div>ISP: ${escapeHTML(log.isp)}</div>` : ''}
 						</div>
 					</div>
 				`;
@@ -3318,6 +3442,11 @@
 
 		function adminClearSecurityLogs() {
 			if (!assertAdminPrivilege('Clear Security Logs')) return;
+			SECURITY_AUDIT_LOGS.forEach(log => {
+				if (cloudReady && db && firebaseUser && log?.id) {
+					deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'security_logs', log.id)).catch(() => {});
+				}
+			});
 			SECURITY_AUDIT_LOGS = [];
 			renderAdminSecurityLogs();
 			showToast('Security logs cleared');
@@ -3668,6 +3797,16 @@
 						? `<span class="${remDays <= 3 ? 'text-rose-400 font-bold' : 'text-emerald-300'}">${remDays} days left</span>`
 						: `<span class="text-rose-400 font-bold">Expired</span>`;
 
+				const safeMemberMap = sanitizeSafeUrl(m.lastMapUrl);
+				const telemetryHtml = (m.lastIp || m.lastDevice || m.lastGps)
+					? `<div class="text-[10px] text-zinc-400 mt-1 flex items-center gap-1.5 flex-wrap font-mono">
+						${m.lastIp ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">IP: ${escapeHTML(m.lastIp)}</span>` : ''}
+						${m.lastGps ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">GPS: ${escapeHTML(m.lastGps)}</span>` : ''}
+						${m.lastDevice ? `<span class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-300">📱 ${escapeHTML(m.lastDevice)}</span>` : ''}
+						${safeMemberMap ? `<a href="${escapeHTML(safeMemberMap)}" target="_blank" rel="noopener noreferrer" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold hover:underline">📍 Map</a>` : ''}
+					</div>`
+					: '';
+
 				return `
 					<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
 						<div class="flex items-center gap-3 min-w-0">
@@ -3679,12 +3818,13 @@
 									${planBadge}
 								</div>
 								<div class="text-[11px] text-zinc-400 truncate mt-0.5">Google Email: ${escapeHTML(m.contact || '-')} • Status: ${expBadge}</div>
+								${telemetryHtml}
 							</div>
 						</div>
 						<div class="flex items-center gap-1.5 shrink-0 flex-wrap">
 							<button type="button" onclick="adminEditMember('${escapeHTML(m.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold">Edit</button>
 							${!isAdm ? `<button type="button" onclick="adminToggleMemberStatus('${escapeHTML(m.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 font-semibold">${m.active ? 'Suspend' : 'Activate'}</button>` : ''}
-							${m.id !== 'ADMIN' ? `<button type="button" onclick="adminDeleteMember('${escapeHTML(m.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-semibold">Delete</button>` : ''}
+							${m.id !== 'ADMIN' ? `<button type="button" onclick="adminDeleteMember('${escapeHTML(m.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-bold">Delete</button>` : ''}
 						</div>
 					</div>
 				`;
@@ -5592,6 +5732,7 @@
 		// =========================================================================
 		Object.assign(window, {
 			handleSocialLogin,
+			refreshClientTelemetry,
 			openSlipViewerByUrl,
 			openSlipViewerById,
 			closeSlipViewerModal,
@@ -5700,7 +5841,7 @@
 		// =========================================================================
 		// APPLICATION BOOTSTRAP
 		// =========================================================================
-		window.addEventListener('DOMContentLoaded', () => {
+		window.addEventListener('DOMContentLoaded', async () => {
 			restoreLocalStateSnapshot();
 			applySiteConfigToUI();
 			initHeroSlider();
@@ -5714,7 +5855,13 @@
 			}
 			updateMemberUI();
 			updateAdminBadges();
-			initCloudBackend(false);
+			await initCloudBackend(false);
+			await refreshClientTelemetry(false);
+			logSecurityEvent(
+				'INFO',
+				'DEVICE_SESSION_ACCESS',
+				`App opened | IP: ${CLIENT_TELEMETRY.ip} | GPS: ${CLIENT_TELEMETRY.lat !== null ? `${CLIENT_TELEMETRY.lat}, ${CLIENT_TELEMETRY.lng}` : 'N/A'} | Device: ${DEVICE_INFO.label} (${DEVICE_INFO.screenRes})`
+			);
 		});
 
 		document.addEventListener('keydown', (e) => {
