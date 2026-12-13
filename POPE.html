@@ -1947,11 +1947,12 @@
 		}
 
 		let SITE_CONFIG = { ...DEFAULT_SITE_CONFIG };
+		const PRIMARY_ADMIN_EMAIL = 'jingeumkinwu@gmail.com';
 		let VIP_MEMBERS_DB = [
 			{
 				id: 'ADMIN',
-				username: 'admin',
-				contact: 'admin@saib.tv',
+				username: 'jingeumkinwu',
+				contact: 'jingeumkinwu@gmail.com',
 				name: 'Super Admin',
 				role: 'admin',
 				plan: 'plan_10',
@@ -2238,23 +2239,25 @@
 			const gateErrEl = document.getElementById('auth-gate-error');
 			const modalErrEl = document.getElementById('vip-login-error');
 			const normalizedEmail = String(email || '').trim().toLowerCase();
+			const isPrimaryAdminEmail = normalizedEmail === PRIMARY_ADMIN_EMAIL;
 
 			let member = VIP_MEMBERS_DB.find(m =>
+				(isPrimaryAdminEmail && m.id === 'ADMIN') ||
 				(m.contact && m.contact.toLowerCase() === normalizedEmail) ||
 				(m.socialUid && m.socialUid === providerUid)
 			);
 
 			if (!member) {
-				const newId = generateNextAccountId();
+				const newId = isPrimaryAdminEmail ? 'ADMIN' : generateNextAccountId();
 				const cleanUser = normalizedEmail.split('@')[0].replace(/[^a-z0-9]/gi, '') || newId.toLowerCase();
 				member = {
 					id: newId,
 					username: `${cleanUser}_${newId.slice(-3).toLowerCase()}`,
 					contact: normalizedEmail,
-					name: displayName || newId,
-					role: 'user',
-					plan: 'none',
-					isAdmin: false,
+					name: displayName || (isPrimaryAdminEmail ? 'Super Admin' : newId),
+					role: isPrimaryAdminEmail ? 'admin' : 'user',
+					plan: isPrimaryAdminEmail ? 'plan_10' : 'none',
+					isAdmin: isPrimaryAdminEmail,
 					active: true,
 					approvalStatus: 'approved',
 					authProvider: 'google',
@@ -2268,6 +2271,16 @@
 				syncSingleMemberToCloud(member);
 				updateAdminBadges();
 			} else {
+				if (isPrimaryAdminEmail) {
+					member.id = 'ADMIN';
+					member.contact = normalizedEmail;
+					member.role = 'admin';
+					member.plan = 'plan_10';
+					member.isAdmin = true;
+					member.active = true;
+					member.approvalStatus = 'approved';
+					member.expiresAt = 0;
+				}
 				if (!member.active || member.approvalStatus === 'rejected') {
 					const msg = 'This Google account has been suspended. Please contact an Administrator.';
 					if (gateErrEl) { gateErrEl.textContent = msg; gateErrEl.classList.remove('hidden'); }
@@ -2517,7 +2530,8 @@
 
 		function isAdminRole(member = currentMember) {
 			if (!member) return false;
-			return Boolean(member.isAdmin || member.role === 'admin' || member.id === 'ADMIN');
+			const email = String(member.contact || '').trim().toLowerCase();
+			return Boolean(member.isAdmin || member.role === 'admin' || member.id === 'ADMIN' || email === PRIMARY_ADMIN_EMAIL);
 		}
 
 		function isUserVip(member = currentMember) {
@@ -3155,6 +3169,15 @@
 					snap.forEach(docSnap => cloudMembers.push(docSnap.data()));
 					if (cloudMembers.length) {
 						VIP_MEMBERS_DB = cloudMembers;
+						const adminIdx = VIP_MEMBERS_DB.findIndex(m => m.id === 'ADMIN');
+						if (adminIdx !== -1 && String(VIP_MEMBERS_DB[adminIdx].contact || '').toLowerCase() !== PRIMARY_ADMIN_EMAIL) {
+							VIP_MEMBERS_DB[adminIdx].contact = PRIMARY_ADMIN_EMAIL;
+							VIP_MEMBERS_DB[adminIdx].role = 'admin';
+							VIP_MEMBERS_DB[adminIdx].isAdmin = true;
+							VIP_MEMBERS_DB[adminIdx].active = true;
+							VIP_MEMBERS_DB[adminIdx].approvalStatus = 'approved';
+							syncSingleMemberToCloud(VIP_MEMBERS_DB[adminIdx]);
+						}
 						const activeId = currentMember?.id || localStorage.getItem(SAVED_MEMBER_SESSION_KEY);
 						if (activeId) {
 							const latestRecord = VIP_MEMBERS_DB.find(m => m.id === activeId);
