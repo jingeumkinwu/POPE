@@ -578,8 +578,37 @@
 				<div id="media-grid" class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4"></div>
 			</section>
 
+			<!-- Professional Legal & Policy Footer (Required for Google OAuth & Production) -->
+			<footer class="mt-8 pt-6 pb-4 border-t border-white/10 text-zinc-400 text-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+				<div class="flex items-center gap-2">
+					<span id="footer-brand-name" class="font-black text-white">SAiB</span>
+					<span>© 2026 All Rights Reserved.</span>
+				</div>
+				<div class="flex items-center gap-4 flex-wrap justify-center">
+					<button type="button" onclick="openLegalModal('terms')" class="hover:text-white transition-colors">Terms of Service</button>
+					<button type="button" onclick="openLegalModal('privacy')" class="hover:text-white transition-colors">Privacy Policy</button>
+					<button type="button" onclick="openLegalModal('dmca')" class="hover:text-white transition-colors">DMCA & Copyright</button>
+					<a id="footer-support-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-amber-400 hover:text-amber-300 font-bold transition-colors">Contact Support ↗</a>
+				</div>
+			</footer>
+
 		</div>
 	</main>
+
+	<!-- =========================================================================
+		 LEGAL & POLICY MODAL (TERMS / PRIVACY / DMCA)
+	========================================================================== -->
+	<div id="legal-info-modal" onclick="if(event.target===this) closeLegalModal()" class="modal-enter fixed inset-0 z-[260] bg-black/88 backdrop-blur-xl hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
+		<div onclick="event.stopPropagation()" class="bg-surface-100 border border-white/15 w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85dvh] flex flex-col">
+			<div class="flex items-center justify-between border-b border-white/10 pb-3">
+				<h3 id="legal-modal-title" class="text-base font-extrabold text-white">Legal Information</h3>
+				<button type="button" onclick="closeLegalModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-zinc-200 flex items-center justify-center">
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+				</button>
+			</div>
+			<div id="legal-modal-body" class="text-xs text-zinc-300 leading-relaxed space-y-3 overflow-y-auto custom-scrollbar pr-1"></div>
+		</div>
+	</div>
 
 	<!-- =========================================================================
 		 FULLSCREEN SLIP VIEWER LIGHTBOX MODAL
@@ -992,11 +1021,92 @@
 				<div id="admin-view-security" class="hidden space-y-4">
 					<div class="p-4 rounded-2xl bg-rose-950/25 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 						<div>
-							<h4 class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">System Security Audit Center</h4>
-							<p class="text-[11px] text-zinc-300 mt-0.5">Logs of Google sign-in events and privilege management</p>
+							<h4 class="text-xs font-extrabold text-rose-300 uppercase tracking-wider">System Security & Anti-Tamper Shield Center</h4>
+							<p class="text-[11px] text-zinc-300 mt-0.5">Real-time logs of Google sign-in, session binding, rate-limiting, and anti-piracy protection</p>
 						</div>
 						<button type="button" onclick="adminClearSecurityLogs()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold shrink-0">Clear Logs</button>
 					</div>
+
+					<!-- Security Protection Toggles -->
+					<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+						<div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+							<div>
+								<div class="text-xs font-extrabold text-white">Anti-Inspect & Right-Click</div>
+								<div class="text-[10px] text-zinc-400">Block DevTools keys & context menu</div>
+							</div>
+							<input type="checkbox" id="sec-toggle-devtools" onchange="toggleSecurityRule('blockDevTools', this.checked)" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+						</div>
+						<div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+							<div>
+								<div class="text-xs font-extrabold text-white">Single-Device Session Lock</div>
+								<div class="text-[10px] text-zinc-400">Prevent $5 Basic account sharing</div>
+							</div>
+							<input type="checkbox" id="sec-toggle-session" onchange="toggleSecurityRule('singleDeviceLock', this.checked)" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+						</div>
+						<div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+							<div>
+								<div class="text-xs font-extrabold text-white">Dynamic Video Watermark</div>
+								<div class="text-[10px] text-zinc-400">Show Account ID overlay on video</div>
+							</div>
+							<input type="checkbox" id="sec-toggle-watermark" onchange="toggleSecurityRule('videoWatermark', this.checked)" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+						</div>
+						<div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+							<div>
+								<div class="text-xs font-extrabold text-white">Anti-Spam Rate Limiter</div>
+								<div class="text-[10px] text-zinc-400">Throttle rapid slip & report spam</div>
+							</div>
+							<input type="checkbox" id="sec-toggle-ratelimit" onchange="toggleSecurityRule('rateLimitGuard', this.checked)" checked class="w-4 h-4 accent-emerald-500 cursor-pointer">
+						</div>
+					</div>
+
+					<!-- Server-Side Firebase Firestore & Storage Security Rules Blueprint -->
+					<div class="p-4 rounded-2xl bg-sky-950/30 border border-sky-400/30 space-y-3">
+						<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+							<div>
+								<h5 class="text-xs font-extrabold text-sky-300 uppercase">Production Firebase Firestore & Storage Rules (Copy & Paste into Firebase Console)</h5>
+								<p class="text-[11px] text-zinc-300 mt-0.5">Enforces server-side Admin verification, protects VIP streams from unauthorized reads, and secures payment slip uploads.</p>
+							</div>
+							<button type="button" onclick="copyFirestoreRulesSnippet()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs shrink-0">Copy Security Rules</button>
+						</div>
+						<pre id="firestore-rules-code-box" class="p-3 rounded-xl bg-black/80 border border-white/10 text-[10.5px] font-mono text-emerald-300 overflow-x-auto custom-scrollbar leading-relaxed select-all">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function isSuperAdmin() {
+      return isSignedIn() &amp;&amp; (
+        request.auth.token.email == 'jingeumkinwu@gmail.com' ||
+        get(/databases/$(database)/documents/artifacts/saib-entertainment-platform-v1/public/data/members/ADMIN).data.contact == request.auth.token.email
+      );
+    }
+    match /artifacts/{appId}/public/data/site_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+    match /artifacts/{appId}/public/data/media_catalog/{mediaId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+    match /artifacts/{appId}/public/data/vip_streams/{mediaId} {
+      allow read: if isSignedIn() &amp;&amp; (isSuperAdmin() || exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/members/$(request.auth.uid)));
+      allow write: if isSuperAdmin();
+    }
+    match /artifacts/{appId}/public/data/members/{memberId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSuperAdmin() || (isSignedIn() &amp;&amp; resource.data.socialUid == request.auth.uid);
+    }
+    match /artifacts/{appId}/public/data/payments/{payId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSuperAdmin();
+    }
+    match /artifacts/{appId}/public/data/member_sync_profiles/{profileKey} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}</pre>
+					</div>
+
 					<div id="admin-security-logs-list" class="space-y-2"></div>
 				</div>
 
@@ -1757,10 +1867,137 @@
 
 	<div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[500] pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw]"></div>
 
+	<!-- Dynamic Anti-Piracy Video Watermark Overlay -->
+	<div id="anti-piracy-watermark" class="fixed top-20 right-5 z-[140] pointer-events-none hidden select-none opacity-35 text-[10px] font-mono font-bold tracking-wider text-white bg-black/40 px-2 py-0.5 rounded border border-white/10"></div>
+
 	<script type="module">
 		import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 		import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 		import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+		import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+		// =========================================================================
+		// ADVANCED SECURITY, ANTI-TAMPER, RATE-LIMITING & SESSION INTEGRITY SHIELD
+		// =========================================================================
+		const SECURITY_CONFIG = {
+			blockDevTools: true,
+			singleDeviceLock: true,
+			videoWatermark: true,
+			rateLimitGuard: true,
+			inactivityTimeoutMs: 45 * 60 * 1000 // 45 minutes idle session protection
+		};
+
+		const RATE_LIMIT_TRACKER = new Map();
+		let lastUserActivityTs = Date.now();
+		let watermarkInterval = null;
+
+		function checkRateLimit(actionKey, maxAttempts = 5, windowMs = 60000) {
+			if (!SECURITY_CONFIG.rateLimitGuard) return true;
+			const now = Date.now();
+			const history = (RATE_LIMIT_TRACKER.get(actionKey) || []).filter(ts => now - ts < windowMs);
+			if (history.length >= maxAttempts) {
+				logSecurityEvent('CRITICAL', 'RATE_LIMIT_BLOCKED', `Blocked rapid requests on "${actionKey}" (${history.length}x in ${Math.round(windowMs / 1000)}s)`);
+				showToast('Security Shield: Too many requests. Please wait a moment.');
+				return false;
+			}
+			history.push(now);
+			RATE_LIMIT_TRACKER.set(actionKey, history);
+			return true;
+		}
+
+		function sanitizePlainText(input, maxLen = 300) {
+			return String(input || '')
+				.replace(/<[^>]*>?/gm, '')
+				.replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+				.trim()
+				.slice(0, maxLen);
+		}
+
+		function toggleSecurityRule(ruleKey, enabled) {
+			if (!assertAdminPrivilege('Toggle Security Rule')) return;
+			SECURITY_CONFIG[ruleKey] = Boolean(enabled);
+			SITE_CONFIG.securityRules = { ...SECURITY_CONFIG };
+			syncMasterCloudConfig();
+			updateWatermarkState();
+			logSecurityEvent('INFO', 'SECURITY_RULE_UPDATED', `Rule "${ruleKey}" set to ${enabled ? 'ENABLED' : 'DISABLED'}`);
+			showToast(`Security setting updated: ${ruleKey}`);
+		}
+
+		function updateWatermarkState() {
+			const wm = document.getElementById('anti-piracy-watermark');
+			if (!wm) return;
+			const isAnyPlayerOpen =
+				document.getElementById('video-modal')?.classList.contains('active') ||
+				document.getElementById('short-drama-modal')?.classList.contains('active') ||
+				!document.getElementById('tv-player-modal')?.classList.contains('hidden');
+
+			if (SECURITY_CONFIG.videoWatermark && isUserLoggedIn() && !isAdminRole() && isAnyPlayerOpen) {
+				wm.textContent = `${currentMember.id} • ${DEVICE_SESSION_TOKEN.slice(4, 10)} • SAiB PROTECTED`;
+				wm.classList.remove('hidden');
+				// Gently shift position every 18s to deter screen cropping/recording
+				const positions = [
+					'top-20 right-5',
+					'bottom-24 left-5',
+					'top-24 left-6',
+					'bottom-28 right-6'
+				];
+				const pos = positions[Math.floor(Date.now() / 18000) % positions.length];
+				wm.className = `fixed ${pos} z-[140] pointer-events-none select-none opacity-35 text-[10px] font-mono font-bold tracking-wider text-white bg-black/45 px-2.5 py-0.5 rounded border border-white/10 transition-all duration-700`;
+			} else {
+				wm.classList.add('hidden');
+			}
+		}
+
+		function initSecurityShieldListeners() {
+			// 1. Block Right-Click & Developer Shortcut Keys for non-admin users
+			document.addEventListener('contextmenu', (e) => {
+				if (SECURITY_CONFIG.blockDevTools && !isAdminRole()) {
+					e.preventDefault();
+				}
+			});
+
+			document.addEventListener('keydown', (e) => {
+				if (!SECURITY_CONFIG.blockDevTools || isAdminRole()) return;
+				const key = (e.key || '').toUpperCase();
+				const isDevShortcut =
+					key === 'F12' ||
+					(e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
+					(e.metaKey && e.altKey && ['I', 'J', 'C'].includes(key)) ||
+					(e.ctrlKey && ['U', 'S'].includes(key)) ||
+					(e.metaKey && ['U', 'S'].includes(key));
+
+				if (isDevShortcut) {
+					e.preventDefault();
+					e.stopPropagation();
+					logSecurityEvent('CRITICAL', 'DEVTOOLS_SHORTCUT_BLOCKED', `Blocked restricted shortcut (${key}) on ${DEVICE_LABEL}`);
+					showToast('Security Shield: Protected content inspection is disabled');
+				}
+			}, true);
+
+			// 2. Track User Activity & Auto-Lock Idle Sessions (45 mins)
+			['click', 'keydown', 'touchstart', 'mousemove'].forEach(evt => {
+				window.addEventListener(evt, () => { lastUserActivityTs = Date.now(); }, { passive: true });
+			});
+
+			setInterval(() => {
+				updateWatermarkState();
+				if (isUserLoggedIn() && !isAdminRole()) {
+					const idleMs = Date.now() - lastUserActivityTs;
+					if (idleMs > SECURITY_CONFIG.inactivityTimeoutMs) {
+						logSecurityEvent('INFO', 'IDLE_SESSION_TIMEOUT', `Auto-logged out inactive session for ${currentMember.id}`);
+						handleMemberLogout();
+						showToast('Session locked due to 45 minutes of inactivity');
+					}
+				}
+			}, 10000);
+
+			// 3. Detect Frame Embedding / Clickjacking attempts
+			try {
+				if (window.top !== window.self) {
+					logSecurityEvent('CRITICAL', 'IFRAME_EMBED_DETECTED', 'Application loaded inside an external iframe');
+				}
+			} catch (e) {}
+		}
 
 		// =========================================================================
 		// REAL FIREBASE CLOUD BACKEND ENGINE (PERMANENT DATABASE PERSISTENCE)
@@ -1811,6 +2048,7 @@
 		let firebaseAuthInstance = null;
 		let firebaseUser = null;
 		let db = null;
+		let storage = null;
 		let cloudReady = false;
 		let cloudLastError = '';
 		let unsubMemberProfileSync = null;
@@ -2362,12 +2600,19 @@
 				member.authProvider = 'google';
 				member.loginCount = (member.loginCount || 0) + 1;
 				member.lastLoginAt = Date.now();
+				member.activeDeviceToken = DEVICE_SESSION_TOKEN;
+				member.activeDeviceLabel = DEVICE_LABEL;
 
 				const idx = VIP_MEMBERS_DB.findIndex(m => m.id === member.id);
 				if (idx !== -1) VIP_MEMBERS_DB[idx] = { ...member };
 				else VIP_MEMBERS_DB.push({ ...member });
 
 				await syncSingleMemberToCloud(member);
+			}
+
+			if (isReturningUser) {
+				member.activeDeviceToken = DEVICE_SESSION_TOKEN;
+				member.activeDeviceLabel = DEVICE_LABEL;
 			}
 
 			currentMember = { ...member };
@@ -3129,15 +3374,84 @@
 			showToast('Bank account details copied to clipboard');
 		}
 
+		function copyFirestoreRulesSnippet() {
+			const code = document.getElementById('firestore-rules-code-box')?.textContent || '';
+			fallbackCopy(code);
+			showToast('Firestore Security Rules copied! Paste them into Firebase Console > Firestore > Rules.');
+		}
+
+		function openLegalModal(type) {
+			const modal = document.getElementById('legal-info-modal');
+			const titleEl = document.getElementById('legal-modal-title');
+			const bodyEl = document.getElementById('legal-modal-body');
+			if (!modal || !titleEl || !bodyEl) return;
+
+			const brand = SITE_CONFIG.brandTitle || 'SAiB';
+			const docs = {
+				terms: {
+					title: `${brand} — Terms of Service`,
+					html: `
+						<p><strong>1. Account & Membership:</strong> Access to ${escapeHTML(brand)} requires a valid Google Account. Monthly subscriptions ($5 Basic or $10 Premium) grant personal, non-transferable streaming access for the active billing cycle.</p>
+						<p><strong>2. Device Policy:</strong> Basic ($5/mo) plans support 1 active stream at a time. Premium ($10/mo) plans support ad-free multi-device streaming.</p>
+						<p><strong>3. Fair Use:</strong> Screen recording, redistributing stream URLs, or automated scraping is strictly prohibited and monitored via dynamic account watermarking.</p>
+					`
+				},
+				privacy: {
+					title: `${brand} — Privacy Policy`,
+					html: `
+						<p><strong>1. Information We Collect:</strong> When you sign in with Google, we securely store your email address, display name, watch history, favorites, and subscription status in Google Firebase Cloud Firestore.</p>
+						<p><strong>2. Data Persistence & Security:</strong> Your profile data is encrypted in transit and synchronized across your devices. We never sell your personal information to third parties.</p>
+						<p><strong>3. Account Control:</strong> You may update your display name or clear your watch history at any time from your profile dashboard.</p>
+					`
+				},
+				dmca: {
+					title: `${brand} — DMCA & Copyright Notice`,
+					html: `
+						<p>${escapeHTML(brand)} respects intellectual property rights and complies with international copyright regulations. Live TV streams and media links are indexed for authorized personal viewing.</p>
+						<p>If you are a copyright owner and wish to report a specific stream or title, please use the in-player <strong>Report Issue</strong> button or contact our administration team directly.</p>
+					`
+				}
+			};
+
+			const selected = docs[type] || docs.terms;
+			titleEl.textContent = selected.title;
+			bodyEl.innerHTML = selected.html;
+			modal.classList.remove('hidden');
+			requestAnimationFrame(() => modal.classList.add('show'));
+		}
+
+		function closeLegalModal() {
+			const modal = document.getElementById('legal-info-modal');
+			modal?.classList.remove('show');
+			setTimeout(() => modal?.classList.add('hidden'), 200);
+		}
+
+		async function uploadSlipToFirebaseStorage(file, accountId) {
+			if (!storage || !firebaseUser) return null;
+			try {
+				const ext = (file.name || 'slip.jpg').split('.').pop() || 'jpg';
+				const filePath = `payment_slips/${appId}/${accountId}_${Date.now()}.${ext}`;
+				const fileRef = storageRef(storage, filePath);
+				await uploadBytes(fileRef, file, { contentType: file.type || 'image/jpeg' });
+				return await getDownloadURL(fileRef);
+			} catch (err) {
+				return null;
+			}
+		}
+
+		let currentSlipFileObj = null;
+
 		async function previewSlipImage(e) {
 			const file = e.target.files?.[0];
 			const preview = document.getElementById('pay-slip-preview');
 			const previewBtn = document.getElementById('pay-slip-preview-btn');
 			if (!file) {
 				currentSlipBase64 = '';
+				currentSlipFileObj = null;
 				previewBtn?.classList.add('hidden');
 				return;
 			}
+			currentSlipFileObj = file;
 			try {
 				currentSlipBase64 = await compressImageToDataURL(file, 640, 0.72);
 				if (preview && previewBtn) {
@@ -3149,18 +3463,37 @@
 			}
 		}
 
-		function submitPaymentSlip(e) {
+		async function submitPaymentSlip(e) {
 			e.preventDefault();
-			const accountId = document.getElementById('pay-account-id').value.trim().toUpperCase();
-			const packageName = document.getElementById('pay-pkg-name').value.trim();
-			const planCode = document.getElementById('pay-pkg-code').value;
-			const months = parseInt(document.getElementById('pay-pkg-months').value, 10) || 1;
+			if (!checkRateLimit('submit_payment_slip', 3, 60000)) return;
+
+			const accountId = sanitizePlainText(document.getElementById('pay-account-id').value, 32).toUpperCase();
+			const packageName = sanitizePlainText(document.getElementById('pay-pkg-name').value, 120);
+			const planCode = sanitizePlainText(document.getElementById('pay-pkg-code').value, 24);
+			const months = Math.min(24, Math.max(1, parseInt(document.getElementById('pay-pkg-months').value, 10) || 1));
 			const totalUsd = parseFloat(document.getElementById('pay-total-usd').value) || 10;
-			const refNote = document.getElementById('pay-ref-note').value.trim() || '-';
+			const refNote = sanitizePlainText(document.getElementById('pay-ref-note').value, 160) || '-';
 
 			if (!accountId) return showToast('Please enter your Account ID');
+			if (currentMember && !isAdminRole() && accountId !== currentMember.id.toUpperCase()) {
+				logSecurityEvent('CRITICAL', 'PAYMENT_ID_MISMATCH', `User ${currentMember.id} attempted slip submission for ${accountId}`);
+				return showToast(`Security Check: Account ID must match your logged-in ID (${currentMember.id})`);
+			}
 			if (!currentSlipBase64 && refNote === '-') {
 				return showToast('Please attach a receipt image or enter a reference number');
+			}
+
+			const submitBtn = document.getElementById('pay-submit-btn');
+			if (submitBtn) {
+				submitBtn.disabled = true;
+				submitBtn.textContent = 'Uploading Proof to Cloud...';
+			}
+
+			// Attempt Firebase Cloud Storage upload first (prevents 1MB Firestore doc bloat), fallback to compressed Base64
+			let finalSlipUrl = currentSlipBase64;
+			if (currentSlipFileObj) {
+				const cloudStorageUrl = await uploadSlipToFirebaseStorage(currentSlipFileObj, accountId);
+				if (cloudStorageUrl) finalSlipUrl = cloudStorageUrl;
 			}
 
 			const payReq = {
@@ -3172,7 +3505,7 @@
 				months,
 				totalUsd,
 				refNote,
-				slipImage: currentSlipBase64,
+				slipImage: finalSlipUrl,
 				status: 'pending',
 				timestamp: Date.now()
 			};
@@ -3181,7 +3514,13 @@
 			syncSinglePaymentToCloud(payReq);
 			updateAdminBadges();
 
+			if (submitBtn) {
+				submitBtn.disabled = false;
+				submitBtn.textContent = 'Submit Payment Proof';
+			}
+
 			currentSlipBase64 = '';
+			currentSlipFileObj = null;
 			document.getElementById('pay-slip-file').value = '';
 			document.getElementById('pay-slip-preview-btn')?.classList.add('hidden');
 			document.getElementById('pay-ref-note').value = '';
@@ -3285,7 +3624,12 @@
 			const unsubMaster = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'site_config', 'master'), (snap) => {
 				if (snap.exists()) {
 					const data = snap.data();
-					if (data.SITE_CONFIG) SITE_CONFIG = { ...DEFAULT_SITE_CONFIG, ...data.SITE_CONFIG };
+					if (data.SITE_CONFIG) {
+						SITE_CONFIG = { ...DEFAULT_SITE_CONFIG, ...data.SITE_CONFIG };
+						if (SITE_CONFIG.securityRules) {
+							Object.assign(SECURITY_CONFIG, SITE_CONFIG.securityRules);
+						}
+					}
 					if (Array.isArray(data.CHANNELS_DATA)) CHANNELS_DATA = data.CHANNELS_DATA;
 					if (Array.isArray(data.ADS_DATABASE)) ADS_DATABASE = data.ADS_DATABASE;
 					applySiteBranding();
@@ -3351,6 +3695,21 @@
 								const prevActive = currentMember.active;
 								currentMember = { ...updated };
 								updateMemberUI();
+
+								// Single-Device Session Enforcement for Basic $5 Plan & Free Accounts
+								const isMultiDeviceAllowed = isAdminRole(currentMember) || (isUserVip(currentMember) && currentMember.plan === 'plan_10');
+								if (
+									SECURITY_CONFIG.singleDeviceLock &&
+									!isMultiDeviceAllowed &&
+									updated.activeDeviceToken &&
+									updated.activeDeviceToken !== DEVICE_SESSION_TOKEN
+								) {
+									logSecurityEvent('CRITICAL', 'CONCURRENT_DEVICE_KICK', `Account ${currentMember.id} logged in on another device (${updated.activeDeviceLabel || 'Unknown'})`);
+									handleMemberLogout();
+									showToast('Security Alert: Your account was signed in on another device.');
+									return;
+								}
+
 								if (!currentMember.active) {
 									showToast('Your account has been suspended by an Administrator');
 								} else if (prevPlan !== currentMember.plan || prevExp !== currentMember.expiresAt || prevActive !== currentMember.active) {
@@ -3440,6 +3799,7 @@
 				firebaseAppInstance = existingApps.find(a => a.name === appName) || initializeApp(activeConfig, appName);
 				firebaseAuthInstance = getAuth(firebaseAppInstance);
 				db = getFirestore(firebaseAppInstance);
+				try { storage = getStorage(firebaseAppInstance); } catch (stErr) { storage = null; }
 
 				unsubAuthState = onAuthStateChanged(firebaseAuthInstance, async (user) => {
 					if (user) {
@@ -3495,10 +3855,22 @@
 			const subEl = document.getElementById('site-brand-subtitle');
 			const logoImg = document.getElementById('site-brand-logo-img');
 			const gateTitleEl = document.getElementById('auth-gate-brand-title');
+			const footerBrandEl = document.getElementById('footer-brand-name');
+			const footerSupportEl = document.getElementById('footer-support-link');
 
 			if (titleEl) titleEl.textContent = SITE_CONFIG.brandTitle || 'SAiB';
 			if (gateTitleEl) gateTitleEl.textContent = SITE_CONFIG.brandTitle || 'SAiB';
+			if (footerBrandEl) footerBrandEl.textContent = SITE_CONFIG.brandTitle || 'SAiB';
 			if (subEl) subEl.textContent = SITE_CONFIG.brandSubtitle || 'ENTERTAINMENT & TV';
+			if (footerSupportEl) {
+				const safeSupport = sanitizeSafeUrl(SITE_CONFIG.supportUrl);
+				if (safeSupport) {
+					footerSupportEl.href = safeSupport;
+					footerSupportEl.classList.remove('hidden');
+				} else {
+					footerSupportEl.classList.add('hidden');
+				}
+			}
 			if (logoImg) {
 				const safeLogo = sanitizeSafeUrl(SITE_CONFIG.brandLogoUrl);
 				if (safeLogo) {
@@ -4559,15 +4931,45 @@
 				tvHlsInstance = new Hls();
 				tvHlsInstance.loadSource(safeUrl);
 				tvHlsInstance.attachMedia(video);
-				tvHlsInstance.on(Hls.Events.MANIFEST_PARSED, onReady);
+				tvHlsInstance.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+					populateTVQualityMenu(data?.levels || []);
+					onReady();
+				});
 				tvHlsInstance.on(Hls.Events.ERROR, (_, data) => {
 					if (data.fatal && loader) loader.style.display = 'none';
 				});
 			} else {
+				populateTVQualityMenu([]);
 				video.src = safeUrl;
 				video.onloadedmetadata = onReady;
 				video.onerror = () => { if (loader) loader.style.display = 'none'; };
 			}
+		}
+
+		function populateTVQualityMenu(levels) {
+			const container = document.getElementById('qualityOptions');
+			if (!container) return;
+			if (!levels || !levels.length) {
+				container.innerHTML = `<div class="quality-option active" onclick="setTVStreamQuality(-1)"><span>Auto (Default)</span><span>✓</span></div>`;
+				return;
+			}
+			let html = `<div class="quality-option ${preferredQuality === -1 ? 'active' : ''}" onclick="setTVStreamQuality(-1)"><span>Auto</span><span>${preferredQuality === -1 ? '✓' : ''}</span></div>`;
+			levels.forEach((lvl, idx) => {
+				const label = lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`;
+				const isSelected = preferredQuality === idx;
+				html += `<div class="quality-option ${isSelected ? 'active' : ''}" onclick="setTVStreamQuality(${idx})"><span>${escapeHTML(label)}</span><span>${isSelected ? '✓' : ''}</span></div>`;
+			});
+			container.innerHTML = html;
+		}
+
+		function setTVStreamQuality(levelIdx) {
+			preferredQuality = levelIdx;
+			if (tvHlsInstance) {
+				tvHlsInstance.currentLevel = levelIdx;
+				populateTVQualityMenu(tvHlsInstance.levels || []);
+			}
+			document.getElementById('qualityMenu')?.classList.remove('show');
+			showToast(levelIdx === -1 ? 'Quality: Auto' : `Quality switched`);
 		}
 
 		function closeTV() {
@@ -4625,15 +5027,24 @@
 			if (isHidden && activeTVChannel) {
 				document.getElementById('epgModalTitle').textContent = `${activeTVChannel.title} — Schedule`;
 				const sched = activeTVChannel.schedule || [];
-				document.getElementById('epgModalContent').innerHTML = sched.map(s => `
-					<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
-						<div>
-							<div class="text-xs font-extrabold text-amber-400">${escapeHTML(s.start)} - ${escapeHTML(s.end)}</div>
-							<div class="text-xs font-bold text-white mt-0.5">${escapeHTML(s.title)}</div>
+				document.getElementById('epgModalContent').innerHTML = sched.map((s, idx) => {
+					const remKey = `${activeTVChannel.id}_${idx}_${s.start}`;
+					const isReminded = epgReminders.includes(remKey);
+					return `
+						<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+							<div class="min-w-0">
+								<div class="text-xs font-extrabold text-amber-400">${escapeHTML(s.start)} - ${escapeHTML(s.end)}</div>
+								<div class="text-xs font-bold text-white mt-0.5 truncate">${escapeHTML(s.title)}</div>
+							</div>
+							<div class="flex items-center gap-1.5 shrink-0">
+								<button type="button" onclick="toggleEPGReminder('${escapeHTML(remKey)}', '${escapeHTML(s.title)}')" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${isReminded ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-white/10 border-white/15 text-zinc-200 hover:bg-white/20'}">
+									${isReminded ? '🔔 Reminded' : '🔔 Remind'}
+								</button>
+								<button type="button" onclick="loadTVStream('${escapeHTML(s.tv)}');toggleEPGModal();" class="px-3 py-1.5 rounded-lg bg-white text-black text-[11px] font-extrabold">Watch</button>
+							</div>
 						</div>
-						<button type="button" onclick="loadTVStream('${escapeHTML(s.tv)}');toggleEPGModal();" class="px-3 py-1.5 rounded-lg bg-white text-black text-[11px] font-extrabold">Watch</button>
-					</div>
-				`).join('');
+					`;
+				}).join('');
 				modal.classList.remove('hidden');
 				requestAnimationFrame(() => modal.classList.add('show'));
 			} else {
@@ -4642,12 +5053,31 @@
 			}
 		}
 
+		function toggleEPGReminder(remKey, programTitle) {
+			const idx = epgReminders.indexOf(remKey);
+			if (idx === -1) {
+				epgReminders.push(remKey);
+				showToast(`Reminder saved for "${programTitle}"`);
+			} else {
+				epgReminders.splice(idx, 1);
+				showToast(`Reminder removed for "${programTitle}"`);
+			}
+			syncUserPrivatePreferencesToCloud();
+			// Refresh EPG list UI
+			const modal = document.getElementById('epg-modal');
+			if (modal && !modal.classList.contains('hidden')) {
+				modal.classList.add('hidden');
+				toggleEPGModal();
+			}
+		}
+
 		function reportBrokenContent(type) {
+			if (!checkRateLimit('report_broken_link', 4, 60000)) return;
 			const rep = {
 				id: 'REP_' + Date.now(),
-				type,
-				title: type === 'tv' ? (activeTVChannel?.title || 'Live TV') : (STATE.currentPlayingItem?.title || 'VOD Media'),
-				detail: type === 'tv' ? currentPlayingTvUrl : `Episode ${STATE.currentEpisodeIndex + 1}`,
+				type: sanitizePlainText(type, 20),
+				title: sanitizePlainText(type === 'tv' ? (activeTVChannel?.title || 'Live TV') : (STATE.currentPlayingItem?.title || 'VOD Media'), 120),
+				detail: sanitizePlainText(type === 'tv' ? currentPlayingTvUrl : `Episode ${STATE.currentEpisodeIndex + 1}`, 240),
 				reporter: currentMember?.id || 'Member',
 				timestamp: Date.now()
 			};
@@ -5352,6 +5782,15 @@
 		}
 
 		function renderAdminSecurityLogs() {
+			const devChk = document.getElementById('sec-toggle-devtools');
+			const sesChk = document.getElementById('sec-toggle-session');
+			const wmChk = document.getElementById('sec-toggle-watermark');
+			const rlChk = document.getElementById('sec-toggle-ratelimit');
+			if (devChk) devChk.checked = Boolean(SECURITY_CONFIG.blockDevTools);
+			if (sesChk) sesChk.checked = Boolean(SECURITY_CONFIG.singleDeviceLock);
+			if (wmChk) wmChk.checked = Boolean(SECURITY_CONFIG.videoWatermark);
+			if (rlChk) rlChk.checked = Boolean(SECURITY_CONFIG.rateLimitGuard);
+
 			const list = document.getElementById('admin-security-logs-list');
 			if (!list) return;
 			if (!SECURITY_AUDIT_LOGS.length) {
@@ -5363,7 +5802,7 @@
 					<div class="min-w-0">
 						<span class="font-black ${l.severity === 'CRITICAL' ? 'text-rose-400' : 'text-emerald-400'}">[${escapeHTML(l.action)}]</span>
 						<span class="text-zinc-200 ml-1">${escapeHTML(l.detail)}</span>
-						<div class="text-[10px] text-zinc-500 mt-0.5">${escapeHTML(l.actor)} • ${new Date(l.timestamp).toLocaleString('en-US')}</div>
+						<div class="text-[10px] text-zinc-500 mt-0.5">${escapeHTML(l.actor)} • ${escapeHTML(l.device || '')} • ${new Date(l.timestamp).toLocaleString('en-US')}</div>
 					</div>
 				</div>
 			`).join('');
@@ -5550,6 +5989,12 @@
 		// EXPOSE GLOBAL HANDLERS FOR INLINE EVENT ATTRIBUTES
 		// =========================================================================
 		Object.assign(window, {
+			openLegalModal,
+			closeLegalModal,
+			copyFirestoreRulesSnippet,
+			setTVStreamQuality,
+			toggleEPGReminder,
+			toggleSecurityRule,
 			handleSocialLogin,
 			openMemberLoginModal,
 			closeMemberLoginModal,
@@ -5653,12 +6098,22 @@
 		// BOOTSTRAP APPLICATION
 		// =========================================================================
 		document.addEventListener('DOMContentLoaded', () => {
+			initSecurityShieldListeners();
 			restoreLocalStateSnapshot();
 			applySiteBranding();
 			enforceAuthGateState();
 			refreshAllUIFromData();
 			startHeroAutoSlide();
 			initCloudBackend();
+
+			// Glass Header Scroll Effect Listener
+			const mainScrollEl = document.getElementById('main-container');
+			const mainHeaderEl = document.getElementById('main-header');
+			if (mainScrollEl && mainHeaderEl) {
+				mainScrollEl.addEventListener('scroll', () => {
+					mainHeaderEl.classList.toggle('scrolled', mainScrollEl.scrollTop > 16);
+				}, { passive: true });
+			}
 
 			// Live TV Volume & Clock Bindings
 			const volSlider = document.getElementById('volumeSlider');
