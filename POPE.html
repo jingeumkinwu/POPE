@@ -313,7 +313,7 @@
 <body class="antialiased font-sans bg-darkbg text-zinc-100 h-dvh w-full overflow-hidden flex flex-col selection:bg-white selection:text-black">
 
 	<!-- =========================================================================
-		 MANDATORY AUTHENTICATION GATE (USER GOOGLE SIGN-IN ONLY + PORTAL SWITCH)
+		 MANDATORY AUTHENTICATION GATE (BLOCKS ACCESS UNTIL SIGN UP / LOGIN)
 	========================================================================== -->
 	<div id="auth-gate-screen" class="fixed inset-0 z-[400] bg-darkbg flex items-center justify-center p-4 overflow-y-auto">
 		<div class="absolute inset-0 pointer-events-none overflow-hidden">
@@ -330,7 +330,7 @@
 				</div>
 				<h1 id="gate-brand-title" class="text-2xl sm:text-3xl font-black text-white tracking-tight">SAiB</h1>
 				<p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-					กรุณาสมัครสมาชิก (Sign Up) หรือเข้าสู่ระบบ (Log In) ด้วยบัญชี Google เพื่อเข้าสู่หน้าหลักสำหรับสมาชิก
+					กรุณาสมัครสมาชิก (Sign Up) หรือเข้าสู่ระบบ (Log In) ก่อนเข้าใช้งานแพลตฟอร์มรับชมภาพยนตร์ ซีรีส์ ละครสั้น และทีวีสด 24 ชม.
 				</p>
 			</div>
 
@@ -353,62 +353,20 @@
 				<div>หากยังไม่มีบัญชี ระบบจะสร้างบัญชีสมาชิกให้ทันทีเมื่อเชื่อมต่อ Google</div>
 			</div>
 
-			<!-- Dedicated Admin Portal Switcher -->
-			<div class="pt-3 border-t border-white/10 flex items-center justify-center">
-				<button type="button" onclick="openDedicatedAdminPortal()" class="px-4 py-2 rounded-xl bg-rose-600/15 hover:bg-rose-600/25 border border-rose-500/30 text-rose-300 text-xs font-extrabold flex items-center gap-2 transition-all">
-					<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-					<span>ไปที่ระบบจัดการหลังบ้าน (Admin Portal) ↗</span>
+			<!-- Admin Login Accordion -->
+			<div class="pt-2 border-t border-white/10 text-center">
+				<button type="button" onclick="document.getElementById('gate-admin-login-form').classList.toggle('hidden')" class="text-[11px] font-semibold text-zinc-500 hover:text-zinc-300 transition-colors">
+					เข้าสู่ระบบสำหรับผู้ดูแลระบบ (Admin Login) ▾
 				</button>
-			</div>
-		</div>
-	</div>
-
-	<!-- =========================================================================
-		 SEPARATE ADMIN LOGIN GATE (DEDICATED ADMINISTRATOR PORTAL)
-	========================================================================== -->
-	<div id="admin-gate-screen" class="hidden fixed inset-0 z-[450] bg-[#07070A] flex items-center justify-center p-4 overflow-y-auto">
-		<div class="absolute inset-0 pointer-events-none overflow-hidden">
-			<div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[90vw] h-[50vh] bg-gradient-to-b from-rose-600/20 via-red-900/10 to-transparent blur-3xl"></div>
-		</div>
-
-		<div class="relative z-10 w-full max-w-md bg-surface-100/95 backdrop-blur-2xl border border-rose-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
-			<div class="flex items-center justify-between">
-				<button type="button" onclick="closeDedicatedAdminPortal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-300 text-xs font-bold flex items-center gap-1.5 transition-all">
-					<span>← กลับหน้าสมาชิก</span>
-				</button>
-				<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase tracking-widest">ADMIN PORTAL</span>
-			</div>
-
-			<div class="text-center space-y-2">
-				<div class="w-16 h-16 mx-auto rounded-2xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-xl">
-					<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-				</div>
-				<h2 class="text-2xl font-black text-white tracking-tight">SAiB Admin Control</h2>
-				<p class="text-xs text-zinc-400">ระบบจัดการหลังบ้านแยกส่วนสำหรับผู้ดูแลระบบเท่านั้น (Administrators Only)</p>
-			</div>
-
-			<form onsubmit="handleGateAdminLogin(event)" class="space-y-4">
-				<div>
-					<label class="block text-[11px] font-bold text-zinc-300 uppercase mb-1.5">Admin ID</label>
-					<input type="text" id="gate-admin-id" placeholder="กรอกรหัสผู้ดูแลระบบ (เช่น ADMIN)" required autocomplete="off" class="w-full bg-black/60 border border-white/15 focus:border-rose-500 rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none font-mono uppercase">
-				</div>
-				<div>
-					<label class="block text-[11px] font-bold text-zinc-300 uppercase mb-1.5">Admin Password</label>
+				<form id="gate-admin-login-form" onsubmit="handleGateAdminLogin(event)" class="hidden mt-3 p-3.5 rounded-2xl bg-black/65 border border-white/10 space-y-2.5 text-left">
+					<div class="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider">Admin Control Login</div>
+					<input type="text" id="gate-admin-id" placeholder="Admin ID (เช่น ADMIN)" required autocomplete="off" class="w-full bg-surface-200 border border-white/15 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none">
 					<div class="relative">
-						<input type="password" id="gate-admin-pass" placeholder="กรอกรหัสผ่านผู้ดูแลระบบ" required class="w-full bg-black/60 border border-white/15 focus:border-rose-500 rounded-2xl px-4 py-3 pr-14 text-sm text-white placeholder-zinc-500 outline-none">
-						<button type="button" onclick="toggleVipPasswordVisibility('gate-admin-pass')" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white font-bold">Show</button>
+						<input type="password" id="gate-admin-pass" placeholder="Admin Password" required class="w-full bg-surface-200 border border-white/15 focus:border-amber-400 rounded-xl px-3 py-2 pr-12 text-xs text-white placeholder-zinc-500 outline-none">
+						<button type="button" onclick="toggleVipPasswordVisibility('gate-admin-pass')" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-zinc-400 hover:text-white font-semibold">Show</button>
 					</div>
-				</div>
-
-				<p id="admin-gate-error" class="hidden text-xs text-rose-400 font-semibold text-center bg-rose-500/10 border border-rose-500/20 rounded-xl py-2.5 px-3"></p>
-
-				<button type="submit" class="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow-xl transition-all active:scale-95">
-					เข้าสู่ระบบผู้ดูแลระบบ (Admin Sign In)
-				</button>
-			</form>
-
-			<div class="p-3 rounded-2xl bg-black/50 border border-white/10 text-[11px] text-zinc-400 text-center">
-				<span class="text-zinc-300 font-bold">Tip:</span> สามารถเข้าตรงได้ผ่าน URL <code class="text-rose-300 font-mono">?admin=1</code> หรือ <code class="text-rose-300 font-mono">#admin</code>
+					<button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition-all">Log In as Admin</button>
+				</form>
 			</div>
 		</div>
 	</div>
@@ -634,18 +592,22 @@
 	</main>
 
 	<!-- =========================================================================
-		 FULL-SCREEN PAYMENT SLIP VIEWER MODAL
+		 FULLSCREEN SLIP VIEWER LIGHTBOX MODAL
 	========================================================================== -->
-	<div id="slip-viewer-modal" onclick="if(event.target===this) closeSlipViewerModal()" class="modal-enter fixed inset-0 z-[480] bg-black/92 backdrop-blur-xl hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
-		<div onclick="event.stopPropagation()" class="bg-surface-100 border border-white/15 w-full max-w-xl rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3 max-h-[90dvh]">
-			<div class="flex items-center justify-between gap-2">
+	<div id="slip-viewer-modal" onclick="if(event.target===this) closeSlipViewerModal()" class="modal-enter fixed inset-0 z-[250] bg-black/92 backdrop-blur-2xl hidden flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true">
+		<div onclick="event.stopPropagation()" class="bg-surface-100 border border-white/20 w-full max-w-lg rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3 max-h-[92dvh]">
+			<div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
 				<div class="min-w-0">
-					<h4 id="slip-viewer-title" class="text-sm font-black text-white truncate">Payment Receipt</h4>
-					<p id="slip-viewer-meta" class="text-[11px] text-zinc-400 truncate"></p>
+					<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase">PAYMENT SLIP</span>
+					<h4 id="slip-viewer-title" class="text-xs sm:text-sm font-extrabold text-white truncate mt-1">Payment Receipt</h4>
+					<p id="slip-viewer-meta" class="text-[10px] text-zinc-400 truncate"></p>
 				</div>
-				<div class="flex items-center gap-2 shrink-0">
-					<a id="slip-viewer-download" href="#" download class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">Download</a>
-					<button type="button" onclick="closeSlipViewerModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center">
+				<div class="flex items-center gap-1.5 shrink-0">
+					<a id="slip-viewer-download" href="#" download="payment-slip.jpg" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-colors flex items-center gap-1">
+						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+						<span>Save Image</span>
+					</a>
+					<button type="button" onclick="closeSlipViewerModal()" aria-label="Close Slip Viewer" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-zinc-200 flex items-center justify-center transition-colors">
 						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
 					</button>
 				</div>
@@ -910,30 +872,24 @@
 	</div>
 
 	<!-- =========================================================================
-		 STANDALONE 100% FULL CONTROL ADMIN WORKSPACE (SEPARATE FROM USER UI)
+		 100% FULL CONTROL ADMIN DASHBOARD MODAL (CENTRAL MODERATION HUB)
 	========================================================================== -->
-	<div id="admin-panel-modal" class="fixed inset-0 z-[460] bg-[#060609] hidden flex flex-col w-full h-dvh overflow-hidden" role="dialog" aria-modal="true">
-		<div class="bg-surface-100 w-full h-full flex flex-col overflow-hidden">
-			<!-- Top Admin Workspace Bar -->
-			<div class="px-3.5 sm:px-6 py-3.5 bg-surface-200 border-b border-rose-500/25 flex items-center justify-between shrink-0 gap-2 pt-safe">
-				<div class="flex items-center gap-2.5 min-w-0">
-					<span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0 shadow">DEDICATED ADMIN</span>
-					<div class="min-w-0">
-						<h3 class="text-xs sm:text-base font-black text-white truncate">SAiB System Management & Control Center</h3>
-						<p class="text-[10px] text-zinc-400 hidden sm:block">ระบบจัดการหลังบ้านแยกส่วนอิสระ • ควบคุมสมาชิก การชำระเงิน ภาพยนตร์ และทีวีสด</p>
-					</div>
+	<div id="admin-panel-modal" onclick="if(event.target===this) closeAdminPanel()" class="modal-enter fixed inset-0 z-[180] bg-black/92 backdrop-blur-2xl hidden flex items-center justify-center p-2 sm:p-5" role="dialog" aria-modal="true">
+		<div onclick="event.stopPropagation()" class="bg-surface-100 border border-white/15 w-full max-w-6xl rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[92dvh]">
+			<!-- Header -->
+			<div class="px-3.5 sm:px-5 py-3 bg-surface-200/90 border-b border-white/10 flex items-center justify-between shrink-0 gap-2">
+				<div class="flex items-center gap-2 min-w-0">
+					<span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">ADMIN</span>
+					<h3 class="text-xs sm:text-base font-extrabold text-white truncate">SAiB System Management & Control Center</h3>
 				</div>
-				<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-					<button type="button" onclick="adminExportBackupJSON()" class="hidden md:inline-flex px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">Export JSON</button>
-					<label class="hidden md:inline-flex px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-bold text-amber-300 cursor-pointer">
-						Import JSON
+				<div class="flex items-center gap-1.5 shrink-0">
+					<button type="button" onclick="adminExportBackupJSON()" class="hidden xs:inline-flex px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">Export</button>
+					<label class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-bold text-amber-300 cursor-pointer">
+						Import
 						<input type="file" accept=".json" onchange="adminImportBackupJSON(event)" class="hidden">
 					</label>
-					<button type="button" onclick="switchAdminToUserPreview()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold border border-white/15 flex items-center gap-1 transition-all" title="ดูหน้าเว็บฝั่งสมาชิก">
-						<span>ดูหน้าเว็บสมาชิก</span>
-					</button>
-					<button type="button" onclick="handleMemberLogout()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold shadow transition-all">
-						ออกจากระบบ Admin
+					<button type="button" onclick="closeAdminPanel()" aria-label="Close Admin" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/25 text-zinc-200 flex items-center justify-center">
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
 					</button>
 				</div>
 			</div>
@@ -1840,202 +1796,38 @@
 		import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 		// =========================================================================
-		// DEDICATED ADMIN PORTAL NAVIGATION & SEPARATION
+		// REAL FIREBASE CLOUD BACKEND ENGINE (GOOGLE AUTH + REAL FIRESTORE)
 		// =========================================================================
-		function openDedicatedAdminPortal() {
-			document.getElementById('auth-gate-screen')?.classList.add('hidden');
-			document.getElementById('admin-gate-screen')?.classList.remove('hidden');
-			document.getElementById('admin-gate-error')?.classList.add('hidden');
-		}
-
-		function closeDedicatedAdminPortal() {
-			document.getElementById('admin-gate-screen')?.classList.add('hidden');
-			if (!isUserLoggedIn()) {
-				document.getElementById('auth-gate-screen')?.classList.remove('hidden');
-			}
-			try {
-				if (window.location.search.includes('admin') || window.location.hash.includes('admin')) {
-					window.history.replaceState({}, '', window.location.pathname);
-				}
-			} catch (e) {}
-		}
-
-		function switchAdminToUserPreview() {
-			document.getElementById('admin-panel-modal')?.classList.add('hidden');
-			document.getElementById('admin-gate-screen')?.classList.add('hidden');
-			document.getElementById('auth-gate-screen')?.classList.add('hidden');
-			document.getElementById('main-header')?.classList.remove('hidden');
-			document.getElementById('main-container')?.classList.remove('hidden');
-			showToast('กำลังดูตัวอย่างหน้าเว็บฝั่งสมาชิก (กดปุ่ม Admin ด้านบนเพื่อกลับสู่ระบบหลังบ้าน)');
-		}
-
-		function updateMemberUI() {
-			const gateScreen = document.getElementById('auth-gate-screen');
-			const adminGateScreen = document.getElementById('admin-gate-screen');
-			const adminWorkspace = document.getElementById('admin-panel-modal');
-			const mainHeader = document.getElementById('main-header');
-			const mainContainer = document.getElementById('main-container');
-			const memberText = document.getElementById('header-member-text');
-			const adminBtn = document.getElementById('header-admin-btn');
-			const planBadge = document.getElementById('header-plan-badge');
-			const planBtn = planBadge?.parentElement;
-			const promoBanner = document.getElementById('promo-vip-banner');
-			const profileSubBtn = document.getElementById('profile-subscribe-btn');
-			const statusBadge = document.getElementById('smart-user-badge');
-			const statusGreeting = document.getElementById('smart-user-greeting');
-			const statusSub = document.getElementById('smart-user-subtext');
-			const statusActions = document.getElementById('smart-user-actions');
-
-			if (isUserLoggedIn()) {
-				const isAdm = isAdminRole();
-				gateScreen?.classList.add('hidden');
-				adminGateScreen?.classList.add('hidden');
-
-				if (isAdm) {
-					// แยกระบบ Admin เป็น Workspace เต็มหน้าจอโดยอัตโนมัติ
-					mainHeader?.classList.add('hidden');
-					mainContainer?.classList.add('hidden');
-					adminWorkspace?.classList.remove('hidden');
-					switchAdminTab('overview');
-				} else {
-					adminWorkspace?.classList.add('hidden');
-					mainHeader?.classList.remove('hidden');
-					mainContainer?.classList.remove('hidden');
-				}
-
-				const vipActive = isUserVip();
-				const remDays = getRemainingDaysCount(currentMember.expiresAt);
-
-				if (memberText) memberText.textContent = currentMember.name || currentMember.id;
-				if (adminBtn) {
-					adminBtn.classList.toggle('hidden', !isAdm);
-					adminBtn.classList.toggle('flex', isAdm);
-				}
-
-				if (planBtn) {
-					planBtn.classList.toggle('hidden', isAdm);
-					planBtn.classList.toggle('flex', !isAdm);
-				}
-				if (promoBanner) {
-					promoBanner.classList.toggle('hidden', isAdm || SITE_CONFIG.promoEnabled === false);
-				}
-				if (profileSubBtn) {
-					profileSubBtn.classList.toggle('hidden', isAdm);
-				}
-
-				if (planBadge && !isAdm) {
-					if (vipActive && currentMember.plan === 'plan_10') planBadge.textContent = 'VIP $10';
-					else if (vipActive && currentMember.plan === 'plan_5') planBadge.textContent = 'BASIC $5';
-					else planBadge.textContent = 'Plans $5/$10';
-				}
-
-				if (statusBadge) statusBadge.textContent = isAdm ? 'ADMIN ACCOUNT' : vipActive ? 'VIP MEMBER ACTIVE' : 'GOOGLE MEMBER';
-				if (statusGreeting) statusGreeting.textContent = `Welcome back, ${currentMember.name} (${currentMember.id})`;
-				if (statusSub) {
-					if (isAdm) {
-						statusSub.textContent = 'Administrator Privileges: Unlimited ad-free streaming and full system control.';
-					} else if (vipActive) {
-						const dayStr = remDays === Infinity ? 'Lifetime' : `${remDays} days remaining`;
-						statusSub.textContent = `${currentMember.plan === 'plan_10' ? 'Premium $10 Plan (Ad-Free)' : 'Basic $5 Plan'} • ${dayStr}`;
-					} else {
-						statusSub.textContent = 'Upgrade to a Monthly Plan ($5 or $10) to unlock all VIP movies, series, and live TV channels.';
-					}
-				}
-
-				if (statusActions) {
-					if (isAdm) {
-						statusActions.innerHTML = `
-							<button type="button" onclick="openAdminPanel()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition-all">กลับสู่ระบบ Admin Control Center</button>
-							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
-						`;
-					} else {
-						statusActions.innerHTML = `
-							<button type="button" onclick="openVipStoreModal('topup')" class="px-3.5 py-2 rounded-xl vip-badge text-black font-extrabold text-xs hover:brightness-110 transition-all">Renew / Subscribe Plan</button>
-							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
-						`;
-					}
-				}
-
-				document.getElementById('vip-logged-out-view')?.classList.add('hidden');
-				document.getElementById('vip-logged-in-view')?.classList.remove('hidden');
-				document.getElementById('vip-profile-tier').textContent = isAdm ? 'ADMIN ACCOUNT' : vipActive ? 'VIP GOOGLE MEMBER' : 'GOOGLE ACCOUNT';
-				document.getElementById('vip-profile-name').textContent = currentMember.name;
-				document.getElementById('vip-profile-id').textContent = `ID: ${currentMember.id}${currentMember.contact ? ' • ' + currentMember.contact : ''}`;
-				document.getElementById('vip-profile-level-desc').textContent = isAdm ? 'Administrator (Admin)' : 'Google Sign-In';
-				document.getElementById('vip-profile-role-text').textContent = isAdm
-					? 'Admin Full Access (No Subscription Needed)'
-					: vipActive
-						? (currentMember.plan === 'plan_10' ? 'Premium Monthly ($10)' : 'Basic Monthly ($5)')
-						: 'No Active Plan';
-
-				const expText = isAdm || remDays === Infinity
-					? 'Lifetime (Unlimited)'
-					: vipActive
-						? `${new Date(currentMember.expiresAt).toLocaleDateString('en-US')} (${remDays} days left)`
-						: '-';
-				document.getElementById('vip-profile-expiry').textContent = expText;
-				document.getElementById('user-edit-name').value = currentMember.name || '';
-				document.getElementById('admin-pass-edit-wrap')?.classList.toggle('hidden', !isAdm);
-				document.getElementById('modal-open-admin-btn')?.classList.toggle('hidden', !isAdm);
-				renderUserModalFavorites();
-			} else {
-				const isAdminRoute = window.location.search.includes('admin') || window.location.hash.includes('admin');
-				adminWorkspace?.classList.add('hidden');
-				mainHeader?.classList.add('hidden');
-				mainContainer?.classList.add('hidden');
-
-				if (isAdminRoute) {
-					gateScreen?.classList.add('hidden');
-					adminGateScreen?.classList.remove('hidden');
-				} else {
-					adminGateScreen?.classList.add('hidden');
-					gateScreen?.classList.remove('hidden');
-				}
-
-				if (memberText) memberText.textContent = 'Sign in with Google';
-				if (adminBtn) {
-					adminBtn.classList.add('hidden');
-					adminBtn.classList.remove('flex');
-				}
-				if (planBtn) {
-					planBtn.classList.remove('hidden');
-					planBtn.classList.add('flex');
-				}
-				if (promoBanner) {
-					promoBanner.classList.toggle('hidden', SITE_CONFIG.promoEnabled === false);
-				}
-				if (profileSubBtn) {
-					profileSubBtn.classList.remove('hidden');
-				}
-				if (planBadge) planBadge.textContent = 'Plans $5/$10';
-				document.getElementById('vip-logged-out-view')?.classList.remove('hidden');
-				document.getElementById('vip-logged-in-view')?.classList.add('hidden');
-			}
-		}
-
-		const SAVED_MEMBER_SESSION_KEY = 'saib_saved_member_session_v1';
-		const LOCAL_FALLBACK_STATE_KEY = 'saib_local_fallback_state_v1';
-		const CUSTOM_FIREBASE_STORAGE_KEY = 'saib_custom_firebase_cfg_v1';
-		const DEVICE_SESSION_TOKEN = 'DEV_' + Math.random().toString(36).slice(2, 12).toUpperCase();
-		const DEVICE_LABEL = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
-
-		const DEFAULT_FIREBASE_CONFIG = typeof __firebase_config !== 'undefined'
-			? JSON.parse(__firebase_config)
-			: {
-				apiKey: "",
-				authDomain: "",
-				projectId: "saib-local-mode",
-				storageBucket: "",
-				messagingSenderId: "",
-				appId: ""
-			};
+		const DEFAULT_FIREBASE_CONFIG = {
+			apiKey: "AIzaSyAv0_RLICrDdWDwzeHlvdH5QeiLmBv6Heg",
+			authDomain: "jeke-saib-app.firebaseapp.com",
+			projectId: "jeke-saib-app",
+			storageBucket: "jeke-saib-app.firebasestorage.app",
+			messagingSenderId: "546941358502",
+			appId: "1:546941358502:web:f6a0fa7abf4c0362aebf67",
+			measurementId: "G-SWZR87L6HT"
+		};
+		const CUSTOM_FIREBASE_STORAGE_KEY = 'SAIB_CUSTOM_FIREBASE_CONFIG_V1';
+		const SAVED_MEMBER_SESSION_KEY = 'SAIB_ACTIVE_MEMBER_ID_V1';
+		const LOCAL_FALLBACK_STATE_KEY = 'SAIB_LOCAL_FALLBACK_STATE_V1';
+		const DEVICE_SESSION_TOKEN = 'DEV_' + Math.random().toString(36).slice(2, 8).toUpperCase() + '_' + Date.now().toString(36).toUpperCase();
+		const DEVICE_LABEL = (() => {
+			const ua = navigator.userAgent || '';
+			if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS Device';
+			if (/Android/i.test(ua)) return 'Android Device';
+			if (/Mac/i.test(ua)) return 'Mac Desktop';
+			if (/Windows/i.test(ua)) return 'Windows PC';
+			return 'Web Browser';
+		})();
 
 		function getActiveFirebaseConfig() {
 			try {
 				const raw = localStorage.getItem(CUSTOM_FIREBASE_STORAGE_KEY);
 				if (raw) {
 					const parsed = JSON.parse(raw);
-					if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+					if (parsed && parsed.apiKey && parsed.projectId && parsed.appId) {
+						return parsed;
+					}
 				}
 			} catch (e) {}
 			return DEFAULT_FIREBASE_CONFIG;
@@ -2721,6 +2513,144 @@
 			return `SAIB${maxNum + 1}`;
 		}
 
+		function updateMemberUI() {
+			const gateScreen = document.getElementById('auth-gate-screen');
+			const mainHeader = document.getElementById('main-header');
+			const mainContainer = document.getElementById('main-container');
+			const memberText = document.getElementById('header-member-text');
+			const adminBtn = document.getElementById('header-admin-btn');
+			const planBadge = document.getElementById('header-plan-badge');
+			const planBtn = planBadge?.parentElement;
+			const promoBanner = document.getElementById('promo-vip-banner');
+			const profileSubBtn = document.getElementById('profile-subscribe-btn');
+			const statusBadge = document.getElementById('smart-user-badge');
+			const statusGreeting = document.getElementById('smart-user-greeting');
+			const statusSub = document.getElementById('smart-user-subtext');
+			const statusActions = document.getElementById('smart-user-actions');
+
+			if (isUserLoggedIn()) {
+				gateScreen?.classList.add('hidden');
+				mainHeader?.classList.remove('hidden');
+				mainContainer?.classList.remove('hidden');
+
+				const isAdm = isAdminRole();
+				const vipActive = isUserVip();
+				const remDays = getRemainingDaysCount(currentMember.expiresAt);
+
+				if (memberText) memberText.textContent = currentMember.name || currentMember.id;
+				if (adminBtn) {
+					adminBtn.classList.toggle('hidden', !isAdm);
+					adminBtn.classList.toggle('flex', isAdm);
+				}
+
+				if (planBtn) {
+					planBtn.classList.toggle('hidden', isAdm);
+					planBtn.classList.toggle('flex', !isAdm);
+				}
+				if (promoBanner) {
+					promoBanner.classList.toggle('hidden', isAdm || SITE_CONFIG.promoEnabled === false);
+				}
+				if (profileSubBtn) {
+					profileSubBtn.classList.toggle('hidden', isAdm);
+				}
+
+				if (planBadge && !isAdm) {
+					if (vipActive && currentMember.plan === 'plan_10') planBadge.textContent = 'VIP $10';
+					else if (vipActive && currentMember.plan === 'plan_5') planBadge.textContent = 'BASIC $5';
+					else planBadge.textContent = 'Plans $5/$10';
+				}
+
+				if (statusBadge) statusBadge.textContent = isAdm ? 'ADMIN ACCOUNT' : vipActive ? 'VIP MEMBER ACTIVE' : 'GOOGLE MEMBER';
+				if (statusGreeting) statusGreeting.textContent = `Welcome back, ${currentMember.name} (${currentMember.id})`;
+				if (statusSub) {
+					if (isAdm) {
+						statusSub.textContent = 'Administrator Privileges: Unlimited ad-free streaming and full system control.';
+					} else if (vipActive) {
+						const dayStr = remDays === Infinity ? 'Lifetime' : `${remDays} days remaining`;
+						statusSub.textContent = `${currentMember.plan === 'plan_10' ? 'Premium $10 Plan (Ad-Free)' : 'Basic $5 Plan'} • ${dayStr}`;
+					} else {
+						statusSub.textContent = 'Upgrade to a Monthly Plan ($5 or $10) to unlock all VIP movies, series, and live TV channels.';
+					}
+				}
+
+				if (statusActions) {
+					if (isAdm) {
+						statusActions.innerHTML = `
+							<button type="button" onclick="openAdminPanel()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition-all">Admin Control Center</button>
+							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
+						`;
+					} else {
+						statusActions.innerHTML = `
+							<button type="button" onclick="openVipStoreModal('topup')" class="px-3.5 py-2 rounded-xl vip-badge text-black font-extrabold text-xs hover:brightness-110 transition-all">Renew / Subscribe Plan</button>
+							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
+						`;
+					}
+				}
+
+				document.getElementById('vip-logged-out-view')?.classList.add('hidden');
+				document.getElementById('vip-logged-in-view')?.classList.remove('hidden');
+				document.getElementById('vip-profile-tier').textContent = isAdm ? 'ADMIN ACCOUNT' : vipActive ? 'VIP GOOGLE MEMBER' : 'GOOGLE ACCOUNT';
+				document.getElementById('vip-profile-name').textContent = currentMember.name;
+				document.getElementById('vip-profile-id').textContent = `ID: ${currentMember.id}${currentMember.contact ? ' • ' + currentMember.contact : ''}`;
+				document.getElementById('vip-profile-level-desc').textContent = isAdm ? 'Administrator (Admin)' : 'Google Sign-In';
+				document.getElementById('vip-profile-role-text').textContent = isAdm
+					? 'Admin Full Access (No Subscription Needed)'
+					: vipActive
+						? (currentMember.plan === 'plan_10' ? 'Premium Monthly ($10)' : 'Basic Monthly ($5)')
+						: 'No Active Plan';
+
+				const expText = isAdm || remDays === Infinity
+					? 'Lifetime (Unlimited)'
+					: vipActive
+						? `${new Date(currentMember.expiresAt).toLocaleDateString('en-US')} (${remDays} days left)`
+						: '-';
+				document.getElementById('vip-profile-expiry').textContent = expText;
+				document.getElementById('user-edit-name').value = currentMember.name || '';
+				document.getElementById('admin-pass-edit-wrap')?.classList.toggle('hidden', !isAdm);
+				document.getElementById('modal-open-admin-btn')?.classList.toggle('hidden', !isAdm);
+				renderUserModalFavorites();
+			} else {
+				gateScreen?.classList.remove('hidden');
+				mainHeader?.classList.add('hidden');
+				mainContainer?.classList.add('hidden');
+
+				if (memberText) memberText.textContent = 'Sign in with Google';
+				if (adminBtn) {
+					adminBtn.classList.add('hidden');
+					adminBtn.classList.remove('flex');
+				}
+				if (planBtn) {
+					planBtn.classList.remove('hidden');
+					planBtn.classList.add('flex');
+				}
+				if (promoBanner) {
+					promoBanner.classList.toggle('hidden', SITE_CONFIG.promoEnabled === false);
+				}
+				if (profileSubBtn) {
+					profileSubBtn.classList.remove('hidden');
+				}
+				if (planBadge) planBadge.textContent = 'Plans $5/$10';
+				if (statusBadge) statusBadge.textContent = 'SAiB STREAMING';
+				if (statusGreeting) statusGreeting.textContent = 'Welcome to SAiB Platform';
+				if (statusSub) statusSub.textContent = 'Sign up or log in instantly with your Google Account to stream movies, series & 24/7 live TV.';
+				if (statusActions) {
+					statusActions.innerHTML = `
+						<button type="button" onclick="handleSocialLogin('google')" class="px-4 py-2 rounded-xl bg-white text-zinc-900 font-extrabold text-xs hover:bg-zinc-200 transition-all flex items-center gap-2 shadow">
+							<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+								<path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+								<path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+								<path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+								<path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+							</svg>
+							<span>Continue with Google</span>
+						</button>
+					`;
+				}
+				document.getElementById('vip-logged-out-view')?.classList.remove('hidden');
+				document.getElementById('vip-logged-in-view')?.classList.add('hidden');
+			}
+		}
+
 		function openMemberLoginModal(showLockedNotice = false) {
 			const modal = document.getElementById('member-login-modal');
 			const notice = document.getElementById('vip-locked-notice');
@@ -2763,7 +2693,7 @@
 			e.preventDefault();
 			const rawIdentifier = document.getElementById('gate-admin-id').value.trim();
 			const rawPass = document.getElementById('gate-admin-pass').value;
-			const errEl = document.getElementById('admin-gate-error');
+			const errEl = document.getElementById('gate-login-error');
 			await processAdminDirectLogin(rawIdentifier, rawPass, errEl);
 		}
 
@@ -3446,17 +3376,16 @@
 
 		function openAdminPanel() {
 			if (!assertAdminPrivilege('Open Admin Panel')) return;
-			document.getElementById('main-header')?.classList.add('hidden');
-			document.getElementById('main-container')?.classList.add('hidden');
-			document.getElementById('auth-gate-screen')?.classList.add('hidden');
-			document.getElementById('admin-gate-screen')?.classList.add('hidden');
 			switchAdminTab('overview');
 			const modal = document.getElementById('admin-panel-modal');
 			modal?.classList.remove('hidden');
+			requestAnimationFrame(() => modal?.classList.add('show'));
 		}
 
 		function closeAdminPanel() {
-			switchAdminToUserPreview();
+			const modal = document.getElementById('admin-panel-modal');
+			modal?.classList.remove('show');
+			setTimeout(() => modal?.classList.add('hidden'), 200);
 		}
 
 		function switchAdminTab(tabName) {
@@ -5715,9 +5644,6 @@
 		// GLOBAL WINDOW EXPORTS & BOOTSTRAP
 		// =========================================================================
 		Object.assign(window, {
-			openDedicatedAdminPortal,
-			closeDedicatedAdminPortal,
-			switchAdminToUserPreview,
 			resetView,
 			filterCategory,
 			debouncedSearch,
