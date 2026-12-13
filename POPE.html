@@ -346,32 +346,6 @@
 				</button>
 
 				<p id="gate-login-error" class="hidden text-xs text-rose-400 font-semibold text-center bg-rose-500/10 border border-rose-500/20 rounded-xl py-2.5 px-3"></p>
-
-				<!-- Quick Firebase Setup & Instant Demo Access when running outside configured Firebase host -->
-				<div class="pt-2 border-t border-white/10 space-y-2.5">
-					<div class="flex items-center justify-between gap-2 text-[11px]">
-						<button type="button" onclick="toggleGateFirebaseSetup()" class="text-sky-400 hover:text-sky-300 font-bold underline">
-							⚙ ตั้งค่า Firebase Config
-						</button>
-						<button type="button" onclick="handleQuickGoogleDemoSignIn('admin')" class="text-amber-400 hover:text-amber-300 font-bold underline">
-							เข้าสู่ระบบ Admin (โหมดทดลอง)
-						</button>
-					</div>
-
-					<form id="gate-firebase-form" onsubmit="saveGateFirebaseConfig(event)" class="hidden p-3.5 rounded-2xl bg-black/70 border border-white/15 space-y-2.5 text-left">
-						<div class="text-[11px] font-extrabold text-sky-300">วางค่า Firebase Web Config (JSON หรือกรอกทีละช่อง)</div>
-						<textarea id="gate-fb-json" rows="3" oninput="autoFillGateFirebaseFromJson(this.value)" placeholder='วาง JSON จาก Firebase เช่น {"apiKey":"AIza...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-surface-200 border border-white/15 rounded-xl p-2 text-[11px] font-mono text-zinc-200 outline-none focus:border-sky-400"></textarea>
-						<div class="grid grid-cols-2 gap-2">
-							<input type="text" id="gate-fb-apiKey" required placeholder="apiKey *" class="bg-surface-200 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono outline-none">
-							<input type="text" id="gate-fb-authDomain" required placeholder="authDomain *" class="bg-surface-200 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono outline-none">
-							<input type="text" id="gate-fb-projectId" required placeholder="projectId *" class="bg-surface-200 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono outline-none">
-							<input type="text" id="gate-fb-appId" required placeholder="appId *" class="bg-surface-200 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white font-mono outline-none">
-						</div>
-						<button type="submit" class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-extrabold text-xs">
-							บันทึกและเชื่อมต่อ Firebase ทันที
-						</button>
-					</form>
-				</div>
 			</div>
 		</div>
 	</div>
@@ -757,16 +731,15 @@
 		const DEVICE_SESSION_TOKEN = 'DEV_' + Math.random().toString(36).slice(2, 12).toUpperCase();
 		const DEVICE_LABEL = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
 
-		const DEFAULT_FIREBASE_CONFIG = typeof __firebase_config !== 'undefined'
-			? JSON.parse(__firebase_config)
-			: {
-				apiKey: "",
-				authDomain: "",
-				projectId: "saib-local-mode",
-				storageBucket: "",
-				messagingSenderId: "",
-				appId: ""
-			};
+		const DEFAULT_FIREBASE_CONFIG = {
+			apiKey: "AIzaSyAv0_RLICrDdWDwzeHlvdH5QeiLmBv6Heg",
+			authDomain: "jeke-saib-app.firebaseapp.com",
+			projectId: "jeke-saib-app",
+			storageBucket: "jeke-saib-app.firebasestorage.app",
+			messagingSenderId: "546941358502",
+			appId: "1:546941358502:web:f6a0fa7abf4c0362aebf67",
+			measurementId: "G-SWZR87L6HT"
+		};
 
 		function getActiveFirebaseConfig() {
 			try {
