@@ -3127,15 +3127,20 @@ service cloud.firestore {
 							planBtn.title = 'Subscribe to Monthly Plan';
 							planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[10px] sm:text-[11px] font-extrabold items-center gap-1 transition-all active:scale-95 shrink-0';
 						}
+				// Header badge: Completely hidden while plan is active or Admin; shown ONLY when expired/free
+				if (planBtn) {
+					const showPlanBtn = !isAdm && !vipActive;
+					planBtn.classList.toggle('hidden', !showPlanBtn);
+					planBtn.classList.toggle('flex', showPlanBtn);
+					if (showPlanBtn) {
+						planBtn.onclick = () => openVipStoreModal('topup');
+						planBtn.title = 'Subscribe to Monthly Plan';
+						planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[10px] sm:text-[11px] font-extrabold items-center gap-1 transition-all active:scale-95 shrink-0';
 					}
 				}
 
-				if (planBadge && !isAdm) {
-					if (vipActive) {
-						planBadge.textContent = remDays === Infinity ? 'Active • Lifetime' : `Expires: ${expiryDateText}`;
-					} else {
-						planBadge.textContent = 'Plans $5/$10';
-					}
+				if (planBadge && !isAdm && !vipActive) {
+					planBadge.textContent = 'Plans $5/$10';
 				}
 
 				// Profile Modal Subscribe Button: Completely hidden while plan is active; shown ONLY when expired/free
@@ -3147,7 +3152,7 @@ service cloud.firestore {
 					statusBadge.textContent = isAdm
 						? 'ADMIN ACCOUNT'
 						: vipActive
-							? (remDays === Infinity ? 'EXPIRES: LIFETIME' : `EXPIRES: ${expiryDateText.toUpperCase()}`)
+							? (currentMember.plan === 'plan_10' ? 'PREMIUM MEMBER' : 'BASIC MEMBER')
 							: 'FREE ACCOUNT';
 				}
 				if (statusGreeting) statusGreeting.textContent = `Welcome, ${currentMember.name} (${currentMember.id})`;
@@ -3155,15 +3160,13 @@ service cloud.firestore {
 					if (isAdm) {
 						statusSub.textContent = 'Administrator Privileges: Unlimited ad-free streaming and full system control.';
 					} else if (vipActive) {
-						statusSub.textContent = remDays === Infinity
-							? 'Active Membership • Expiration Date: Lifetime'
-							: `Active Membership • Expiration Date: ${expiryDateText} (${remDays} days remaining)`;
+						statusSub.textContent = 'Your monthly membership is active. Enjoy unlimited movies, series, short dramas & Live TV.';
 					} else {
 						statusSub.textContent = 'Your plan has expired or is inactive. Subscribe to unlock all VIP movies, series, and Live TV.';
 					}
 				}
 
-				// Status Bar Action Buttons: Hide all subscription/renewal buttons when plan is active!
+				// Status Bar Action Buttons: Show only My Account when active (Expiration Date stays in Profile only)
 				if (statusActions) {
 					if (isAdm) {
 						statusActions.innerHTML = `
@@ -3172,9 +3175,6 @@ service cloud.firestore {
 						`;
 					} else if (vipActive) {
 						statusActions.innerHTML = `
-							<span class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-bold text-xs">
-								${remDays === Infinity ? 'Expires: Lifetime' : `Expires: ${expiryDateText}`}
-							</span>
 							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
 						`;
 					} else {
@@ -6067,4 +6067,4 @@ service cloud.firestore {
 		});
 	</script>
 </body>
-</html>
+</html>ฃ
