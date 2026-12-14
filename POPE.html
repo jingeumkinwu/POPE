@@ -1820,6 +1820,373 @@
 		import { getStorage } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
 		// =========================================================================
+		// CORE CONSTANTS, DEFAULT DATA & RUNTIME STATE
+		// =========================================================================
+		const PRIMARY_ADMIN_EMAIL = 'jekekhamkone@gmail.com';
+		const SAVED_MEMBER_SESSION_KEY = 'SAIB_SAVED_MEMBER_ID_V1';
+		const LOCAL_FALLBACK_STATE_KEY = 'SAIB_LOCAL_FALLBACK_STATE_V1';
+		const CUSTOM_FIREBASE_STORAGE_KEY = 'SAIB_CUSTOM_FIREBASE_CONFIG_V1';
+
+		const DEFAULT_FIREBASE_CONFIG = {
+			apiKey: "AIzaSyDemoKeyPlaceholderForSAiBPlatform",
+			authDomain: "jeke-saib-app.firebaseapp.com",
+			projectId: "jeke-saib-app",
+			storageBucket: "jeke-saib-app.firebasestorage.app",
+			messagingSenderId: "100000000000",
+			appId: "1:100000000000:web:saibplatformdefault"
+		};
+
+		function getActiveFirebaseConfig() {
+			try {
+				const raw = localStorage.getItem(CUSTOM_FIREBASE_STORAGE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+				}
+			} catch (e) {}
+			return typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : DEFAULT_FIREBASE_CONFIG;
+		}
+
+		const appId = typeof __app_id !== 'undefined' ? __app_id : 'saib-entertainment-v1';
+		let firebaseAppInstance = null;
+		let firebaseAuthInstance = null;
+		let db = null;
+		let storage = null;
+		let firebaseUser = null;
+		let cloudReady = false;
+		let cloudLastError = '';
+		let lastCloudSyncTime = 0;
+		let unsubAuthState = null;
+		let unsubMemberProfileSync = null;
+		let activeCloudUnsubs = [];
+
+		const DEVICE_SESSION_TOKEN = 'DEV_' + Math.random().toString(36).slice(2, 10).toUpperCase();
+		const DEVICE_LABEL = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile Device' : 'Desktop Web';
+
+		const DEFAULT_SITE_CONFIG = {
+			brandTitle: 'SAiB',
+			brandSubtitle: 'ENTERTAINMENT & TV',
+			brandLogoUrl: '',
+			qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=SAiB-MONTHLY-SUBSCRIPTION',
+			bankInfo: 'BCEL One / PromptPay: SAiB Official',
+			supportUrl: '',
+			adsPerView: 2,
+			tickerPrefix: 'SAiB LIVE • Watch Movies, Short Dramas & 24/7 Live TV in HD/4K',
+			shopEnabled: false,
+			shopTitle: 'SAiB VIP Streaming Box',
+			shopPrice: '$29.00',
+			shopImg: 'https://placehold.co/120x120/121216/FFF?text=VIP+BOX',
+			shopLink: '#',
+			promoEnabled: true,
+			promoTitle: 'SAiB Monthly Plans: Basic ($5/mo) • Premium ($10/mo 100% Ad-Free in Full HD / 4K)',
+			promoDesc: 'Unlock unlimited VIP movies, series, vertical short dramas, and live TV channels in one monthly plan.'
+		};
+
+		let SITE_CONFIG = { ...DEFAULT_SITE_CONFIG };
+		let currentMember = null;
+		let pendingMediaPlayback = null;
+		let currentSlipBase64 = '';
+		let selectedStorePlanCode = 'plan_10';
+		let selectedStoreUnitPrice = 10;
+		let selectedStoreMonths = 1;
+		let activeAdminTab = 'overview';
+
+		const STATE = {
+			activeCategory: 'All',
+			accessFilter: 'all',
+			sortBy: 'random',
+			searchQuery: '',
+			favorites: [],
+			featuredItems: [],
+			currentSlide: 0,
+			sliderInterval: null,
+			currentPlayingItem: null,
+			currentEpisodeIndex: 0,
+			activeServer: 'primary'
+		};
+
+		let watchHistory = [];
+		let mediaProgressMap = {};
+		let epgReminders = [];
+		let isAgeVerified = false;
+		let pendingAgeGateChannelId = null;
+
+		const TV_SUB_CATEGORIES = ['All', 'Entertainment', 'Movies', 'Technology', 'Shopping', '18+'];
+		let activeTVSubCategory = 'All';
+		let activeTVChannel = null;
+		let activeProgramTitle = '';
+		let currentPlayingTvUrl = '';
+		let tvHlsInstance = null;
+
+		let sdHlsInstance = null;
+		const SD_STATE = {
+			isOpen: false,
+			drama: null,
+			episodeIndex: 0,
+			autoNext: true,
+			playbackRate: 1.0
+		};
+
+		let hlsInstance = null;
+		let stdVideoSpeed = 1.0;
+		let currentAdQueue = [];
+		let currentAdIndex = 0;
+		let currentAdTimer = null;
+
+		let VIP_MEMBERS_DB = [
+			{
+				id: 'ADMIN',
+				cloudDocKey: 'ADMIN',
+				username: 'superadmin',
+				contact: PRIMARY_ADMIN_EMAIL,
+				name: 'Super Admin',
+				role: 'admin',
+				plan: 'plan_10',
+				isAdmin: true,
+				active: true,
+				approvalStatus: 'approved',
+				expiresAt: 0,
+				createdAt: Date.now()
+			}
+		];
+
+		let PAYMENT_REQUESTS_DB = [];
+		let BROKEN_REPORTS_DB = [];
+		let SECURITY_AUDIT_LOGS = [];
+
+		let CHANNELS_DATA = [
+			{
+				id: 'ch_saib_1',
+				title: 'SAiB Entertainment HD',
+				category: 'Entertainment',
+				isVip: false,
+				logo: 'https://placehold.co/240x100/121216/F59E0B?text=SAiB+ENT+HD',
+				schedule: [
+					{ start: '00:00', end: '24:00', title: '24/7 Live Entertainment & Music', tv: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' }
+				]
+			},
+			{
+				id: 'ch_saib_movies',
+				title: 'SAiB Cinema VIP 4K',
+				category: 'Movies',
+				isVip: true,
+				logo: 'https://placehold.co/240x100/121216/F43F5E?text=SAiB+CINEMA',
+				schedule: [
+					{ start: '00:00', end: '24:00', title: 'Non-Stop Blockbuster Movies', tv: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' }
+				]
+			},
+			{
+				id: 'ch_nasa_tv',
+				title: 'NASA Space & Tech Live',
+				category: 'Technology',
+				isVip: false,
+				logo: 'https://placehold.co/240x100/121216/38BDF8?text=SPACE+TECH+TV',
+				schedule: [
+					{ start: '00:00', end: '24:00', title: 'Live Earth & Space Exploration', tv: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8' }
+				]
+			}
+		];
+
+		let ALL_MEDIA_SOURCE = [
+			{
+				id: 1001,
+				title: 'The Secret CEO of Vientiane',
+				category: 'ShortDramas',
+				isVip: true,
+				freeEpisodesCount: 2,
+				isHot: true,
+				hotBadge: 'TOP 1',
+				rating: 4.9,
+				approvalStatus: 'approved',
+				genreTag: '#Romance #CEO #VerticalDrama',
+				synopsis: 'A hidden billionaire disguises himself as an ordinary delivery rider until he meets the woman who changes everything.',
+				cover: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80',
+				url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+				episodes: [
+					{ name: 'Episode 1 (Free)', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' },
+					{ name: 'Episode 2 (Free)', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4' },
+					{ name: 'Episode 3 (VIP)', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4' }
+				]
+			},
+			{
+				id: 1002,
+				title: 'Cyber Horizon 2099',
+				category: 'Movies',
+				isVip: false,
+				freeEpisodesCount: 1,
+				isHot: true,
+				hotBadge: 'FREE HD',
+				rating: 4.8,
+				approvalStatus: 'approved',
+				genreTag: '#SciFi #Action #Cyberpunk',
+				synopsis: 'In a neon-lit metropolis, a rogue agent uncovers a digital conspiracy spanning orbital colonies.',
+				cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
+				url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+				episodes: [
+					{ name: 'Full Movie HD', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4' }
+				]
+			},
+			{
+				id: 1003,
+				title: 'Chronicles of the Mekong',
+				category: 'Series',
+				isVip: true,
+				freeEpisodesCount: 1,
+				isHot: true,
+				hotBadge: 'NEW',
+				rating: 4.9,
+				approvalStatus: 'approved',
+				genreTag: '#Adventure #Mystery #Series',
+				synopsis: 'An expedition team ventures deep into uncharted valleys to uncover an ancient celestial artifact.',
+				cover: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80',
+				url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+				episodes: [
+					{ name: 'Episode 1: The Awakening', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4' },
+					{ name: 'Episode 2: Hidden Temple (VIP)', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' }
+				]
+			},
+			{
+				id: 1004,
+				title: 'Starlight Forest Guardians',
+				category: 'Cartoons',
+				isVip: false,
+				freeEpisodesCount: 1,
+				isHot: false,
+				hotBadge: 'KIDS',
+				rating: 4.7,
+				approvalStatus: 'approved',
+				genreTag: '#Animation #Family #Fantasy',
+				synopsis: 'Young forest spirits team up to protect their glowing sanctuary from winter shadows.',
+				cover: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
+				url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+				episodes: [
+					{ name: 'Episode 1', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' }
+				]
+			}
+		];
+
+		let ADS_DATABASE = [
+			{
+				id: 'ad_default_1',
+				type: 'text',
+				title: 'Upgrade to SAiB Premium Monthly ($10/mo)',
+				description: 'Enjoy 100% Ad-Free streaming in Full HD & 4K across all your devices.',
+				buttonText: 'Subscribe Now',
+				link: '#vip'
+			}
+		];
+
+		// =========================================================================
+		// SHARED UTILITY & SECURITY HELPERS
+		// =========================================================================
+		function escapeHTML(str) {
+			return String(str ?? '')
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
+		}
+
+		function sanitizeSafeUrl(url, fallback = '') {
+			const raw = String(url || '').trim();
+			if (!raw) return fallback;
+			if (raw.startsWith('data:image/')) return raw;
+			if (raw.startsWith('#')) return raw;
+			try {
+				const parsed = new URL(raw, window.location.origin);
+				if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
+			} catch (e) {}
+			return fallback;
+		}
+
+		function emailToCloudDocKey(email) {
+			return String(email || '')
+				.trim()
+				.toLowerCase()
+				.replace(/[^a-z0-9]/g, '_');
+		}
+
+		function showToast(msg) {
+			const container = document.getElementById('toast-container');
+			if (!container) return;
+			const toast = document.createElement('div');
+			toast.className = 'toast-animate px-4 py-2.5 rounded-full bg-zinc-900/95 border border-white/20 text-white text-xs font-bold shadow-2xl backdrop-blur-xl';
+			toast.textContent = msg;
+			container.appendChild(toast);
+			setTimeout(() => {
+				toast.style.opacity = '0';
+				toast.style.transition = 'opacity 0.25s ease';
+				setTimeout(() => toast.remove(), 260);
+			}, 3000);
+		}
+
+		function fallbackCopy(text) {
+			if (navigator.clipboard && window.isSecureContext) {
+				navigator.clipboard.writeText(text).catch(() => {});
+			} else {
+				const ta = document.createElement('textarea');
+				ta.value = text;
+				ta.style.position = 'fixed';
+				ta.style.opacity = '0';
+				document.body.appendChild(ta);
+				ta.select();
+				try { document.execCommand('copy'); } catch (e) {}
+				ta.remove();
+			}
+		}
+
+		function logSecurityEvent(severity, action, detail) {
+			SECURITY_AUDIT_LOGS.unshift({
+				id: 'SEC_' + Date.now(),
+				severity,
+				action,
+				detail,
+				timestamp: Date.now()
+			});
+			if (SECURITY_AUDIT_LOGS.length > 60) SECURITY_AUDIT_LOGS.length = 60;
+		}
+
+		function assertAdminPrivilege(actionLabel = 'Admin Action') {
+			if (!isAdminRole()) {
+				logSecurityEvent('CRITICAL', 'UNAUTHORIZED_ADMIN_ATTEMPT', `Blocked "${actionLabel}" by ${currentMember?.id || 'Unauthenticated'}`);
+				showToast('Access Denied: Administrator privileges required');
+				return false;
+			}
+			return true;
+		}
+
+		function updateRealtimeHeaderPill(isOnline, labelText) {
+			const dot = document.getElementById('realtime-sync-dot');
+			const txt = document.getElementById('realtime-sync-text');
+			if (dot) {
+				dot.className = isOnline
+					? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
+					: 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+			}
+			if (txt) txt.textContent = labelText;
+		}
+
+		function syncOpenModalsRealtime() {
+			const adminModal = document.getElementById('admin-panel-modal');
+			if (adminModal && !adminModal.classList.contains('hidden')) {
+				if (activeAdminTab === 'overview') updateAdminOverviewStats();
+				else if (activeAdminTab === 'moderation') renderAdminModerationQueue();
+				else if (activeAdminTab === 'payments') renderAdminPaymentsList();
+				else if (activeAdminTab === 'members') renderAdminMembersList();
+				else if (activeAdminTab === 'content') renderAdminMediaList();
+				else if (activeAdminTab === 'livetv') renderAdminTVList();
+				else if (activeAdminTab === 'reports') renderAdminReportsList();
+				else if (activeAdminTab === 'ads') renderAdminAdsList();
+			}
+			const storeModal = document.getElementById('vip-store-modal');
+			if (storeModal && !storeModal.classList.contains('hidden')) {
+				applySmartSubscriptionUI();
+				renderUserPaymentHistory();
+			}
+		}
+
+		// =========================================================================
 		// ADVANCED SECURITY, ANTI-TAMPER, RATE-LIMITING & SESSION INTEGRITY SHIELD
 		// =========================================================================
 		const SECURITY_CONFIG = {
