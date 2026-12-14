@@ -3019,46 +3019,42 @@ service cloud.firestore {
 			return `SAIB${maxNum + 1}`;
 		}
 
-		// Smart Subscription State UI Controller:
-		// 1. If user is on Premium ($10):
-		//    - Hides the homepage promotional sales banner completely (true Ad-Free/Clean Premium UX).
-		//    - Hides the lower-tier Basic ($5) option in the subscription modal so they only see Premium ($10) for Renewal/Extension.
-		// 2. If user is on Basic ($5):
-		//    - Updates homepage banner to suggest upgrading to Premium ($10) for 100% Ad-Free 4K.
-		//    - Shows both Basic ($5 - Renew) and Premium ($10 - Upgrade) in the modal, defaulting to Premium ($10).
-		// 3. If user has no active plan:
-		//    - Shows both Basic ($5) and Premium ($10) plans clearly.
+		// Format exact expiration date clearly
+		function formatExactExpiryDate(expiresAt) {
+			if (!expiresAt || expiresAt === 0) return 'Lifetime (No Expiry)';
+			const d = new Date(expiresAt);
+			return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+		}
+
+		// Clean Post-Subscription State UI Controller:
+		// Once a user has an active subscription ($5 or $10), ALL subscription banners,
+		// upgrade prompts, and subscribe buttons disappear completely, showing ONLY
+		// the expiration date. Subscription options only reappear when actually expired.
 		function applySmartSubscriptionUI() {
 			const isAdm = isAdminRole();
 			const vipActive = isUserVip();
 			const activePlan = vipActive ? currentMember?.plan : 'none';
 			const remDays = vipActive ? getRemainingDaysCount(currentMember?.expiresAt) : 0;
+			const expiryStr = vipActive ? formatExactExpiryDate(currentMember?.expiresAt) : '';
 
-			// 1. Homepage Promo Banner Visibility & Smart Messaging
+			// 1. Hide Homepage Promo Banner completely whenever ANY plan ($5 or $10) is active
 			const promoBanner = document.getElementById('promo-vip-banner');
 			const promoTitle = document.getElementById('promo-banner-title');
 			const promoDesc = document.getElementById('promo-banner-desc');
 			const promoCtaText = document.getElementById('promo-banner-cta-text');
 
 			if (promoBanner) {
-				// Hide promotional sales banner for Admin AND active Premium ($10) members
-				const shouldHideBanner = isAdm || activePlan === 'plan_10' || SITE_CONFIG.promoEnabled === false;
+				const shouldHideBanner = isAdm || vipActive || SITE_CONFIG.promoEnabled === false;
 				promoBanner.classList.toggle('hidden', shouldHideBanner);
 
 				if (!shouldHideBanner) {
-					if (activePlan === 'plan_5') {
-						if (promoTitle) promoTitle.textContent = 'Upgrade to Premium ($10/mo) — Remove All Ads & Unlock Full HD / 4K';
-						if (promoDesc) promoDesc.textContent = `You are currently on Basic ($5/mo • ${remDays === Infinity ? 'Lifetime' : remDays + ' days left'}). Upgrade to Premium anytime for 100% ad-free streaming.`;
-						if (promoCtaText) promoCtaText.textContent = 'Upgrade to Premium ($10)';
-					} else {
-						if (promoTitle) promoTitle.textContent = SITE_CONFIG.promoTitle || DEFAULT_SITE_CONFIG.promoTitle;
-						if (promoDesc) promoDesc.textContent = SITE_CONFIG.promoDesc || DEFAULT_SITE_CONFIG.promoDesc;
-						if (promoCtaText) promoCtaText.textContent = 'Subscribe / Renew Monthly';
-					}
+					if (promoTitle) promoTitle.textContent = SITE_CONFIG.promoTitle || DEFAULT_SITE_CONFIG.promoTitle;
+					if (promoDesc) promoDesc.textContent = SITE_CONFIG.promoDesc || DEFAULT_SITE_CONFIG.promoDesc;
+					if (promoCtaText) promoCtaText.textContent = 'Subscribe Monthly Plan';
 				}
 			}
 
-			// 2. Store Modal Smart Package Visibility & Badges
+			// 2. Store Modal State (if opened)
 			const storeHeading = document.getElementById('store-modal-heading');
 			const storePlanEl = document.getElementById('store-user-plan');
 			const storeDaysEl = document.getElementById('store-user-days-left');
@@ -3073,7 +3069,7 @@ service cloud.firestore {
 			if (storePlanEl && storeDaysEl) {
 				if (vipActive) {
 					storePlanEl.textContent = activePlan === 'plan_10' ? 'Premium Monthly ($10)' : 'Basic Monthly ($5)';
-					storeDaysEl.textContent = remDays === Infinity ? 'Lifetime Active' : `${remDays} days remaining`;
+					storeDaysEl.textContent = remDays === Infinity ? 'Lifetime Active' : `Expires: ${expiryStr}`;
 				} else {
 					storePlanEl.textContent = 'No Active Plan';
 					storeDaysEl.textContent = currentMember ? `ID: ${currentMember.id}` : 'Standard Account';
@@ -3083,38 +3079,11 @@ service cloud.firestore {
 			if (card5 && card10 && pkgGrid) {
 				badge5?.classList.add('hidden');
 				badge10?.classList.add('hidden');
-
-				if (activePlan === 'plan_10') {
-					// User already subscribed to Premium ($10): Hide Basic ($5) so they don't accidentally downgrade!
-					card5.classList.add('hidden');
-					card10.classList.remove('hidden');
-					pkgGrid.className = 'grid grid-cols-1 gap-3';
-					badge10?.classList.remove('hidden');
-					if (storeHeading) storeHeading.textContent = 'Renew / Extend Premium Membership';
-					if (activeNotice && activeNoticeText) {
-						activeNotice.classList.remove('hidden');
-						activeNoticeText.textContent = `Premium ($10/mo) Active • ${remDays === Infinity ? 'Lifetime' : remDays + ' days left'} — Add more months below`;
-					}
-					selectStorePackage('Premium Monthly ($10)', 10, 'plan_10');
-				} else if (activePlan === 'plan_5') {
-					// User subscribed to Basic ($5): Show Basic (Renew) & Premium (Upgrade)
-					card5.classList.remove('hidden');
-					card10.classList.remove('hidden');
-					pkgGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
-					badge5?.classList.remove('hidden');
-					if (storeHeading) storeHeading.textContent = 'Upgrade to Premium or Renew Basic';
-					if (activeNotice && activeNoticeText) {
-						activeNotice.classList.remove('hidden');
-						activeNoticeText.textContent = `Basic ($5/mo) Active • ${remDays === Infinity ? 'Lifetime' : remDays + ' days left'} — Upgrade to $10 for Ad-Free 4K`;
-					}
-				} else {
-					// Free / Expired user: Show both plans
-					card5.classList.remove('hidden');
-					card10.classList.remove('hidden');
-					pkgGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
-					activeNotice?.classList.add('hidden');
-					if (storeHeading) storeHeading.textContent = 'Subscribe & Renew Monthly Plan';
-				}
+				card5.classList.remove('hidden');
+				card10.classList.remove('hidden');
+				pkgGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+				activeNotice?.classList.add('hidden');
+				if (storeHeading) storeHeading.textContent = 'Subscribe Monthly Plan';
 			}
 		}
 
@@ -3126,7 +3095,6 @@ service cloud.firestore {
 			const planBadge = document.getElementById('header-plan-badge');
 			const planBtn = document.getElementById('header-plan-btn');
 			const profileSubBtn = document.getElementById('profile-subscribe-btn');
-			const profileSubBtnText = document.getElementById('profile-subscribe-btn-text');
 			const statusBadge = document.getElementById('smart-user-badge');
 			const statusGreeting = document.getElementById('smart-user-greeting');
 			const statusSub = document.getElementById('smart-user-subtext');
@@ -3136,6 +3104,7 @@ service cloud.firestore {
 				const isAdm = isAdminRole();
 				const vipActive = isUserVip();
 				const remDays = getRemainingDaysCount(currentMember.expiresAt);
+				const expiryDateText = formatExactExpiryDate(currentMember.expiresAt);
 
 				if (memberText) memberText.textContent = currentMember.name || currentMember.id;
 				if (adminBtn) {
@@ -3143,64 +3112,69 @@ service cloud.firestore {
 					adminBtn.classList.toggle('flex', isAdm);
 				}
 
+				// Header badge: When active, show ONLY the expiration date (non-promotional pill);
+				// when expired/free, show clickable Subscribe button
 				if (planBtn) {
 					planBtn.classList.toggle('hidden', isAdm);
 					planBtn.classList.toggle('flex', !isAdm);
-				}
-				if (profileSubBtn) {
-					profileSubBtn.classList.toggle('hidden', isAdm);
+					if (!isAdm) {
+						if (vipActive) {
+							planBtn.onclick = () => openMemberLoginModal();
+							planBtn.title = 'Active Membership Expiration Date';
+							planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-zinc-200 text-[10px] sm:text-[11px] font-bold items-center gap-1 shrink-0 cursor-pointer';
+						} else {
+							planBtn.onclick = () => openVipStoreModal('topup');
+							planBtn.title = 'Subscribe to Monthly Plan';
+							planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[10px] sm:text-[11px] font-extrabold items-center gap-1 transition-all active:scale-95 shrink-0';
+						}
+					}
 				}
 
 				if (planBadge && !isAdm) {
-					if (vipActive && currentMember.plan === 'plan_10') {
-						planBadge.textContent = remDays === Infinity ? 'VIP $10 • Lifetime' : `VIP $10 • ${remDays}d`;
-						if (planBtn) planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-300 text-[10px] sm:text-[11px] font-extrabold items-center gap-1 transition-all active:scale-95 shrink-0';
-					} else if (vipActive && currentMember.plan === 'plan_5') {
-						planBadge.textContent = remDays === Infinity ? 'BASIC $5' : `BASIC $5 • ${remDays}d`;
-						if (planBtn) planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-300 text-[10px] sm:text-[11px] font-extrabold items-center gap-1 transition-all active:scale-95 shrink-0';
+					if (vipActive) {
+						planBadge.textContent = remDays === Infinity ? 'Active • Lifetime' : `Expires: ${expiryDateText}`;
 					} else {
 						planBadge.textContent = 'Plans $5/$10';
-						if (planBtn) planBtn.className = 'flex px-2.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[10px] sm:text-[11px] font-extrabold items-center gap-1 transition-all active:scale-95 shrink-0';
 					}
 				}
 
-				if (profileSubBtnText && !isAdm) {
-					if (vipActive && currentMember.plan === 'plan_10') {
-						profileSubBtnText.textContent = 'Extend / Renew Premium Plan ($10/mo)';
-					} else if (vipActive && currentMember.plan === 'plan_5') {
-						profileSubBtnText.textContent = 'Upgrade to Premium ($10) or Renew Basic ($5)';
-					} else {
-						profileSubBtnText.textContent = 'Subscribe / Renew Monthly Plan ($5 or $10)';
-					}
+				// Profile Modal Subscribe Button: Completely hidden while plan is active; shown ONLY when expired/free
+				if (profileSubBtn) {
+					profileSubBtn.classList.toggle('hidden', isAdm || vipActive);
 				}
 
-				if (statusBadge) statusBadge.textContent = isAdm ? 'ADMIN ACCOUNT' : vipActive ? (currentMember.plan === 'plan_10' ? 'PREMIUM VIP $10' : 'BASIC VIP $5') : 'CLOUD MEMBER';
+				if (statusBadge) {
+					statusBadge.textContent = isAdm
+						? 'ADMIN ACCOUNT'
+						: vipActive
+							? (remDays === Infinity ? 'EXPIRES: LIFETIME' : `EXPIRES: ${expiryDateText.toUpperCase()}`)
+							: 'FREE ACCOUNT';
+				}
 				if (statusGreeting) statusGreeting.textContent = `Welcome, ${currentMember.name} (${currentMember.id})`;
 				if (statusSub) {
 					if (isAdm) {
 						statusSub.textContent = 'Administrator Privileges: Unlimited ad-free streaming and full system control.';
 					} else if (vipActive) {
-						const dayStr = remDays === Infinity ? 'Lifetime' : `${remDays} days remaining`;
-						statusSub.textContent = `${currentMember.plan === 'plan_10' ? 'Premium $10 Plan (100% Ad-Free 4K)' : 'Basic $5 Plan'} • ${dayStr} • Backed up in Cloud`;
+						statusSub.textContent = remDays === Infinity
+							? 'Active Membership • Expiration Date: Lifetime'
+							: `Active Membership • Expiration Date: ${expiryDateText} (${remDays} days remaining)`;
 					} else {
-						statusSub.textContent = 'Account backed up in Cloud Database • Upgrade to a Monthly Plan ($5 or $10) to unlock all VIP titles.';
+						statusSub.textContent = 'Your plan has expired or is inactive. Subscribe to unlock all VIP movies, series, and Live TV.';
 					}
 				}
 
+				// Status Bar Action Buttons: Hide all subscription/renewal buttons when plan is active!
 				if (statusActions) {
 					if (isAdm) {
 						statusActions.innerHTML = `
 							<button type="button" onclick="openAdminPanel()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition-all">Admin Panel</button>
 							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
 						`;
-					} else if (vipActive && currentMember.plan === 'plan_10') {
+					} else if (vipActive) {
 						statusActions.innerHTML = `
-							<button type="button" onclick="openVipStoreModal('topup')" class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs hover:bg-amber-500/30 transition-all">Extend Premium ($10)</button>
-							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
-						`;
-					} else if (vipActive && currentMember.plan === 'plan_5') {
-						statusActions.innerHTML = `
-							<button type="button" onclick="openVipStoreModal('topup')" class="px-3.5 py-2 rounded-xl vip-badge text-black font-extrabold text-xs hover:brightness-110 transition-all">Upgrade $10 / Renew</button>
+							<span class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-bold text-xs">
+								${remDays === Infinity ? 'Expires: Lifetime' : `Expires: ${expiryDateText}`}
+							</span>
 							<button type="button" onclick="openMemberLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-all">My Account</button>
 						`;
 					} else {
