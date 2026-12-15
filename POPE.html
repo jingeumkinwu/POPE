@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -814,7 +813,7 @@
 	</div>
 
 	<!-- =========================================================================
-		 GOOGLE SIGN-IN ONLY MODAL (NO INTERNAL SYSTEM DETAILS EXPOSED)
+		 GOOGLE SIGN-IN ONLY MODAL
 	========================================================================== -->
 	<div id="member-login-modal" class="modal-enter fixed inset-0 z-[170] bg-black/85 backdrop-blur-xl hidden flex items-center justify-center p-2.5 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="vipModalTitle">
 		<div id="member-login-card" class="bg-surface-100 border border-amber-500/30 w-full max-w-2xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl relative overflow-hidden max-h-[90dvh] flex flex-col">
@@ -1315,10 +1314,9 @@
 		import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 		// =========================================================================
-		// PRIVATE ENCAPSULATED ENGINE (NO GLOBAL INTERNAL STATE EXPOSED ON WINDOW)
+		// PRIVATE ENCAPSULATED ENGINE
 		// =========================================================================
 		(() => {
-			// Obfuscated authorization check so admin identity isn't trivially readable in plain text
 			const _AUTH_SIG = 'amluZ2V1bWtpbnd1QGdtYWlsLmNvbQ==';
 			const _decodeSig = () => {
 				try { return atob(_AUTH_SIG).toLowerCase().trim(); } catch (e) { return ''; }
@@ -1352,16 +1350,6 @@
 					}
 				} catch (e) {}
 				return fallback;
-			}
-
-			// Mask sensitive fields (e.g., emails, tokens) when rendering to non-admin clients
-			function maskEmail(email) {
-				const str = String(email || '');
-				const parts = str.split('@');
-				if (parts.length !== 2) return '***';
-				const name = parts[0];
-				const masked = name.length <= 2 ? name[0] + '*' : name.slice(0, 2) + '***';
-				return `${masked}@${parts[1]}`;
 			}
 
 			// =========================================================================
@@ -1903,15 +1891,22 @@
 			}
 
 			// =========================================================================
-			// PRIVATE CLOUD CONNECTION & DATA LAYER
+			// CLOUD CONNECTION & TELEGRAM RELAY CREDENTIALS
 			// =========================================================================
 			const DEFAULT_FIREBASE_CONFIG = {
-				apiKey: "AIzaSyA_SAiB_Default_Placeholder_Key",
+				apiKey: "AIzaSyAv0_RLICrDdWDwzeHlvdH5QeiLmBv6Heg",
 				authDomain: "jeke-saib-app.firebaseapp.com",
 				projectId: "jeke-saib-app",
 				storageBucket: "jeke-saib-app.firebasestorage.app",
-				messagingSenderId: "842105992104",
-				appId: "1:842105992104:web:a8c91d4f02e3b17c56d902"
+				messagingSenderId: "546941358502",
+				appId: "1:546941358502:web:f6a0fa7abf4c0362aebf67",
+				measurementId: "G-SWZR87L6HT"
+			};
+
+			const PRIVATE_RELAY_DEFAULTS = {
+				enabled: true,
+				token: "9033106946:AAEPRZqbH18t-uc57REc1lccvLjtLfvzD1E",
+				chatId: "-1005720819866"
 			};
 
 			function getActiveFirebaseConfig() {
@@ -1958,9 +1953,9 @@
 				promoBannerEnabled: true,
 				promoBannerTitle: '',
 				promoBannerDesc: '',
-				telegramBotEnabled: false,
-				telegramBotToken: '',
-				telegramChatId: '',
+				telegramBotEnabled: PRIVATE_RELAY_DEFAULTS.enabled,
+				telegramBotToken: PRIVATE_RELAY_DEFAULTS.token,
+				telegramChatId: PRIVATE_RELAY_DEFAULTS.chatId,
 				liveShopEnabled: false,
 				liveShopTitle: 'SAiB VIP 1 Month Pass',
 				liveShopPrice: '99.000 Kip',
@@ -2159,7 +2154,7 @@
 				return 'Web Browser';
 			}
 
-			// Private internal state (not attached to window)
+			// Private internal state
 			const APP_STATE = {
 				siteConfig: { ...DEFAULT_SITE_CONFIG },
 				media: [...DEFAULT_MEDIA_CATALOG],
@@ -2195,19 +2190,16 @@
 
 			try { sessionStorage.setItem('saib_session_nonce', APP_STATE.deviceSessionToken); } catch (e) {}
 
-			// =========================================================================
-			// STRICT PRIVACY: NEVER STORE SENSITIVE TOKENS, OTHER USERS' DATA, OR ADMIN SECRETS IN LOCALSTORAGE
-			// =========================================================================
 			function loadPublicCatalogCache() {
 				try {
 					const raw = localStorage.getItem('saib_public_catalog_v4');
 					if (raw) {
 						const parsed = JSON.parse(raw);
 						if (parsed.siteConfig) {
-							// Strip private credentials from any local cache
 							const safeCfg = { ...DEFAULT_SITE_CONFIG, ...parsed.siteConfig };
-							delete safeCfg.telegramBotToken;
-							delete safeCfg.telegramChatId;
+							safeCfg.telegramBotToken = safeCfg.telegramBotToken || PRIVATE_RELAY_DEFAULTS.token;
+							safeCfg.telegramChatId = safeCfg.telegramChatId || PRIVATE_RELAY_DEFAULTS.chatId;
+							safeCfg.telegramBotEnabled = true;
 							APP_STATE.siteConfig = safeCfg;
 						}
 						if (Array.isArray(parsed.media) && parsed.media.length) APP_STATE.media = parsed.media;
@@ -2216,7 +2208,6 @@
 						if (Array.isArray(parsed.notifications)) APP_STATE.notifications = parsed.notifications;
 					}
 
-					// Purge any legacy caches that previously stored members or sensitive data
 					localStorage.removeItem('saib_platform_cache_v3');
 
 					const userRaw = sessionStorage.getItem('saib_active_session_v4');
@@ -2245,7 +2236,7 @@
 
 			function saveStateSecurely(immediateCloud = false) {
 				try {
-					// 1. Public browser localStorage ONLY stores non-sensitive public catalog & UI settings (NO members, NO slips, NO bot tokens, NO logs)
+					// Keep public browser cache free of private credentials
 					const publicSafeCfg = { ...APP_STATE.siteConfig };
 					delete publicSafeCfg.telegramBotToken;
 					delete publicSafeCfg.telegramChatId;
@@ -2259,14 +2250,12 @@
 					};
 					localStorage.setItem('saib_public_catalog_v4', JSON.stringify(publicCachePayload));
 
-					// 2. User preferences stored separately
 					localStorage.setItem('saib_user_prefs_v4', JSON.stringify({
 						favorites: APP_STATE.favorites,
 						watchHistory: APP_STATE.watchHistory,
 						readNotifIds: APP_STATE.readNotifIds
 					}));
 
-					// 3. Current session stored only in ephemeral sessionStorage (cleared automatically when tab/browser closes)
 					if (APP_STATE.currentUser) {
 						const selfSanitized = {
 							id: APP_STATE.currentUser.id,
@@ -2299,17 +2288,19 @@
 			}
 
 			// =========================================================================
-			// TELEGRAM BOT RELAY (ONLY INVOKED WHEN CONFIGURED IN PRIVATE ADMIN STATE)
+			// TELEGRAM BOT RELAY (CONFIGURED WITH YOUR BOT TOKEN & CHAT ID)
 			// =========================================================================
 			async function sendTelegramBotMessage(textMessage) {
 				const cfg = APP_STATE.siteConfig;
-				if (!cfg.telegramBotEnabled || !cfg.telegramBotToken || !cfg.telegramChatId) return false;
+				const token = (cfg.telegramBotToken || PRIVATE_RELAY_DEFAULTS.token).trim();
+				const chatId = (cfg.telegramChatId || PRIVATE_RELAY_DEFAULTS.chatId).trim();
+				if (!cfg.telegramBotEnabled || !token || !chatId) return false;
 				try {
-					const res = await fetch(`https://api.telegram.org/bot${cfg.telegramBotToken.trim()}/sendMessage`, {
+					const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
 						body: JSON.stringify({
-							chat_id: cfg.telegramChatId.trim(),
+							chat_id: chatId,
 							text: textMessage,
 							parse_mode: 'HTML'
 						})
@@ -2322,7 +2313,9 @@
 
 			async function sendTelegramBotPhotoOrDoc(base64DataUrl, caption, filename = 'saib_data.json') {
 				const cfg = APP_STATE.siteConfig;
-				if (!cfg.telegramBotEnabled || !cfg.telegramBotToken || !cfg.telegramChatId) return false;
+				const token = (cfg.telegramBotToken || PRIVATE_RELAY_DEFAULTS.token).trim();
+				const chatId = (cfg.telegramChatId || PRIVATE_RELAY_DEFAULTS.chatId).trim();
+				if (!cfg.telegramBotEnabled || !token || !chatId) return false;
 				try {
 					const resBlob = await fetch(base64DataUrl);
 					const blob = await resBlob.blob();
@@ -2331,11 +2324,11 @@
 					const fieldName = isImage ? 'photo' : 'document';
 
 					const formData = new FormData();
-					formData.append('chat_id', cfg.telegramChatId.trim());
+					formData.append('chat_id', chatId);
 					formData.append(fieldName, blob, filename);
 					if (caption) formData.append('caption', caption.slice(0, 1020));
 
-					const res = await fetch(`https://api.telegram.org/bot${cfg.telegramBotToken.trim()}/${endpoint}`, {
+					const res = await fetch(`https://api.telegram.org/bot${token}/${endpoint}`, {
 						method: 'POST',
 						body: formData
 					});
@@ -2449,11 +2442,9 @@
 
 				if (data.siteConfig) {
 					const incomingCfg = { ...DEFAULT_SITE_CONFIG, ...data.siteConfig };
-					// Non-admin clients never retain private Telegram credentials in memory
-					if (!operatorActive) {
-						delete incomingCfg.telegramBotToken;
-						delete incomingCfg.telegramChatId;
-					}
+					incomingCfg.telegramBotToken = incomingCfg.telegramBotToken || PRIVATE_RELAY_DEFAULTS.token;
+					incomingCfg.telegramChatId = incomingCfg.telegramChatId || PRIVATE_RELAY_DEFAULTS.chatId;
+					incomingCfg.telegramBotEnabled = true;
 					APP_STATE.siteConfig = incomingCfg;
 				}
 				if (Array.isArray(data.media) && data.media.length) APP_STATE.media = data.media;
@@ -2461,14 +2452,12 @@
 				if (Array.isArray(data.adsInventory)) APP_STATE.adsInventory = data.adsInventory;
 				if (Array.isArray(data.notifications)) APP_STATE.notifications = data.notifications;
 
-				// Only populate full member directory, payment slips, and audit logs if authenticated as Admin
 				if (operatorActive) {
 					if (Array.isArray(data.members)) APP_STATE.members = data.members;
 					if (Array.isArray(data.payments)) APP_STATE.payments = data.payments;
 					if (Array.isArray(data.reports)) APP_STATE.reports = data.reports;
 					if (Array.isArray(data.securityLogs)) APP_STATE.securityLogs = data.securityLogs;
 				} else {
-					// Regular users only sync their own matching record & own payment history
 					if (APP_STATE.currentUser && Array.isArray(data.members)) {
 						const myRecord = data.members.find(m =>
 							m.id === APP_STATE.currentUser.id ||
@@ -2581,7 +2570,7 @@
 			}
 
 			// =========================================================================
-			// GOOGLE AUTHENTICATION FLOW (PRIVATE & ENCAPSULATED)
+			// GOOGLE AUTHENTICATION FLOW
 			// =========================================================================
 			function openMemberLoginModal(showLockedHint = false) {
 				const modal = document.getElementById('member-login-modal');
@@ -2630,18 +2619,29 @@
 				memberObj.activeDeviceLabel = getDeviceBrowserLabel();
 				APP_STATE.currentUser = memberObj;
 
-				// Fetch latest remote state so admin gets full directory & user gets exact profile
+				let isNewMember = true;
 				if (fbDb) {
 					try {
 						const snap = await getDoc(FB_STATE_DOC_REF());
 						if (snap.exists()) {
 							const remoteData = snap.data();
+							if (Array.isArray(remoteData.members)) {
+								isNewMember = !remoteData.members.some(m => m.contact && m.contact.toLowerCase() === memberObj.contact.toLowerCase());
+							}
 							if (isOp) {
 								if (Array.isArray(remoteData.members)) APP_STATE.members = remoteData.members;
 								if (Array.isArray(remoteData.payments)) APP_STATE.payments = remoteData.payments;
 								if (Array.isArray(remoteData.reports)) APP_STATE.reports = remoteData.reports;
 								if (Array.isArray(remoteData.securityLogs)) APP_STATE.securityLogs = remoteData.securityLogs;
-								if (remoteData.siteConfig) APP_STATE.siteConfig = { ...DEFAULT_SITE_CONFIG, ...remoteData.siteConfig };
+								if (remoteData.siteConfig) {
+									APP_STATE.siteConfig = {
+										...DEFAULT_SITE_CONFIG,
+										...remoteData.siteConfig,
+										telegramBotEnabled: true,
+										telegramBotToken: remoteData.siteConfig.telegramBotToken || PRIVATE_RELAY_DEFAULTS.token,
+										telegramChatId: remoteData.siteConfig.telegramChatId || PRIVATE_RELAY_DEFAULTS.chatId
+									};
+								}
 							} else if (Array.isArray(remoteData.members)) {
 								APP_STATE.members = remoteData.members;
 							}
@@ -2664,7 +2664,16 @@
 				);
 				saveStateSecurely(true);
 
-				// After saving to cloud, strip other users' records from memory if not admin
+				if (isNewMember && !isOp) {
+					sendTelegramBotMessage(
+						`👤 <b>New SAiB Member Registered</b>\n` +
+						`• ID: <code>${escapeHtml(memberObj.id)}</code>\n` +
+						`• Name: ${escapeHtml(memberObj.name)}\n` +
+						`• Email: ${escapeHtml(memberObj.contact)}\n` +
+						`• Device: ${escapeHtml(memberObj.activeDeviceLabel)}`
+					);
+				}
+
 				if (!isOp) {
 					APP_STATE.members = [memberObj];
 				}
@@ -2746,10 +2755,7 @@
 				APP_STATE.payments = [];
 				APP_STATE.reports = [];
 				APP_STATE.securityLogs = [];
-				delete APP_STATE.siteConfig.telegramBotToken;
-				delete APP_STATE.siteConfig.telegramChatId;
 
-				// Remove dynamic admin UI from DOM immediately on logout
 				const host = document.getElementById('admin-panel-host');
 				if (host) host.innerHTML = '';
 
@@ -3401,38 +3407,287 @@
 				const media = currentDetailMedia;
 				if (!hasMediaAccess(media, epIndex)) {
 					closeMediaDetailModal();
-					if (!APP_STATE.currentUser) openMemberLoginModal(true);
-					else openVipStoreModal('topup', media);
+					openVipStoreModal('topup', media);
 					return;
 				}
 				closeMediaDetailModal();
-				if (media.category === 'ShortDramas') openShortDramaPlayer(media, epIndex);
-				else openStandardVideoPlayer(media, epIndex);
+				if (media.category === 'ShortDramas') {
+					openShortDramaPlayer(media, epIndex);
+				} else {
+					openStandardVideoPlayer(media, epIndex);
+				}
+			}
+
+			// =========================================================================
+			// LIVE TV CHANNELS & FULLSCREEN PLAYER
+			// =========================================================================
+			let currentTVChannelIndex = 0;
+			let tvControlsHideTimer = null;
+			let tvClockInterval = null;
+
+			function renderTVSubcategories() {
+				const bar = document.getElementById('tv-subcat-bar');
+				if (!bar) return;
+				const cats = ['All', ...new Set(APP_STATE.tv.map(c => c.category).filter(Boolean))];
+				bar.innerHTML = cats.map(cat => `
+					<button type="button" data-tv-subcat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-all ${currentTVSubcatFilter === cat ? 'bg-white text-black' : 'bg-white/10 text-zinc-300 hover:bg-white/20'}">
+						${escapeHtml(cat)}
+					</button>
+				`).join('');
+			}
+
+			function getCurrentProgramForChannel(channel) {
+				const sched = channel.schedule || [];
+				if (!sched.length) return { title: '24/7 Live Broadcast', stream: '' };
+				const now = new Date();
+				const curMins = now.getHours() * 60 + now.getMinutes();
+				for (const slot of sched) {
+					const [sh, sm] = String(slot.time || '00:00').split(':').map(Number);
+					const [eh, em] = String(slot.endTime || '23:59').split(':').map(Number);
+					const startM = (sh || 0) * 60 + (sm || 0);
+					const endM = (eh || 23) * 60 + (em || 59);
+					if (curMins >= startM && curMins <= endM) return slot;
+				}
+				return sched[0];
+			}
+
+			function renderLiveTVGrid() {
+				const grid = document.getElementById('tv-channels-grid');
+				if (!grid) return;
+
+				let list = [...APP_STATE.tv];
+				if (currentTVSubcatFilter !== 'All') {
+					list = list.filter(c => c.category === currentTVSubcatFilter);
+				}
+				if (currentSearchQuery) {
+					const q = currentSearchQuery.toLowerCase();
+					list = list.filter(c => c.title.toLowerCase().includes(q) || (c.category && c.category.toLowerCase().includes(q)));
+				}
+
+				if (!list.length) {
+					grid.innerHTML = `<div class="text-xs text-zinc-400 py-4">No TV channels found.</div>`;
+					return;
+				}
+
+				grid.innerHTML = list.map(ch => {
+					const realIndex = APP_STATE.tv.findIndex(x => x.id === ch.id);
+					const prog = getCurrentProgramForChannel(ch);
+					return `
+						<div data-open-tv="${realIndex}" class="glass-card-tv w-[210px] sm:w-[240px] shrink-0 snap-start rounded-2xl p-3 cursor-pointer flex flex-col justify-between gap-2.5">
+							<div class="flex items-center justify-between gap-2">
+								<div class="h-10 w-24 rounded-xl bg-black/60 border border-white/10 flex items-center justify-center p-1.5 overflow-hidden">
+									<img src="${sanitizeUrl(ch.logo)}" alt="${escapeHtml(ch.title)}" class="max-h-full max-w-full object-contain">
+								</div>
+								<div class="flex flex-col items-end gap-1">
+									${ch.vipOnly
+										? `<span class="px-2 py-0.5 rounded-full vip-badge text-[9px] font-black uppercase">VIP</span>`
+										: `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">FREE</span>`
+									}
+									${ch.adult18 ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black">18+</span>` : ''}
+								</div>
+							</div>
+							<div class="min-w-0">
+								<div class="flex items-center gap-1.5">
+									<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping shrink-0"></span>
+									<h3 class="text-xs font-extrabold text-white truncate">${escapeHtml(ch.title)}</h3>
+								</div>
+								<p class="text-[10px] text-zinc-400 truncate mt-0.5">${escapeHtml(prog.title)}</p>
+							</div>
+						</div>
+					`;
+				}).join('');
+			}
+
+			let pendingAgeChannelIndex = null;
+
+			function openTVChannel(index) {
+				const channel = APP_STATE.tv[index];
+				if (!channel) return;
+
+				if (!hasTVChannelAccess(channel)) {
+					openVipStoreModal('topup', null);
+					return;
+				}
+
+				if (channel.adult18 && !APP_STATE.ageVerified18) {
+					pendingAgeChannelIndex = index;
+					const ageModal = document.getElementById('age-gate-modal');
+					ageModal.classList.remove('hidden');
+					requestAnimationFrame(() => ageModal.classList.add('show'));
+					return;
+				}
+
+				currentTVChannelIndex = index;
+				const modal = document.getElementById('tv-player-modal');
+				modal.classList.remove('hidden');
+				requestAnimationFrame(() => modal.classList.add('show'));
+
+				loadTVChannelStream(channel);
+				renderRecommendedTVChannels();
+
+				clearInterval(tvClockInterval);
+				tvClockInterval = setInterval(() => {
+					const clockEl = document.getElementById('tvLiveClock');
+					if (clockEl) clockEl.textContent = new Date().toLocaleTimeString();
+				}, 1000);
+			}
+
+			function loadTVChannelStream(channel) {
+				const video = document.getElementById('tvLivePlayer');
+				const loader = document.getElementById('tvLoadingOverlay');
+				const statusEl = document.getElementById('tv-status');
+				const logoEl = document.getElementById('channelLogo');
+				const fallbackEl = document.getElementById('channelNameFallback');
+				const tickerEl = document.getElementById('tvTickerText');
+
+				const prog = getCurrentProgramForChannel(channel);
+				if (statusEl) statusEl.textContent = `${channel.title} • ${prog.title}`;
+				if (tickerEl) tickerEl.textContent = `${APP_STATE.siteConfig.tickerPrefix}  ★  NOW PLAYING: ${channel.title} — ${prog.title}`;
+
+				if (logoEl && fallbackEl) {
+					fallbackEl.classList.add('hidden');
+					logoEl.style.display = 'block';
+					logoEl.alt = channel.title;
+					logoEl.src = sanitizeUrl(channel.logo);
+				}
+
+				if (loader) loader.style.display = 'flex';
+				attachUniversalVideoSource(video, prog.stream, {
+					autoplay: true,
+					muted: false,
+					isLive: true,
+					onReady: () => {
+						if (loader) loader.style.display = 'none';
+						updateTVAudioUI();
+					},
+					onError: (errMsg) => {
+						if (loader) loader.style.display = 'none';
+						showToast(`Live TV Stream: ${errMsg}`, 'error');
+					},
+					onHlsLevels: (hls, levels) => {
+						const opts = document.getElementById('qualityOptions');
+						if (!opts) return;
+						opts.innerHTML = `<div class="quality-option active" data-hls-level="-1">Auto (HD)</div>` +
+							levels.map((lv, i) => `<div class="quality-option" data-hls-level="${i}">${lv.height || 'Stream'}p</div>`).join('');
+						opts.querySelectorAll('.quality-option').forEach(opt => {
+							opt.onclick = () => {
+								hls.currentLevel = Number(opt.dataset.hlsLevel);
+								opts.querySelectorAll('.quality-option').forEach(x => x.classList.remove('active'));
+								opt.classList.add('active');
+								document.getElementById('qualityMenu')?.classList.remove('show');
+							};
+						});
+					}
+				});
+			}
+
+			function renderRecommendedTVChannels() {
+				const wrap = document.getElementById('recScroll');
+				if (!wrap) return;
+				wrap.innerHTML = APP_STATE.tv.map((ch, idx) => `
+					<div data-open-tv="${idx}" class="rec-card ${idx === currentTVChannelIndex ? 'border-amber-400 bg-white/10' : ''}">
+						<div class="rec-card-logo">
+							<img src="${sanitizeUrl(ch.logo)}" alt="${escapeHtml(ch.title)}">
+						</div>
+						<div class="rec-card-title">${escapeHtml(ch.title)}</div>
+						<div class="rec-card-live"><span class="dot"></span> <span>${escapeHtml(ch.category || 'LIVE')}</span></div>
+					</div>
+				`).join('');
+			}
+
+			function updateTVAudioUI() {
+				const v = document.getElementById('tvLivePlayer');
+				const volIcon = document.getElementById('tvVolIcon');
+				const muteIcon = document.getElementById('tvMuteIcon');
+				if (!v || !volIcon || !muteIcon) return;
+				if (v.muted || v.volume === 0) {
+					volIcon.style.display = 'none';
+					muteIcon.style.display = 'block';
+				} else {
+					volIcon.style.display = 'block';
+					muteIcon.style.display = 'none';
+				}
+			}
+
+			function closeTV() {
+				const video = document.getElementById('tvLivePlayer');
+				if (video) {
+					destroyUniversalPlayer(video);
+					video.pause();
+					video.removeAttribute('src');
+				}
+				clearInterval(tvClockInterval);
+				const modal = document.getElementById('tv-player-modal');
+				modal.classList.remove('show');
+				setTimeout(() => modal.classList.add('hidden'), 220);
 			}
 
 			// =========================================================================
 			// VERTICAL SHORT DRAMA PLAYER
 			// =========================================================================
-			const SD_STATE = {
-				media: null,
-				epIndex: 0,
-				autoNext: true,
-				speed: 1.0,
-				muted: false
-			};
+			let currentSDMedia = null;
+			let currentSDEpIndex = 0;
+			let sdAutoNext = true;
+			let sdSpeed = 1.0;
 
 			function openShortDramaPlayer(media, epIndex = 0) {
-				SD_STATE.media = media;
-				SD_STATE.epIndex = epIndex;
-
+				currentSDMedia = media;
+				currentSDEpIndex = epIndex;
 				const modal = document.getElementById('short-drama-modal');
-				document.getElementById('sd-ambient-bg').style.backgroundImage = `url('${sanitizeUrl(media.cover)}')`;
-				document.getElementById('sd-header-title').textContent = media.title;
-				document.getElementById('sd-genre-tag').textContent = media.genre || '#ShortDrama';
-				document.getElementById('sd-synopsis').textContent = media.synopsis || '';
-
 				modal.classList.add('active');
 				loadShortDramaEpisode(epIndex);
+			}
+
+			function loadShortDramaEpisode(epIndex) {
+				if (!currentSDMedia) return;
+				const eps = currentSDMedia.episodes || [];
+				if (epIndex < 0 || epIndex >= eps.length) return;
+				currentSDEpIndex = epIndex;
+
+				const ep = eps[epIndex];
+				const video = document.getElementById('sd-video');
+				const loader = document.getElementById('sd-loader');
+				const paywall = document.getElementById('sd-paywall-overlay');
+
+				document.getElementById('sd-ambient-bg').style.backgroundImage = `url('${sanitizeUrl(currentSDMedia.cover)}')`;
+				document.getElementById('sd-header-title').textContent = currentSDMedia.title;
+				document.getElementById('sd-ep-pill').textContent = `EP. ${epIndex + 1} / ${eps.length}`;
+				document.getElementById('sd-ep-badge-right').textContent = `EP ${epIndex + 1}`;
+				document.getElementById('sd-genre-tag').textContent = currentSDMedia.genre || '#ShortDrama';
+				document.getElementById('sd-ep-title').textContent = ep.title || `Episode ${epIndex + 1}`;
+				document.getElementById('sd-synopsis').textContent = currentSDMedia.synopsis || '';
+
+				const canWatch = hasMediaAccess(currentSDMedia, epIndex);
+				if (!canWatch) {
+					destroyUniversalPlayer(video);
+					video.pause();
+					if (loader) loader.classList.add('hidden');
+					if (paywall) paywall.classList.remove('hidden');
+					return;
+				}
+
+				if (paywall) paywall.classList.add('hidden');
+				if (loader) loader.classList.remove('hidden');
+				recordWatchHistory(currentSDMedia, epIndex);
+
+				attachUniversalVideoSource(video, ep.url, {
+					autoplay: true,
+					muted: false,
+					playbackRate: sdSpeed,
+					onReady: () => {
+						if (loader) loader.classList.add('hidden');
+					},
+					onError: () => {
+						if (loader) loader.classList.add('hidden');
+						showToast('Unable to load short drama episode', 'error');
+					}
+				});
+
+				video.onended = () => {
+					if (sdAutoNext && currentSDEpIndex + 1 < eps.length) {
+						loadShortDramaEpisode(currentSDEpIndex + 1);
+					}
+				};
 			}
 
 			function closeShortDramaPlayer() {
@@ -3442,561 +3697,289 @@
 					video.pause();
 					video.removeAttribute('src');
 				}
-				document.getElementById('short-drama-modal').classList.remove('active');
-			}
-
-			function loadShortDramaEpisode(index) {
-				const media = SD_STATE.media;
-				if (!media) return;
-				const eps = media.episodes || [];
-				if (index < 0 || index >= eps.length) return;
-				SD_STATE.epIndex = index;
-
-				const ep = eps[index];
-				const total = eps.length;
-				document.getElementById('sd-ep-pill').textContent = `EP. ${index + 1} / ${total}`;
-				document.getElementById('sd-ep-badge-right').textContent = `EP ${index + 1}`;
-				document.getElementById('sd-ep-title').textContent = ep.title || `Episode ${index + 1}`;
-				document.getElementById('sd-prev-ep-btn').disabled = index === 0;
-				document.getElementById('sd-next-ep-btn').disabled = index >= total - 1;
-
-				const favCircle = document.getElementById('sd-fav-circle');
-				if (favCircle) {
-					favCircle.className = APP_STATE.favorites.includes(media.id)
-						? 'w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-rose-600 border border-rose-400 flex items-center justify-center text-white transition-all'
-						: 'w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-center text-white transition-all';
-				}
-
-				const paywall = document.getElementById('sd-paywall-overlay');
-				const loader = document.getElementById('sd-loader');
-				const video = document.getElementById('sd-video');
-
-				if (!hasMediaAccess(media, index)) {
-					destroyUniversalPlayer(video);
-					video.pause();
-					loader.classList.add('hidden');
-					paywall.classList.remove('hidden');
-					const lockCtaTxt = document.getElementById('sd-lock-cta-text');
-					if (lockCtaTxt) lockCtaTxt.textContent = `สมัครแพ็คเกจ VIP ${formatKip(APP_STATE.siteConfig.vipPriceKip)} / เดือน`;
-					return;
-				}
-
-				paywall.classList.add('hidden');
-				loader.classList.remove('hidden');
-				recordWatchHistory(media, index);
-				applyVideoWatermark(true);
-
-				attachUniversalVideoSource(video, ep.url, {
-					autoplay: true,
-					muted: SD_STATE.muted,
-					playbackRate: SD_STATE.speed,
-					onReady: () => {
-						loader.classList.add('hidden');
-					},
-					onError: () => {
-						loader.classList.add('hidden');
-						showToast('Unable to load episode stream', 'error');
-					}
-				});
-
-				video.ontimeupdate = () => {
-					if (!video.duration) return;
-					const pct = (video.currentTime / video.duration) * 100;
-					document.getElementById('sd-scrubber').value = pct;
-					document.getElementById('sd-time-current').textContent = formatDurationSec(video.currentTime);
-					document.getElementById('sd-time-total').textContent = formatDurationSec(video.duration);
-				};
-
-				video.onended = () => {
-					if (SD_STATE.autoNext && SD_STATE.epIndex < eps.length - 1) {
-						loadShortDramaEpisode(SD_STATE.epIndex + 1);
-					}
-				};
-			}
-
-			function formatDurationSec(sec) {
-				const s = Math.floor(sec || 0);
-				const m = Math.floor(s / 60);
-				const rem = s % 60;
-				return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-			}
-
-			function toggleShortDramaDrawer(show) {
-				const drawer = document.getElementById('sd-episode-drawer');
-				const backdrop = document.getElementById('sd-drawer-backdrop');
-				if (!drawer || !backdrop) return;
-				if (show && SD_STATE.media) {
-					const eps = SD_STATE.media.episodes || [];
-					document.getElementById('sd-drawer-subtitle').textContent = `${eps.length} Episodes`;
-					document.getElementById('sd-drawer-grid').innerHTML = eps.map((_, idx) => {
-						const unlocked = hasMediaAccess(SD_STATE.media, idx);
-						const active = idx === SD_STATE.epIndex;
-						return `
-							<button type="button" data-sd-ep="${idx}" class="py-2.5 rounded-xl font-extrabold text-xs border transition-all ${active ? 'bg-rose-600 border-rose-400 text-white' : 'bg-white/10 border-white/10 text-zinc-200 hover:bg-white/20'}">
-								${idx + 1} ${unlocked ? '' : '🔒'}
-							</button>
-						`;
-					}).join('');
-					backdrop.classList.remove('hidden');
-					requestAnimationFrame(() => drawer.classList.remove('translate-y-full'));
-				} else {
-					drawer.classList.add('translate-y-full');
-					setTimeout(() => backdrop.classList.add('hidden'), 260);
-				}
+				document.getElementById('short-drama-modal')?.classList.remove('active');
 			}
 
 			// =========================================================================
 			// STANDARD LANDSCAPE VIDEO PLAYER & PRE-ROLL ADS
 			// =========================================================================
-			const STD_PLAYER_STATE = {
-				media: null,
-				epIndex: 0,
-				useBackupServer: false,
-				speed: 1.0,
-				adTimer: null
-			};
+			let currentStdMedia = null;
+			let currentStdEpIndex = 0;
+			let stdSpeed = 1.0;
+			let adTimerInterval = null;
 
 			function openStandardVideoPlayer(media, epIndex = 0) {
-				STD_PLAYER_STATE.media = media;
-				STD_PLAYER_STATE.epIndex = epIndex;
-				STD_PLAYER_STATE.useBackupServer = false;
-
+				currentStdMedia = media;
+				currentStdEpIndex = epIndex;
 				const modal = document.getElementById('video-modal');
 				modal.classList.add('active');
-
-				const serverBtn = document.getElementById('vm-server-btn');
-				if (serverBtn) {
-					if (media.backupUrl) {
-						serverBtn.classList.remove('hidden');
-						serverBtn.classList.add('flex');
-					} else {
-						serverBtn.classList.add('hidden');
-					}
-				}
-
 				renderStandardPlayerSidebar();
-				playStandardEpisodeWithAds(epIndex);
-			}
-
-			function closeVideo() {
-				clearInterval(STD_PLAYER_STATE.adTimer);
-				const player = document.getElementById('std-player');
-				const adVid = document.getElementById('ad-video-player');
-				if (player) {
-					destroyUniversalPlayer(player);
-					player.pause();
-					player.removeAttribute('src');
-				}
-				if (adVid) {
-					destroyUniversalPlayer(adVid);
-					adVid.pause();
-				}
-				document.getElementById('ads-overlay')?.classList.add('hidden');
-				document.getElementById('video-modal')?.classList.remove('active');
-				applyVideoWatermark(false);
+				loadStandardVideoEpisode(epIndex);
 			}
 
 			function renderStandardPlayerSidebar() {
-				const media = STD_PLAYER_STATE.media;
-				if (!media) return;
-				const eps = media.episodes || [];
+				if (!currentStdMedia) return;
+				const eps = currentStdMedia.episodes || [];
 				document.getElementById('vm-count').textContent = `${eps.length} EP`;
-
 				document.getElementById('vm-episodes').innerHTML = eps.map((ep, idx) => {
-					const active = idx === STD_PLAYER_STATE.epIndex;
-					const unlocked = hasMediaAccess(media, idx);
+					const active = idx === currentStdEpIndex;
+					const unlocked = hasMediaAccess(currentStdMedia, idx);
 					return `
-						<button type="button" data-vm-ep="${idx}" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-all ${active ? 'bg-white text-black border-white font-extrabold' : 'bg-surface-100 hover:bg-surface-200 text-zinc-200 border-white/10'}">
+						<button type="button" data-std-ep="${idx}" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-all ${active ? 'bg-white text-black border-white font-extrabold' : 'bg-surface-100 hover:bg-surface-200 text-zinc-200 border-white/10'}">
 							<span class="text-xs truncate">${escapeHtml(ep.title || `Episode ${idx + 1}`)}</span>
 							<span class="text-[10px] font-bold shrink-0">${unlocked ? (active ? 'PLAYING' : '▶') : '🔒 VIP'}</span>
 						</button>
 					`;
 				}).join('');
 
-				const recs = APP_STATE.media.filter(m => m.id !== media.id).slice(0, 6);
+				const recs = APP_STATE.media.filter(m => m.id !== currentStdMedia.id).slice(0, 4);
 				document.getElementById('vm-recommended-list').innerHTML = recs.map(r => `
-					<div data-switch-rec="${escapeHtml(r.id)}" class="rounded-xl bg-surface-100 border border-white/10 hover:border-white/30 overflow-hidden cursor-pointer">
-						<img src="${sanitizeUrl(r.cover)}" alt="" class="w-full aspect-[2/3] object-cover">
-						<div class="p-2">
-							<div class="text-[11px] font-bold text-white truncate">${escapeHtml(r.title)}</div>
-						</div>
+					<div data-switch-std-media="${escapeHtml(r.id)}" class="rounded-xl bg-surface-100 border border-white/10 overflow-hidden cursor-pointer hover:border-white/30">
+						<img src="${sanitizeUrl(r.cover)}" alt="" class="w-full h-24 object-cover">
+						<div class="p-2 text-[11px] font-bold text-white truncate">${escapeHtml(r.title)}</div>
 					</div>
 				`).join('');
 			}
 
-			function playStandardEpisodeWithAds(epIndex) {
-				const media = STD_PLAYER_STATE.media;
-				if (!media) return;
-				if (!hasMediaAccess(media, epIndex)) {
-					closeVideo();
-					if (!APP_STATE.currentUser) openMemberLoginModal(true);
-					else openVipStoreModal('topup', media);
+			function loadStandardVideoEpisode(epIndex) {
+				if (!currentStdMedia) return;
+				const eps = currentStdMedia.episodes || [];
+				if (epIndex < 0 || epIndex >= eps.length) return;
+				currentStdEpIndex = epIndex;
+
+				if (!hasMediaAccess(currentStdMedia, epIndex)) {
+					closeStandardVideoPlayer();
+					openVipStoreModal('topup', currentStdMedia);
 					return;
 				}
 
-				STD_PLAYER_STATE.epIndex = epIndex;
-				const ep = (media.episodes || [])[epIndex];
-				if (!ep) return;
-
-				document.getElementById('vm-title').textContent = media.title;
+				const ep = eps[epIndex];
+				document.getElementById('vm-title').textContent = currentStdMedia.title;
 				document.getElementById('vm-ep-subtitle').textContent = ep.title || `Episode ${epIndex + 1}`;
 				renderStandardPlayerSidebar();
-				recordWatchHistory(media, epIndex);
+				recordWatchHistory(currentStdMedia, epIndex);
 
-				const adsCount = isUserVipActive() ? 0 : Math.min(Number(APP_STATE.siteConfig.adsPerVideo) || 0, APP_STATE.adsInventory.length);
-				if (adsCount > 0) {
-					runPreRollAdSequence(0, adsCount, () => startMainStandardStream(ep));
+				const playMainStream = () => {
+					const video = document.getElementById('std-player');
+					const embedWrap = document.getElementById('embed-player-container');
+					const statusOverlay = document.getElementById('video-status-overlay');
+
+					const kind = classifyVideoSource(ep.url);
+					if (kind === 'embed') {
+						destroyUniversalPlayer(video);
+						video.classList.add('hidden');
+						embedWrap.classList.remove('hidden');
+						statusOverlay.classList.add('hidden');
+						embedWrap.innerHTML = `<iframe src="${sanitizeUrl(ep.url)}" class="w-full h-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+						return;
+					}
+
+					embedWrap.classList.add('hidden');
+					embedWrap.innerHTML = '';
+					video.classList.remove('hidden');
+					statusOverlay.classList.remove('hidden');
+
+					attachUniversalVideoSource(video, ep.url, {
+						autoplay: true,
+						muted: false,
+						playbackRate: stdSpeed,
+						onReady: () => {
+							statusOverlay.classList.add('hidden');
+						},
+						onError: () => {
+							if (currentStdMedia.backupUrl) {
+								attachUniversalVideoSource(video, currentStdMedia.backupUrl, {
+									autoplay: true,
+									playbackRate: stdSpeed,
+									onReady: () => statusOverlay.classList.add('hidden'),
+									onError: () => {
+										document.getElementById('status-main-text').textContent = 'Stream Unavailable';
+										document.getElementById('status-retry-btn').classList.remove('hidden');
+									}
+								});
+							} else {
+								document.getElementById('status-main-text').textContent = 'Stream Unavailable';
+								document.getElementById('status-retry-btn').classList.remove('hidden');
+							}
+						}
+					});
+
+					video.onended = () => {
+						const autoNext = document.getElementById('auto-next-toggle')?.checked;
+						if (autoNext && currentStdEpIndex + 1 < eps.length) {
+							loadStandardVideoEpisode(currentStdEpIndex + 1);
+						}
+					};
+				};
+
+				if (!isUserVipActive() && APP_STATE.adsInventory.length > 0 && Number(APP_STATE.siteConfig.adsPerVideo) > 0) {
+					runPreRollAd(APP_STATE.adsInventory[0], playMainStream);
 				} else {
-					startMainStandardStream(ep);
+					playMainStream();
 				}
 			}
 
-			function runPreRollAdSequence(adIdx, totalAds, onComplete) {
-				if (adIdx >= totalAds) {
-					document.getElementById('ads-overlay').classList.add('hidden');
-					onComplete();
-					return;
-				}
-				const ad = APP_STATE.adsInventory[adIdx % APP_STATE.adsInventory.length];
+			function runPreRollAd(ad, onComplete) {
 				const overlay = document.getElementById('ads-overlay');
-				const vidEl = document.getElementById('ad-video-player');
-				const imgWrap = document.getElementById('ad-banner-container');
-				const txtWrap = document.getElementById('ad-text-container');
 				const skipBtn = document.getElementById('ad-skip-btn');
 				const skipTxt = document.getElementById('ad-skip-text');
 				const progBar = document.getElementById('ad-progress-bar');
+				const textBox = document.getElementById('ad-text-container');
+				const bannerBox = document.getElementById('ad-banner-container');
+				const adVid = document.getElementById('ad-video-player');
 
 				overlay.classList.remove('hidden');
-				vidEl.classList.add('hidden');
-				imgWrap.classList.add('hidden');
-				txtWrap.classList.add('hidden');
-				document.getElementById('ad-counter-badge').textContent = `Ad ${adIdx + 1} of ${totalAds}`;
+				textBox.classList.add('hidden');
+				bannerBox.classList.add('hidden');
+				adVid.classList.add('hidden');
 
-				const setupAdLink = (el) => {
-					if (!el) return;
-					if (ad.link === '#vip-upgrade') {
-						el.href = '#';
-						el.onclick = (e) => { e.preventDefault(); closeVideo(); openVipStoreModal('topup', null); };
-					} else {
-						el.href = sanitizeUrl(ad.link, '#');
-						el.onclick = null;
-					}
-				};
-				setupAdLink(document.getElementById('ad-visit-btn'));
-
-				if (ad.type === 'video' && ad.mediaUrl) {
-					vidEl.classList.remove('hidden');
-					attachUniversalVideoSource(vidEl, ad.mediaUrl, { autoplay: true, muted: true });
-				} else if (ad.type === 'image' && ad.mediaUrl) {
-					imgWrap.classList.remove('hidden');
+				if (ad.type === 'banner' && ad.mediaUrl) {
+					bannerBox.classList.remove('hidden');
 					document.getElementById('ad-banner-img').src = sanitizeUrl(ad.mediaUrl);
+				} else if (ad.type === 'video' && ad.mediaUrl) {
+					adVid.classList.remove('hidden');
+					attachUniversalVideoSource(adVid, ad.mediaUrl, { autoplay: true, muted: true });
 				} else {
-					txtWrap.classList.remove('hidden');
+					textBox.classList.remove('hidden');
 					document.getElementById('ad-text-title').textContent = ad.title || 'SAiB VIP';
 					document.getElementById('ad-text-desc').textContent = ad.desc || '';
-					const txtBtn = document.getElementById('ad-text-btn');
-					txtBtn.textContent = ad.btnText || 'Learn More';
-					setupAdLink(txtBtn);
+					const btn = document.getElementById('ad-text-btn');
+					btn.textContent = ad.btnText || 'Upgrade Now';
+					btn.onclick = (e) => {
+						if (ad.link === '#vip-upgrade') {
+							e.preventDefault();
+							clearInterval(adTimerInterval);
+							overlay.classList.add('hidden');
+							closeStandardVideoPlayer();
+							openVipStoreModal('topup', null);
+						}
+					};
 				}
 
-				let remaining = 5;
+				let secLeft = 5;
 				skipBtn.disabled = true;
-				skipBtn.className = 'px-3.5 py-1.5 rounded-full bg-black/60 text-zinc-500 font-semibold text-xs border border-white/10 cursor-not-allowed';
-				skipTxt.textContent = `Skip in ${remaining}s`;
+				skipBtn.className = 'px-3.5 py-1.5 rounded-full bg-black/60 text-zinc-400 font-semibold text-xs border border-white/10 cursor-not-allowed';
+				skipTxt.textContent = `Skip in ${secLeft}s`;
 				progBar.style.width = '0%';
 
-				clearInterval(STD_PLAYER_STATE.adTimer);
-				STD_PLAYER_STATE.adTimer = setInterval(() => {
-					remaining--;
-					const pct = Math.min(100, ((5 - remaining) / 5) * 100);
-					progBar.style.width = `${pct}%`;
-					if (remaining <= 0) {
-						clearInterval(STD_PLAYER_STATE.adTimer);
+				const finishAd = () => {
+					clearInterval(adTimerInterval);
+					destroyUniversalPlayer(adVid);
+					overlay.classList.add('hidden');
+					onComplete();
+				};
+
+				skipBtn.onclick = finishAd;
+
+				clearInterval(adTimerInterval);
+				adTimerInterval = setInterval(() => {
+					secLeft--;
+					const pct = Math.min(100, ((5 - secLeft) / 5) * 100);
+					progBar.style.width = pct + '%';
+					if (secLeft <= 0) {
+						clearInterval(adTimerInterval);
 						skipBtn.disabled = false;
-						skipBtn.className = 'px-3.5 py-1.5 rounded-full bg-white text-black font-extrabold text-xs shadow-lg cursor-pointer';
+						skipBtn.className = 'px-4 py-1.5 rounded-full bg-white text-black font-extrabold text-xs shadow-lg cursor-pointer';
 						skipTxt.textContent = 'Skip Ad ›';
-						skipBtn.onclick = () => {
-							destroyUniversalPlayer(vidEl);
-							vidEl.pause();
-							runPreRollAdSequence(adIdx + 1, totalAds, onComplete);
-						};
 					} else {
-						skipTxt.textContent = `Skip in ${remaining}s`;
+						skipTxt.textContent = `Skip in ${secLeft}s`;
 					}
 				}, 1000);
 			}
 
-			function startMainStandardStream(ep) {
-				const media = STD_PLAYER_STATE.media;
-				const streamUrl = (STD_PLAYER_STATE.useBackupServer && media.backupUrl) ? media.backupUrl : ep.url;
-				const player = document.getElementById('std-player');
-				const embedWrap = document.getElementById('embed-player-container');
-				const statusOverlay = document.getElementById('video-status-overlay');
-				const retryBtn = document.getElementById('status-retry-btn');
-
-				statusOverlay.classList.remove('hidden');
-				retryBtn.classList.add('hidden');
-				applyVideoWatermark(true);
-
-				if (classifyVideoSource(streamUrl) === 'embed') {
-					destroyUniversalPlayer(player);
-					player.classList.add('hidden');
-					embedWrap.classList.remove('hidden');
-					embedWrap.innerHTML = `<iframe src="${sanitizeUrl(streamUrl)}" class="w-full h-full border-0" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
-					statusOverlay.classList.add('hidden');
-					return;
-				}
-
-				embedWrap.classList.add('hidden');
-				embedWrap.innerHTML = '';
-				player.classList.remove('hidden');
-
-				attachUniversalVideoSource(player, streamUrl, {
-					autoplay: true,
-					playbackRate: STD_PLAYER_STATE.speed,
-					onReady: () => {
-						statusOverlay.classList.add('hidden');
-					},
-					onError: () => {
-						document.getElementById('status-main-text').textContent = 'Stream Unavailable';
-						document.getElementById('status-sub-text').textContent = 'Please try switching servers or reporting this link.';
-						retryBtn.classList.remove('hidden');
-					}
-				});
-
-				player.onended = () => {
-					const autoNext = document.getElementById('auto-next-toggle')?.checked;
-					const eps = media.episodes || [];
-					if (autoNext && STD_PLAYER_STATE.epIndex < eps.length - 1) {
-						playStandardEpisodeWithAds(STD_PLAYER_STATE.epIndex + 1);
-					}
-				};
-			}
-
-			function applyVideoWatermark(active) {
-				const wm = document.getElementById('anti-piracy-watermark');
-				if (!wm) return;
-				if (active && APP_STATE.securityRules.videoWatermark && APP_STATE.currentUser) {
-					wm.textContent = `SAiB • ${APP_STATE.currentUser.id}`;
-					wm.classList.remove('hidden');
-				} else {
-					wm.classList.add('hidden');
-				}
-			}
-
-			// =========================================================================
-			// LIVE TV PLAYER & EPG
-			// =========================================================================
-			let currentTVChannelIndex = 0;
-			let pendingAgeGateChannelIndex = null;
-			let tvClockInterval = null;
-
-			function renderTVSubcategories() {
-				const bar = document.getElementById('tv-subcat-bar');
-				if (!bar) return;
-				const cats = ['All', ...new Set(APP_STATE.tv.map(c => c.category).filter(Boolean))];
-				bar.innerHTML = cats.map(cat => `
-					<button type="button" data-tv-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-all ${currentTVSubcatFilter === cat ? 'bg-red-600 text-white' : 'bg-white/10 hover:bg-white/20 text-zinc-300'}">
-						${escapeHtml(cat)}
-					</button>
-				`).join('');
-			}
-
-			function renderLiveTVGrid() {
-				const grid = document.getElementById('tv-channels-grid');
-				if (!grid) return;
-				let list = [...APP_STATE.tv];
-				if (currentTVSubcatFilter !== 'All') {
-					list = list.filter(c => c.category === currentTVSubcatFilter);
-				}
-				if (!list.length) {
-					grid.innerHTML = `<div class="text-xs text-zinc-400 py-4">No channels in this category.</div>`;
-					return;
-				}
-				grid.innerHTML = list.map(ch => {
-					const globalIdx = APP_STATE.tv.findIndex(x => x.id === ch.id);
-					const nowProg = getCurrentScheduleSlot(ch);
-					return `
-						<div data-open-tv="${globalIdx}" class="glass-card-tv w-[165px] sm:w-[195px] shrink-0 snap-start rounded-2xl p-3 cursor-pointer flex flex-col justify-between gap-2.5">
-							<div class="flex items-center justify-between gap-1">
-								<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[9px] font-black flex items-center gap-1">
-									<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> LIVE
-								</span>
-								${ch.vipOnly ? `<span class="px-2 py-0.5 rounded-full vip-badge text-[9px] font-black">VIP</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">FREE</span>`}
-							</div>
-							<div class="h-12 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center p-2 overflow-hidden">
-								<img src="${sanitizeUrl(ch.logo)}" alt="${escapeHtml(ch.title)}" class="max-h-full max-w-full object-contain">
-							</div>
-							<div class="min-w-0">
-								<h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(ch.title)}</h4>
-								<p class="text-[10px] text-zinc-400 truncate mt-0.5">${escapeHtml(nowProg ? nowProg.title : ch.category)}</p>
-							</div>
-						</div>
-					`;
-				}).join('');
-			}
-
-			function getCurrentScheduleSlot(channel) {
-				const slots = channel?.schedule || [];
-				if (!slots.length) return null;
-				const now = new Date();
-				const curMins = now.getHours() * 60 + now.getMinutes();
-				for (const s of slots) {
-					const [sh, sm] = String(s.time || '00:00').split(':').map(Number);
-					const [eh, em] = String(s.endTime || '23:59').split(':').map(Number);
-					const startM = (sh || 0) * 60 + (sm || 0);
-					const endM = (eh || 23) * 60 + (em || 59);
-					if (curMins >= startM && curMins <= endM) return s;
-				}
-				return slots[0];
-			}
-
-			function openTVChannel(index) {
-				const ch = APP_STATE.tv[index];
-				if (!ch) return;
-
-				if ((ch.category === '18+' || ch.ageRestricted) && !APP_STATE.ageVerified18) {
-					pendingAgeGateChannelIndex = index;
-					const gate = document.getElementById('age-gate-modal');
-					gate.classList.remove('hidden');
-					requestAnimationFrame(() => gate.classList.add('show'));
-					return;
-				}
-
-				if (!hasTVChannelAccess(ch)) {
-					if (!APP_STATE.currentUser) openMemberLoginModal(true);
-					else openVipStoreModal('topup', null);
-					return;
-				}
-
-				currentTVChannelIndex = index;
-				const modal = document.getElementById('tv-player-modal');
-				modal.classList.remove('hidden');
-				requestAnimationFrame(() => modal.classList.add('show'));
-
-				const slot = getCurrentScheduleSlot(ch);
-				document.getElementById('tv-status').textContent = `${ch.title} • ${slot ? slot.title : 'Live'}`;
-				const logoImg = document.getElementById('channelLogo');
-				const fallback = document.getElementById('channelNameFallback');
-				fallback.classList.add('hidden');
-				logoImg.style.display = 'block';
-				logoImg.alt = ch.title;
-				logoImg.src = sanitizeUrl(ch.logo);
-
-				document.getElementById('tvTickerText').textContent = `${APP_STATE.siteConfig.tickerPrefix}  •  NOW ON ${ch.title.toUpperCase()}: ${slot ? slot.title : '24/7 Live Broadcast'}`;
-
-				renderTVRecommendations();
-				startTVLiveClock();
-
-				const video = document.getElementById('tvLivePlayer');
-				const loader = document.getElementById('tvLoadingOverlay');
-				loader.style.display = 'flex';
-				applyVideoWatermark(true);
-
-				const streamUrl = slot?.stream || (ch.schedule && ch.schedule[0]?.stream) || '';
-				attachUniversalVideoSource(video, streamUrl, {
-					autoplay: true,
-					muted: false,
-					isLive: true,
-					onReady: () => {
-						loader.style.display = 'none';
-					},
-					onError: () => {
-						loader.style.display = 'none';
-						showToast('Live TV signal temporarily unavailable', 'error');
-					}
-				});
-			}
-
-			function closeTV() {
-				clearInterval(tvClockInterval);
-				const video = document.getElementById('tvLivePlayer');
+			function closeStandardVideoPlayer() {
+				clearInterval(adTimerInterval);
+				const video = document.getElementById('std-player');
 				if (video) {
 					destroyUniversalPlayer(video);
 					video.pause();
+					video.removeAttribute('src');
 				}
-				const modal = document.getElementById('tv-player-modal');
-				modal.classList.remove('show');
-				setTimeout(() => modal.classList.add('hidden'), 220);
-				applyVideoWatermark(false);
-			}
-
-			function renderTVRecommendations() {
-				const wrap = document.getElementById('recScroll');
-				if (!wrap) return;
-				wrap.innerHTML = APP_STATE.tv.map((ch, idx) => `
-					<div data-open-tv="${idx}" class="rec-card ${idx === currentTVChannelIndex ? 'border-amber-400/70 bg-white/15' : ''}">
-						<div class="rec-card-logo">
-							<img src="${sanitizeUrl(ch.logo)}" alt="${escapeHtml(ch.title)}">
-						</div>
-						<div class="rec-card-title">${escapeHtml(ch.title)}</div>
-						<div class="rec-card-live"><span class="dot"></span><span>${escapeHtml(ch.category)}</span></div>
-					</div>
-				`).join('');
-			}
-
-			function startTVLiveClock() {
-				clearInterval(tvClockInterval);
-				const update = () => {
-					const el = document.getElementById('tvLiveClock');
-					if (el) el.textContent = new Date().toTimeString().slice(0, 8);
-				};
-				update();
-				tvClockInterval = setInterval(update, 1000);
+				const embedWrap = document.getElementById('embed-player-container');
+				if (embedWrap) embedWrap.innerHTML = '';
+				document.getElementById('video-modal')?.classList.remove('active');
 			}
 
 			// =========================================================================
-			// VIP STORE, SLIP UPLOAD & PAYMENT SUBMISSION
+			// VIP STORE & PAYMENT RECEIPT UPLOAD
 			// =========================================================================
-			let currentSlipPreviewDataUrl = '';
-			let currentStoreMediaContext = null;
+			let currentStorePpvMedia = null;
+			let compressedSlipDataUrl = '';
 
-			function openVipStoreModal(tab = 'topup', mediaContext = null) {
-				currentStoreMediaContext = mediaContext;
+			function openVipStoreModal(tab = 'topup', ppvMedia = null) {
+				currentStorePpvMedia = ppvMedia;
 				const modal = document.getElementById('vip-store-modal');
 				const cfg = APP_STATE.siteConfig;
-				const vipActive = isUserVipActive();
+				const priceStr = formatKip(cfg.vipPriceKip);
 
-				document.getElementById('store-modal-heading').textContent = `แพ็คเกจ VIP ${formatKip(cfg.vipPriceKip)} / เดือน`;
-				document.getElementById('store-user-plan').textContent = vipActive ? 'VIP ACTIVE' : 'Standard Free';
-				document.getElementById('store-user-days-left').textContent = vipActive ? formatRemainingTime(APP_STATE.currentUser?.expiryTimestamp) : 'No Active Plan';
+				document.getElementById('store-modal-heading').textContent = `แพ็คเกจ VIP ${priceStr} / เดือน`;
+				document.getElementById('store-plan-card-name').textContent = cfg.vipPlanName || 'แพ็คเกจรายเดือน (30 วัน)';
+				document.getElementById('store-plan-card-price').textContent = priceStr;
 				document.getElementById('store-qr-img').src = sanitizeUrl(cfg.paymentQrUrl);
 				document.getElementById('store-bank-info').textContent = cfg.bankAccountInfo;
+				document.getElementById('store-qr-hint').textContent = `สแกน QR เพื่อชำระเงิน ${priceStr}`;
 
-				if (APP_STATE.currentUser) {
-					document.getElementById('pay-account-id').value = APP_STATE.currentUser.id;
+				const u = APP_STATE.currentUser;
+				const vipActive = isUserVipActive(u);
+				document.getElementById('store-user-plan').textContent = vipActive ? 'VIP ACTIVE' : 'No Active Plan';
+				document.getElementById('store-user-days-left').textContent = vipActive ? formatRemainingTime(u.expiryTimestamp) : 'Standard Account';
+
+				const accInput = document.getElementById('pay-account-id');
+				if (accInput && u) accInput.value = u.id;
+
+				const activeOnlyView = document.getElementById('store-active-vip-only-view');
+				const purchaseContainer = document.getElementById('store-purchase-container');
+				if (vipActive && !isAdminUser() && !ppvMedia) {
+					activeOnlyView.classList.remove('hidden');
+					purchaseContainer.classList.add('hidden');
+					document.getElementById('store-active-expiry-detail').classList.remove('hidden');
+					document.getElementById('store-active-expiry-detail').textContent = formatRemainingTime(u.expiryTimestamp);
+				} else {
+					activeOnlyView.classList.add('hidden');
+					purchaseContainer.classList.remove('hidden');
 				}
 
-				const activeOnlyCard = document.getElementById('store-active-vip-only-view');
-				const purchaseWrap = document.getElementById('store-purchase-container');
-				const ppvSelector = document.getElementById('store-ppv-selector-wrap');
-
-				if (vipActive && !mediaContext) {
-					activeOnlyCard.classList.remove('hidden');
-					purchaseWrap.classList.add('hidden');
-					const expEl = document.getElementById('store-active-expiry-detail');
-					expEl.textContent = formatRemainingTime(APP_STATE.currentUser?.expiryTimestamp);
-					expEl.classList.remove('hidden');
+				const ppvWrap = document.getElementById('store-ppv-selector-wrap');
+				if (ppvMedia && Number(ppvMedia.customPriceKip) > 0) {
+					ppvWrap.classList.remove('hidden');
+					document.getElementById('store-ppv-price-tag').textContent = formatKip(ppvMedia.customPriceKip);
+					document.getElementById('store-ppv-title-tag').textContent = ppvMedia.title;
+					document.getElementById('store-vip-alt-price-tag').textContent = priceStr;
+					selectStoreMode('ppv');
 				} else {
-					activeOnlyCard.classList.add('hidden');
-					purchaseWrap.classList.remove('hidden');
-
-					const hasPpv = mediaContext && Number(mediaContext.customPriceKip) > 0;
-					if (hasPpv) {
-						ppvSelector.classList.remove('hidden');
-						document.getElementById('store-ppv-price-tag').textContent = formatKip(mediaContext.customPriceKip);
-						document.getElementById('store-ppv-title-tag').textContent = mediaContext.title;
-						document.getElementById('store-vip-alt-price-tag').textContent = formatKip(cfg.vipPriceKip);
-						selectStoreCheckoutMode('ppv');
-					} else {
-						ppvSelector.classList.add('hidden');
-						selectStoreCheckoutMode('vip');
-					}
+					ppvWrap.classList.add('hidden');
+					selectStoreMode('vip');
 				}
 
 				switchStoreTab(tab);
 				modal.classList.remove('hidden');
 				requestAnimationFrame(() => modal.classList.add('show'));
+			}
+
+			function selectStoreMode(mode) {
+				const cfg = APP_STATE.siteConfig;
+				const vipPrice = Number(cfg.vipPriceKip) || 99000;
+				const ppvBtn = document.getElementById('select-ppv-mode-btn');
+				const vipBtn = document.getElementById('select-vip-mode-btn');
+
+				if (mode === 'ppv' && currentStorePpvMedia) {
+					const ppvPrice = Number(currentStorePpvMedia.customPriceKip) || 25000;
+					ppvBtn.className = 'p-3.5 rounded-2xl bg-sky-500/20 border-2 border-sky-400 text-left transition-all';
+					vipBtn.className = 'p-3.5 rounded-2xl bg-black/50 border border-white/15 hover:border-amber-400/50 text-left transition-all';
+					document.getElementById('pay-pkg-name').value = `ปลดล็อกเฉพาะเรื่อง: ${currentStorePpvMedia.title} (${formatKip(ppvPrice)})`;
+					document.getElementById('pay-pkg-code').value = 'ppv_single';
+					document.getElementById('pay-ppv-media-id').value = currentStorePpvMedia.id;
+					document.getElementById('pay-total-kip').value = String(ppvPrice);
+					document.getElementById('pay-submit-btn').textContent = `ส่งหลักฐานการชำระเงิน (${formatKip(ppvPrice)})`;
+				} else {
+					if (ppvBtn) ppvBtn.className = 'p-3.5 rounded-2xl bg-black/50 border border-white/15 hover:border-sky-400/50 text-left transition-all';
+					if (vipBtn) vipBtn.className = 'p-3.5 rounded-2xl bg-amber-500/20 border-2 border-amber-400 text-left transition-all';
+					document.getElementById('pay-pkg-name').value = `VIP รายเดือน - ${formatKip(vipPrice)} / เดือน (${cfg.vipDurationDays} วัน)`;
+					document.getElementById('pay-pkg-code').value = 'vip_99k';
+					document.getElementById('pay-ppv-media-id').value = '';
+					document.getElementById('pay-total-kip').value = String(vipPrice);
+					document.getElementById('pay-submit-btn').textContent = `ส่งหลักฐานการชำระเงิน (${formatKip(vipPrice)})`;
+				}
 			}
 
 			function closeVipStoreModal() {
@@ -4005,219 +3988,181 @@
 				setTimeout(() => modal.classList.add('hidden'), 220);
 			}
 
-			function selectStoreCheckoutMode(mode) {
-				const cfg = APP_STATE.siteConfig;
-				const ppvBtn = document.getElementById('select-ppv-mode-btn');
-				const vipBtn = document.getElementById('select-vip-mode-btn');
-
-				if (mode === 'ppv' && currentStoreMediaContext) {
-					const price = Number(currentStoreMediaContext.customPriceKip) || cfg.vipPriceKip;
-					ppvBtn.className = 'p-3.5 rounded-2xl bg-sky-500/20 border-2 border-sky-400 text-left transition-all';
-					vipBtn.className = 'p-3.5 rounded-2xl bg-black/50 border border-white/15 hover:border-amber-400/50 text-left transition-all';
-					document.getElementById('pay-pkg-code').value = 'ppv_unlock';
-					document.getElementById('pay-ppv-media-id').value = currentStoreMediaContext.id;
-					document.getElementById('pay-total-kip').value = String(price);
-					document.getElementById('pay-pkg-name').value = `ปลดล็อกเรื่อง: ${currentStoreMediaContext.title} (${formatKip(price)})`;
-					document.getElementById('pay-submit-btn').textContent = `ส่งหลักฐานการชำระเงิน (${formatKip(price)})`;
-				} else {
-					vipBtn.className = 'p-3.5 rounded-2xl bg-amber-500/20 border-2 border-amber-400 text-left transition-all';
-					ppvBtn.className = 'p-3.5 rounded-2xl bg-black/50 border border-white/15 hover:border-sky-400/50 text-left transition-all';
-					document.getElementById('pay-pkg-code').value = 'vip_99k';
-					document.getElementById('pay-ppv-media-id').value = '';
-					document.getElementById('pay-total-kip').value = String(cfg.vipPriceKip);
-					document.getElementById('pay-pkg-name').value = `${cfg.vipPlanName} - ${formatKip(cfg.vipPriceKip)}`;
-					document.getElementById('pay-submit-btn').textContent = `ส่งหลักฐานการชำระเงิน (${formatKip(cfg.vipPriceKip)})`;
-				}
-			}
-
 			function switchStoreTab(tab) {
+				const topupTab = document.getElementById('store-tab-topup');
+				const histTab = document.getElementById('store-tab-history');
 				const topupView = document.getElementById('store-view-topup');
 				const histView = document.getElementById('store-view-history');
-				const topupBtn = document.getElementById('store-tab-topup');
-				const histBtn = document.getElementById('store-tab-history');
 
 				if (tab === 'history') {
+					topupTab.className = 'py-2 px-2 rounded-lg font-bold text-zinc-400 hover:text-white transition-all truncate';
+					histTab.className = 'py-2 px-2 rounded-lg font-extrabold bg-white text-black shadow transition-all truncate';
 					topupView.classList.add('hidden');
 					histView.classList.remove('hidden');
-					histBtn.className = 'py-2 px-2 rounded-lg font-extrabold bg-white text-black shadow transition-all truncate';
-					topupBtn.className = 'py-2 px-2 rounded-lg font-bold text-zinc-400 hover:text-white transition-all truncate';
 					renderUserPaymentHistory();
 				} else {
+					histTab.className = 'py-2 px-2 rounded-lg font-bold text-zinc-400 hover:text-white transition-all truncate';
+					topupTab.className = 'py-2 px-2 rounded-lg font-extrabold bg-white text-black shadow transition-all truncate';
 					histView.classList.add('hidden');
 					topupView.classList.remove('hidden');
-					topupBtn.className = 'py-2 px-2 rounded-lg font-extrabold bg-white text-black shadow transition-all truncate';
-					histBtn.className = 'py-2 px-2 rounded-lg font-bold text-zinc-400 hover:text-white transition-all truncate';
 				}
 			}
 
 			function renderUserPaymentHistory() {
 				const listEl = document.getElementById('user-payment-history-list');
 				if (!listEl) return;
-				const myPays = APP_STATE.currentUser
-					? APP_STATE.payments.filter(p => p.accountId === APP_STATE.currentUser.id)
-					: [];
-				if (!myPays.length) {
-					listEl.innerHTML = `<div class="text-xs text-zinc-400 text-center py-8">No payment history found for your account.</div>`;
+				const u = APP_STATE.currentUser;
+				const mine = u ? APP_STATE.payments.filter(p => p.accountId === u.id) : [];
+				if (!mine.length) {
+					listEl.innerHTML = `<div class="text-xs text-zinc-400 text-center py-8">No payment records found for your account.</div>`;
 					return;
 				}
-				listEl.innerHTML = myPays.map(p => `
-					<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+				listEl.innerHTML = mine.map(p => `
+					<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2 text-xs">
 						<div class="min-w-0">
-							<div class="text-xs font-extrabold text-white truncate">${escapeHtml(p.packageName)}</div>
-							<div class="text-[10px] text-zinc-400 mt-0.5">${new Date(p.createdAt).toLocaleString()}</div>
+							<div class="font-bold text-white truncate">${escapeHtml(p.packageName)}</div>
+							<div class="text-[10px] text-zinc-400">${new Date(p.createdAt).toLocaleString()} • ${escapeHtml(formatKip(p.amountKip))}</div>
 						</div>
-						<span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${
-							p.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' :
-							p.status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
-						}">${escapeHtml(p.status)}</span>
+						<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${p.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : (p.status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300')}">
+							${escapeHtml(p.status)}
+						</span>
 					</div>
 				`).join('');
 			}
 
-			function previewSlipImage(e) {
-				const file = e.target.files && e.target.files[0];
-				if (!file) return;
-				const reader = new FileReader();
-				reader.onload = (ev) => {
-					const img = new Image();
-					img.onload = () => {
-						const canvas = document.createElement('canvas');
-						const maxDim = 900;
-						let w = img.width;
-						let h = img.height;
-						if (w > maxDim || h > maxDim) {
-							if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-							else { w = Math.round((w * maxDim) / h); h = maxDim; }
-						}
-						canvas.width = w;
-						canvas.height = h;
-						canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-						currentSlipPreviewDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-						document.getElementById('pay-slip-preview').src = currentSlipPreviewDataUrl;
-						document.getElementById('pay-slip-preview-btn').classList.remove('hidden');
+			function compressReceiptImage(file) {
+				return new Promise((resolve) => {
+					const reader = new FileReader();
+					reader.onload = (ev) => {
+						const img = new Image();
+						img.onload = () => {
+							const canvas = document.createElement('canvas');
+							const maxDim = 900;
+							let w = img.width;
+							let h = img.height;
+							if (w > maxDim || h > maxDim) {
+								if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+								else { w = Math.round((w * maxDim) / h); h = maxDim; }
+							}
+							canvas.width = w;
+							canvas.height = h;
+							const ctx = canvas.getContext('2d');
+							ctx.drawImage(img, 0, 0, w, h);
+							resolve(canvas.toDataURL('image/jpeg', 0.78));
+						};
+						img.onerror = () => resolve(ev.target.result);
+						img.src = ev.target.result;
 					};
-					img.src = ev.target.result;
-				};
-				reader.readAsDataURL(file);
+					reader.readAsDataURL(file);
+				});
 			}
 
-			async function submitPaymentSlip(e) {
+			async function handlePaymentSubmit(e) {
 				e.preventDefault();
 				if (!APP_STATE.currentUser) {
 					closeVipStoreModal();
 					openMemberLoginModal(true);
 					return;
 				}
-				const accId = document.getElementById('pay-account-id').value.trim().toUpperCase();
-				const pkgCode = document.getElementById('pay-pkg-code').value;
-				const pkgName = document.getElementById('pay-pkg-name').value;
-				const ppvMediaId = document.getElementById('pay-ppv-media-id').value;
-				const amountKip = Number(document.getElementById('pay-total-kip').value) || APP_STATE.siteConfig.vipPriceKip;
+				const accountId = document.getElementById('pay-account-id').value.trim().toUpperCase();
+				const pkgName = document.getElementById('pay-pkg-name').value.trim();
+				const pkgCode = document.getElementById('pay-pkg-code').value.trim();
+				const ppvMediaId = document.getElementById('pay-ppv-media-id').value.trim();
+				const amountKip = Number(document.getElementById('pay-total-kip').value) || 99000;
 				const refNote = document.getElementById('pay-ref-note').value.trim();
 
-				if (!currentSlipPreviewDataUrl) {
-					showToast('กรุณาแนบรูปสลิปการโอนเงินก่อนส่ง', 'error');
+				if (!compressedSlipDataUrl) {
+					showToast('กรุณาแนบรูปสลิปโอนเงินก่อนส่งหลักฐาน', 'error');
 					return;
 				}
 
-				const btn = document.getElementById('pay-submit-btn');
-				btn.disabled = true;
-				btn.textContent = 'กำลังส่งข้อมูล...';
+				const submitBtn = document.getElementById('pay-submit-btn');
+				if (submitBtn) submitBtn.disabled = true;
 
-				const payId = 'PAY_' + Date.now();
-				const finalSlipUrl = await uploadSlipToFirebaseStorage(currentSlipPreviewDataUrl, payId);
+				try {
+					const payId = 'PAY_' + Date.now();
+					const finalSlipUrl = await uploadSlipToFirebaseStorage(compressedSlipDataUrl, payId);
 
-				const paymentRecord = {
-					id: payId,
-					accountId: accId,
-					userEmail: APP_STATE.currentUser.contact,
-					userName: APP_STATE.currentUser.name,
-					packageCode: pkgCode,
-					packageName: pkgName,
-					ppvMediaId,
-					amountKip,
-					refNote,
-					slipDataUrl: finalSlipUrl,
-					status: 'pending',
-					createdAt: Date.now()
-				};
+					const record = {
+						id: payId,
+						accountId,
+						userName: APP_STATE.currentUser.name,
+						userEmail: APP_STATE.currentUser.contact,
+						packageName: pkgName,
+						packageCode: pkgCode,
+						ppvMediaId,
+						amountKip,
+						refNote,
+						slipDataUrl: finalSlipUrl,
+						status: 'pending',
+						createdAt: Date.now()
+					};
 
-				// Merge with latest Firestore payments so user never overwrites other records
-				if (fbDb) {
-					try {
-						const snap = await getDoc(FB_STATE_DOC_REF());
-						if (snap.exists() && Array.isArray(snap.data().payments)) {
-							APP_STATE.payments = [paymentRecord, ...snap.data().payments];
-						} else {
-							APP_STATE.payments.unshift(paymentRecord);
-						}
-					} catch (err) {
-						APP_STATE.payments.unshift(paymentRecord);
+					// Fetch latest cloud payments before writing so non-admin users never overwrite existing queue
+					if (fbDb && !isAdminUser()) {
+						try {
+							const snap = await getDoc(FB_STATE_DOC_REF());
+							if (snap.exists()) {
+								const d = snap.data();
+								const allMembers = Array.isArray(d.members) ? d.members : [];
+								const allPayments = Array.isArray(d.payments) ? d.payments : [];
+								allPayments.unshift(record);
+								await setDoc(FB_STATE_DOC_REF(), { payments: allPayments, members: allMembers, updatedAt: Date.now() }, { merge: true });
+							}
+						} catch (err) {}
 					}
-				} else {
-					APP_STATE.payments.unshift(paymentRecord);
+
+					APP_STATE.payments.unshift(record);
+					saveStateSecurely(isAdminUser());
+
+					const caption = `💰 <b>New SAiB Payment Receipt</b>\n` +
+						`• Account: <code>${escapeHtml(accountId)}</code> (${escapeHtml(APP_STATE.currentUser.name)})\n` +
+						`• Email: ${escapeHtml(APP_STATE.currentUser.contact)}\n` +
+						`• Package: ${escapeHtml(pkgName)}\n` +
+						`• Amount: <b>${escapeHtml(formatKip(amountKip))}</b>\n` +
+						(refNote ? `• Note: ${escapeHtml(refNote)}` : '');
+
+					await sendTelegramBotPhotoOrDoc(compressedSlipDataUrl, caption, `${payId}.jpg`);
+
+					compressedSlipDataUrl = '';
+					document.getElementById('store-payment-form').reset();
+					document.getElementById('pay-slip-preview-btn')?.classList.add('hidden');
+					showToast('ส่งหลักฐานการชำระเงินสำเร็จ! รอแอดมินตรวจสอบอนุมัติ', 'success');
+					switchStoreTab('history');
+				} finally {
+					if (submitBtn) submitBtn.disabled = false;
 				}
-
-				await pushStateToFirestore();
-
-				if (!isAdminUser()) {
-					APP_STATE.payments = APP_STATE.payments.filter(p => p.accountId === APP_STATE.currentUser.id);
-				}
-
-				currentSlipPreviewDataUrl = '';
-				document.getElementById('pay-slip-file').value = '';
-				document.getElementById('pay-slip-preview-btn').classList.add('hidden');
-				document.getElementById('pay-ref-note').value = '';
-				btn.disabled = false;
-				btn.textContent = `ส่งหลักฐานการชำระเงิน (${formatKip(amountKip)})`;
-
-				showToast('ส่งหลักฐานการชำระเงินสำเร็จ! กรุณารอการตรวจสอบ', 'success');
-				switchStoreTab('history');
 			}
 
 			// =========================================================================
-			// NOTIFICATIONS & LEGAL MODALS
+			// NOTIFICATIONS, LEGAL & ISSUE REPORTING
 			// =========================================================================
-			function toggleNotificationsDrawer() {
-				const pop = document.getElementById('notifications-popover');
-				if (!pop) return;
-				pop.classList.toggle('hidden');
-				if (!pop.classList.contains('hidden')) renderNotificationsUI();
-			}
-
 			function renderNotificationsUI() {
 				const listEl = document.getElementById('notifications-list');
 				const dot = document.getElementById('notif-unread-dot');
 				const badge = document.getElementById('notif-unread-badge');
 				if (!listEl) return;
 
-				const vip = isUserVipActive();
-				const visible = APP_STATE.notifications.filter(n => {
-					if (n.target === 'vip') return vip;
-					if (n.target === 'free') return !vip;
-					return true;
-				});
-
-				const unread = visible.filter(n => !APP_STATE.readNotifIds.includes(n.id)).length;
-				if (dot && badge) {
-					if (unread > 0) {
-						dot.classList.remove('hidden');
+				const unread = APP_STATE.notifications.filter(n => !APP_STATE.readNotifIds.includes(n.id));
+				if (unread.length > 0) {
+					dot?.classList.remove('hidden');
+					if (badge) {
 						badge.classList.remove('hidden');
-						badge.textContent = String(unread);
-					} else {
-						dot.classList.add('hidden');
-						badge.classList.add('hidden');
+						badge.textContent = String(unread.length);
 					}
+				} else {
+					dot?.classList.add('hidden');
+					badge?.classList.add('hidden');
 				}
 
-				if (!visible.length) {
-					listEl.innerHTML = `<div class="text-xs text-zinc-400 text-center py-6">${escapeHtml(t('noNotifications'))}</div>`;
+				if (!APP_STATE.notifications.length) {
+					listEl.innerHTML = `<div class="text-xs text-zinc-400 text-center py-4">${escapeHtml(t('noNotifications'))}</div>`;
 					return;
 				}
-				listEl.innerHTML = visible.map(n => `
+				listEl.innerHTML = APP_STATE.notifications.map(n => `
 					<div class="p-2.5 rounded-xl bg-black/50 border border-white/10 space-y-1">
 						<div class="text-xs font-extrabold text-white">${escapeHtml(n.title)}</div>
-						<div class="text-[11px] text-zinc-300 leading-relaxed">${escapeHtml(n.message)}</div>
+						<div class="text-[11px] text-zinc-300 leading-snug">${escapeHtml(n.message)}</div>
 					</div>
 				`).join('');
 			}
@@ -4228,469 +4173,353 @@
 				const bodyEl = document.getElementById('legal-modal-body');
 				if (type === 'terms') {
 					titleEl.textContent = t('terms');
-					bodyEl.textContent = cfg.legalTerms;
+					bodyEl.textContent = cfg.legalTerms || '';
 				} else if (type === 'privacy') {
 					titleEl.textContent = t('privacy');
-					bodyEl.textContent = cfg.legalPrivacy;
+					bodyEl.textContent = cfg.legalPrivacy || '';
 				} else {
 					titleEl.textContent = t('dmca');
-					bodyEl.textContent = cfg.legalDmca;
+					bodyEl.textContent = cfg.legalDmca || '';
 				}
 				const modal = document.getElementById('legal-info-modal');
 				modal.classList.remove('hidden');
 				requestAnimationFrame(() => modal.classList.add('show'));
 			}
 
-			function closeLegalModal() {
-				const modal = document.getElementById('legal-info-modal');
-				modal.classList.remove('show');
-				setTimeout(() => modal.classList.add('hidden'), 220);
+			async function submitStreamIssueReport(sourceTitle) {
+				const report = {
+					id: 'REP_' + Date.now(),
+					title: sourceTitle,
+					reporter: APP_STATE.currentUser ? `${APP_STATE.currentUser.name} (${APP_STATE.currentUser.id})` : 'Guest Viewer',
+					createdAt: Date.now()
+				};
+				if (fbDb) {
+					try {
+						const snap = await getDoc(FB_STATE_DOC_REF());
+						if (snap.exists()) {
+							const d = snap.data();
+							const reps = Array.isArray(d.reports) ? d.reports : [];
+							reps.unshift(report);
+							await setDoc(FB_STATE_DOC_REF(), { reports: reps.slice(0, 100) }, { merge: true });
+						}
+					} catch (e) {}
+				}
+				sendTelegramBotMessage(`⚠️ <b>Stream Issue Reported</b>\n• Title: ${escapeHtml(sourceTitle)}\n• User: ${escapeHtml(report.reporter)}`);
+				showToast('Issue reported to technical team. Thank you!', 'success');
 			}
 
-			function openSlipViewerByUrl(url, title, meta) {
-				if (!url) return;
-				document.getElementById('slip-viewer-img').src = sanitizeUrl(url);
-				document.getElementById('slip-viewer-title').textContent = title || 'Receipt';
-				document.getElementById('slip-viewer-meta').textContent = meta || '';
-				document.getElementById('slip-viewer-download').href = sanitizeUrl(url);
+			function openSlipLightbox(srcUrl, title, meta = '') {
 				const modal = document.getElementById('slip-viewer-modal');
+				const img = document.getElementById('slip-viewer-img');
+				const dl = document.getElementById('slip-viewer-download');
+				if (!modal || !img) return;
+				img.src = sanitizeUrl(srcUrl);
+				if (dl) dl.href = sanitizeUrl(srcUrl);
+				document.getElementById('slip-viewer-title').textContent = title || 'Payment Receipt';
+				document.getElementById('slip-viewer-meta').textContent = meta;
 				modal.classList.remove('hidden');
 				requestAnimationFrame(() => modal.classList.add('show'));
 			}
 
-			function closeSlipViewerModal() {
-				const modal = document.getElementById('slip-viewer-modal');
-				modal.classList.remove('show');
-				setTimeout(() => modal.classList.add('hidden'), 220);
-			}
-
-			function reportBrokenContent(sourceType) {
-				const title = sourceType === 'tv'
-					? (APP_STATE.tv[currentTVChannelIndex]?.title || 'Live TV')
-					: (STD_PLAYER_STATE.media?.title || 'VOD Title');
-				showToast(`Reported playback issue for "${title}". Thank you!`, 'info');
-			}
-
 			// =========================================================================
-			// DYNAMIC ADMIN CONTROL CENTER (ONLY INJECTED INTO DOM WHEN ADMIN LOGS IN)
+			// DYNAMICALLY MOUNTED ADMIN PANEL (NEVER IN DOM FOR NON-ADMIN USERS)
 			// =========================================================================
-			function ensureAdminPanelMounted() {
-				if (!isAdminUser()) return false;
+			let currentAdminTab = 'payments';
+
+			function openAdminPanel() {
+				if (!isAdminUser()) return;
 				const host = document.getElementById('admin-panel-host');
-				if (!host) return false;
-				if (document.getElementById('admin-panel-modal')) return true;
+				if (!host) return;
 
 				host.innerHTML = `
-					<div id="admin-panel-modal" class="modal-enter fixed inset-0 z-[185] bg-black/92 backdrop-blur-xl hidden flex items-center justify-center p-2 sm:p-5" role="dialog" aria-modal="true">
-						<div id="admin-panel-card" class="bg-surface-100 border border-white/15 w-full max-w-6xl rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden">
-							<div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+					<div id="admin-panel-modal" class="modal-enter show fixed inset-0 z-[200] bg-black/92 backdrop-blur-2xl flex items-center justify-center p-2 sm:p-5" role="dialog" aria-modal="true">
+						<div class="bg-surface-100 border border-purple-500/35 w-full max-w-6xl rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col h-[92dvh] overflow-hidden">
+							<div class="px-4 py-3 bg-surface-200/80 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
 								<div class="flex items-center gap-2 min-w-0">
-									<span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full dev-badge text-white text-[9px] sm:text-[10px] font-black uppercase shrink-0">CONTROL PANEL</span>
-									<h3 class="text-xs sm:text-lg font-black text-white truncate">SAiB Management Console</h3>
+									<span class="px-2.5 py-0.5 rounded-full dev-badge text-[10px] font-black uppercase">ADMIN CONTROL</span>
+									<h3 class="text-xs sm:text-base font-black text-white truncate">SAiB Management Console</h3>
 								</div>
-								<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-									<button type="button" id="adm-force-sync-btn" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-[11px] sm:text-xs font-extrabold">Save & Sync</button>
-									<button type="button" id="adm-close-btn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/25 text-zinc-200 flex items-center justify-center shrink-0">
-										<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
-									</button>
-								</div>
+								<button type="button" id="admin-close-btn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center shrink-0">✕</button>
 							</div>
 
-							<div class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-white/10 mb-4 shrink-0">
-								<button type="button" data-adm-tab="overview" class="admin-tab-btn px-3 py-2.5 text-xs font-extrabold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap">Overview</button>
-								<button type="button" data-adm-tab="payments" class="admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
-									<span>Payments</span>
-									<span id="admin-pending-pay-badge" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black">0</span>
-								</button>
-								<button type="button" data-adm-tab="members" class="admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">Members & VIP</button>
-								<button type="button" data-adm-tab="content" class="admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">Movies & Dramas</button>
-								<button type="button" data-adm-tab="livetv" class="admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">Live TV</button>
-								<button type="button" data-adm-tab="broadcast" class="admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">Broadcasts</button>
-								<button type="button" data-adm-tab="settings" class="admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">Settings</button>
+							<div class="px-3 py-2 bg-black/50 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 text-xs">
+								<button type="button" data-admin-tab="payments" class="admin-tab-btn px-3 py-1.5 rounded-xl font-extrabold bg-white text-black shrink-0">Payments (<span id="adm-cnt-pay">0</span>)</button>
+								<button type="button" data-admin-tab="members" class="admin-tab-btn px-3 py-1.5 rounded-xl font-bold text-zinc-300 hover:bg-white/10 shrink-0">Members (<span id="adm-cnt-mem">0</span>)</button>
+								<button type="button" data-admin-tab="media" class="admin-tab-btn px-3 py-1.5 rounded-xl font-bold text-zinc-300 hover:bg-white/10 shrink-0">VOD Catalog (<span id="adm-cnt-vod">0</span>)</button>
+								<button type="button" data-admin-tab="livetv" class="admin-tab-btn px-3 py-1.5 rounded-xl font-bold text-zinc-300 hover:bg-white/10 shrink-0">Live TV (<span id="adm-cnt-tv">0</span>)</button>
+								<button type="button" data-admin-tab="settings" class="admin-tab-btn px-3 py-1.5 rounded-xl font-bold text-zinc-300 hover:bg-white/10 shrink-0">Site & Pricing</button>
 							</div>
 
-							<div class="flex-1 overflow-y-auto custom-scrollbar pr-0.5 space-y-5">
-								<div id="admin-view-overview" class="space-y-4">
-									<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-										<div class="p-3.5 sm:p-4 rounded-2xl bg-black/50 border border-white/10">
-											<div class="text-[10px] font-bold text-zinc-400 uppercase">Approved Revenue</div>
-											<div id="stat-gross-revenue-kip" class="text-base sm:text-lg font-black text-emerald-400 mt-1 truncate">0 Kip</div>
-											<div class="text-[10px] text-zinc-400 mt-0.5"><span id="stat-pending-pays">0</span> pending slips</div>
-										</div>
-										<div class="p-3.5 sm:p-4 rounded-2xl bg-black/50 border border-white/10">
-											<div class="text-[10px] font-bold text-zinc-400 uppercase">Registered Accounts</div>
-											<div id="stat-total-users" class="text-base sm:text-lg font-black text-white mt-1">0</div>
-											<div id="stat-vip-users" class="text-[10px] text-amber-300 mt-0.5">0 Active VIP</div>
-										</div>
-										<div class="p-3.5 sm:p-4 rounded-2xl bg-black/50 border border-white/10">
-											<div class="text-[10px] font-bold text-zinc-400 uppercase">Catalog & Live TV</div>
-											<div id="stat-total-tv" class="text-base sm:text-lg font-black text-sky-400 mt-1 truncate">0</div>
-										</div>
-										<div class="p-3.5 sm:p-4 rounded-2xl bg-black/50 border border-white/10">
-											<div class="text-[10px] font-bold text-zinc-400 uppercase">System Shield</div>
-											<div class="text-base sm:text-lg font-black text-emerald-400 mt-1">ACTIVE</div>
-										</div>
-									</div>
-								</div>
-
-								<div id="admin-view-payments" class="hidden space-y-3">
-									<div id="admin-payments-list" class="space-y-3"></div>
-								</div>
-
-								<div id="admin-view-members" class="hidden space-y-4">
-									<form id="admin-member-form" class="p-4 rounded-2xl bg-black/50 border border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-										<div>
-											<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Google Email</label>
-											<input type="email" id="adm-mem-email" required placeholder="member@gmail.com" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										</div>
-										<div>
-											<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Display Name</label>
-											<input type="text" id="adm-mem-name" required placeholder="Name" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										</div>
-										<div>
-											<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">VIP Plan</label>
-											<select id="adm-mem-plan" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-amber-300 font-bold outline-none">
-												<option value="vip_99k">VIP Active (30 Days)</option>
-												<option value="none">Free Account</option>
-											</select>
-										</div>
-										<button type="submit" class="w-full py-2 rounded-xl vip-badge font-extrabold text-xs">Save Member</button>
-									</form>
-									<div id="admin-members-list" class="space-y-2"></div>
-								</div>
-
-								<div id="admin-view-content" class="hidden space-y-4">
-									<form id="admin-media-form" class="p-4 rounded-2xl bg-black/50 border border-white/10 space-y-3">
-										<div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-											<input type="text" id="adm-med-title" required placeholder="Title *" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-											<select id="adm-med-cat" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-												<option value="Movies">Movies</option>
-												<option value="Series">Series</option>
-												<option value="ShortDramas">Short Dramas</option>
-												<option value="Cartoons">Animation</option>
-											</select>
-											<select id="adm-med-vip" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-												<option value="true">VIP Required</option>
-												<option value="false">Free</option>
-											</select>
-											<input type="url" id="adm-med-cover" required placeholder="Poster Image URL *" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										</div>
-										<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-											<input type="text" id="adm-med-url" required placeholder="Stream URL (Any format / extensionless) *" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-											<input type="text" id="adm-med-syn" placeholder="Synopsis" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										</div>
-										<button type="submit" class="px-5 py-2 rounded-xl bg-white text-black font-extrabold text-xs">+ Publish Title</button>
-									</form>
-									<div id="admin-all-media-list" class="space-y-2"></div>
-								</div>
-
-								<div id="admin-view-livetv" class="hidden space-y-4">
-									<form id="admin-tv-form" class="p-4 rounded-2xl bg-black/50 border border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3">
-										<input type="text" id="adm-tv-title" required placeholder="Channel Name *" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										<input type="url" id="adm-tv-logo" required placeholder="Logo URL *" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										<input type="text" id="adm-tv-stream" required placeholder="Live Stream URL *" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										<button type="submit" class="py-2 rounded-xl bg-red-600 text-white font-extrabold text-xs">+ Add Channel</button>
-									</form>
-									<div id="admin-all-tv-list" class="space-y-2"></div>
-								</div>
-
-								<div id="admin-view-broadcast" class="hidden space-y-4">
-									<form id="admin-broadcast-form" class="p-4 rounded-2xl bg-black/50 border border-white/10 space-y-3">
-										<input type="text" id="adm-bc-title" required placeholder="Notification Title" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										<input type="text" id="adm-bc-msg" required placeholder="Notification Message" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-										<button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 text-black font-extrabold text-xs">Send Broadcast</button>
-									</form>
-								</div>
-
-								<div id="admin-view-settings" class="hidden space-y-4">
-									<form id="admin-settings-form" class="p-4 rounded-2xl bg-black/50 border border-white/10 space-y-3">
-										<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-											<div>
-												<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Brand Name</label>
-												<input type="text" id="adm-set-brand" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-											</div>
-											<div>
-												<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">VIP Price (Kip)</label>
-												<input type="number" id="adm-set-price" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-amber-300 font-bold outline-none">
-											</div>
-											<div>
-												<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Bank Account Info</label>
-												<input type="text" id="adm-set-bank" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-											</div>
-										</div>
-										<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-											<div>
-												<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Private Relay Token</label>
-												<input type="password" id="adm-set-tg-token" autocomplete="off" placeholder="Optional private relay token" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-											</div>
-											<div>
-												<label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Private Relay Target ID</label>
-												<input type="password" id="adm-set-tg-chat" autocomplete="off" placeholder="Optional private target ID" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
-											</div>
-										</div>
-										<button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">Save Settings</button>
-									</form>
-								</div>
-							</div>
+							<div id="admin-tab-body" class="flex-1 overflow-y-auto custom-scrollbar p-3.5 sm:p-5 space-y-4"></div>
 						</div>
 					</div>
 				`;
 
-				wireAdminPanelEvents();
-				return true;
-			}
-
-			function wireAdminPanelEvents() {
-				const modal = document.getElementById('admin-panel-modal');
-				modal?.addEventListener('click', (e) => { if (e.target === modal) closeAdminPanel(); });
-				document.getElementById('adm-close-btn')?.addEventListener('click', closeAdminPanel);
-				document.getElementById('adm-force-sync-btn')?.addEventListener('click', async () => {
-					const ok = await pushStateToFirestore();
-					showToast(ok ? 'Synced to Cloud' : 'Saved locally', ok ? 'success' : 'info');
-				});
-
-				document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-					btn.addEventListener('click', () => switchAdminTab(btn.dataset.admTab));
-				});
-
-				document.getElementById('admin-member-form')?.addEventListener('submit', (e) => {
-					e.preventDefault();
-					if (!isAdminUser()) return;
-					const email = document.getElementById('adm-mem-email').value.trim();
-					const name = document.getElementById('adm-mem-name').value.trim();
-					const plan = document.getElementById('adm-mem-plan').value;
-					const expiry = plan === 'vip_99k' ? Date.now() + 30 * 86400000 : 0;
-
-					const existingIdx = APP_STATE.members.findIndex(m => m.contact && m.contact.toLowerCase() === email.toLowerCase());
-					const memberObj = {
-						id: existingIdx >= 0 ? APP_STATE.members[existingIdx].id : ('SAIB' + Math.floor(1000 + Math.random() * 9000)),
-						contact: email,
-						name,
-						role: isAuthorizedOperatorEmail(email) ? 'admin' : 'user',
-						status: 'active',
-						planCode: plan,
-						expiryTimestamp: expiry,
-						unlockedMediaIds: existingIdx >= 0 ? (APP_STATE.members[existingIdx].unlockedMediaIds || []) : [],
-						authProvider: 'google'
-					};
-					if (existingIdx >= 0) APP_STATE.members[existingIdx] = memberObj;
-					else APP_STATE.members.unshift(memberObj);
-
-					saveStateSecurely(true);
-					renderAdminMembersList();
-					refreshAdminDashboardCounts();
-					e.target.reset();
-					showToast('Member saved', 'success');
-				});
-
-				document.getElementById('admin-media-form')?.addEventListener('submit', (e) => {
-					e.preventDefault();
-					if (!isAdminUser()) return;
-					const title = document.getElementById('adm-med-title').value.trim();
-					const category = document.getElementById('adm-med-cat').value;
-					const vipOnly = document.getElementById('adm-med-vip').value === 'true';
-					const cover = document.getElementById('adm-med-cover').value.trim();
-					const url = document.getElementById('adm-med-url').value.trim();
-					const synopsis = document.getElementById('adm-med-syn').value.trim();
-
-					APP_STATE.media.unshift({
-						id: 'med_' + Date.now(),
-						title,
-						category,
-						vipOnly,
-						customPriceKip: 0,
-						freeEpisodesCount: 1,
-						hot: true,
-						badge: 'NEW',
-						genre: '#' + category,
-						synopsis,
-						cover,
-						trailerUrl: url,
-						backupUrl: '',
-						episodes: [{ title: 'Episode 1', url }]
+				document.getElementById('admin-close-btn')?.addEventListener('click', closeAdminPanel);
+				host.querySelectorAll('.admin-tab-btn').forEach(btn => {
+					btn.addEventListener('click', () => {
+						currentAdminTab = btn.dataset.adminTab;
+						host.querySelectorAll('.admin-tab-btn').forEach(b => {
+							b.className = b === btn
+								? 'admin-tab-btn px-3 py-1.5 rounded-xl font-extrabold bg-white text-black shrink-0'
+								: 'admin-tab-btn px-3 py-1.5 rounded-xl font-bold text-zinc-300 hover:bg-white/10 shrink-0';
+						});
+						renderAdminTabContent();
 					});
-					saveStateSecurely(true);
-					renderHeroSlider();
-					renderMediaGrid();
-					renderShortDramasShelf();
-					renderHotHitsShelf();
-					renderAdminMediaList();
-					e.target.reset();
-					showToast('Title published', 'success');
 				});
 
-				document.getElementById('admin-tv-form')?.addEventListener('submit', (e) => {
-					e.preventDefault();
-					if (!isAdminUser()) return;
-					const title = document.getElementById('adm-tv-title').value.trim();
-					const logo = document.getElementById('adm-tv-logo').value.trim();
-					const stream = document.getElementById('adm-tv-stream').value.trim();
-
-					APP_STATE.tv.unshift({
-						id: 'tv_' + Date.now(),
-						title,
-						category: 'Entertainment',
-						vipOnly: false,
-						logo,
-						banner: '',
-						schedule: [{ time: '00:00', endTime: '23:59', title: '24/7 Live Stream', stream }]
-					});
-					saveStateSecurely(true);
-					renderLiveTVGrid();
-					renderAdminTVList();
-					e.target.reset();
-					showToast('Channel added', 'success');
-				});
-
-				document.getElementById('admin-broadcast-form')?.addEventListener('submit', (e) => {
-					e.preventDefault();
-					if (!isAdminUser()) return;
-					APP_STATE.notifications.unshift({
-						id: 'notif_' + Date.now(),
-						target: 'all',
-						type: 'info',
-						title: document.getElementById('adm-bc-title').value.trim(),
-						message: document.getElementById('adm-bc-msg').value.trim(),
-						createdAt: Date.now()
-					});
-					saveStateSecurely(true);
-					renderNotificationsUI();
-					e.target.reset();
-					showToast('Broadcast sent', 'success');
-				});
-
-				document.getElementById('admin-settings-form')?.addEventListener('submit', (e) => {
-					e.preventDefault();
-					if (!isAdminUser()) return;
-					APP_STATE.siteConfig.brandTitle = document.getElementById('adm-set-brand').value.trim() || 'SAiB';
-					APP_STATE.siteConfig.vipPriceKip = Number(document.getElementById('adm-set-price').value) || 99000;
-					APP_STATE.siteConfig.bankAccountInfo = document.getElementById('adm-set-bank').value.trim();
-					const tk = document.getElementById('adm-set-tg-token').value.trim();
-					const cid = document.getElementById('adm-set-tg-chat').value.trim();
-					if (tk) APP_STATE.siteConfig.telegramBotToken = tk;
-					if (cid) APP_STATE.siteConfig.telegramChatId = cid;
-					APP_STATE.siteConfig.telegramBotEnabled = Boolean(APP_STATE.siteConfig.telegramBotToken && APP_STATE.siteConfig.telegramChatId);
-
-					saveStateSecurely(true);
-					applySiteConfigToUI();
-					updateMemberHeaderUI();
-					showToast('Settings saved', 'success');
-				});
-			}
-
-			function openAdminPanel() {
-				if (!isAdminUser()) {
-					showToast('Access denied', 'error');
-					return;
-				}
-				if (!ensureAdminPanelMounted()) return;
 				refreshAdminDashboardCounts();
-				switchAdminTab('overview');
-				const modal = document.getElementById('admin-panel-modal');
-				modal.classList.remove('hidden');
-				requestAnimationFrame(() => modal.classList.add('show'));
+				renderAdminTabContent();
 			}
 
 			function closeAdminPanel() {
-				const modal = document.getElementById('admin-panel-modal');
-				if (!modal) return;
-				modal.classList.remove('show');
-				setTimeout(() => modal.classList.add('hidden'), 220);
-			}
-
-			function switchAdminTab(tab) {
-				if (!isAdminUser()) return;
-				const allTabs = ['overview', 'payments', 'members', 'content', 'livetv', 'broadcast', 'settings'];
-				document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-					if (btn.dataset.admTab === tab) {
-						btn.className = 'admin-tab-btn px-3 py-2.5 text-xs font-extrabold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap flex items-center gap-1.5';
-					} else {
-						btn.className = 'admin-tab-btn px-3 py-2.5 text-xs font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5';
-					}
-				});
-				allTabs.forEach(tb => {
-					const el = document.getElementById('admin-view-' + tb);
-					if (el) {
-						if (tb === tab) el.classList.remove('hidden');
-						else el.classList.add('hidden');
-					}
-				});
-
-				if (tab === 'payments') renderAdminPaymentsList();
-				if (tab === 'members') renderAdminMembersList();
-				if (tab === 'content') renderAdminMediaList();
-				if (tab === 'livetv') renderAdminTVList();
-				if (tab === 'settings') {
-					document.getElementById('adm-set-brand').value = APP_STATE.siteConfig.brandTitle || 'SAiB';
-					document.getElementById('adm-set-price').value = APP_STATE.siteConfig.vipPriceKip || 99000;
-					document.getElementById('adm-set-bank').value = APP_STATE.siteConfig.bankAccountInfo || '';
-				}
+				const host = document.getElementById('admin-panel-host');
+				if (host) host.innerHTML = '';
 			}
 
 			function refreshAdminDashboardCounts() {
-				if (!isAdminUser()) return;
 				const pendingPays = APP_STATE.payments.filter(p => p.status === 'pending').length;
-				const approvedRev = APP_STATE.payments
-					.filter(p => p.status === 'approved')
-					.reduce((acc, p) => acc + (Number(p.amountKip) || 0), 0);
-
-				const badge = document.getElementById('admin-pending-pay-badge');
-				if (badge) badge.textContent = String(pendingPays);
-				const revEl = document.getElementById('stat-gross-revenue-kip');
-				if (revEl) revEl.textContent = formatKip(approvedRev);
-				const pendEl = document.getElementById('stat-pending-pays');
-				if (pendEl) pendEl.textContent = String(pendingPays);
-				const usrEl = document.getElementById('stat-total-users');
-				if (usrEl) usrEl.textContent = String(APP_STATE.members.length);
-				const vipEl = document.getElementById('stat-vip-users');
-				if (vipEl) vipEl.textContent = `${APP_STATE.members.filter(m => isUserVipActive(m)).length} Active VIP`;
-				const tvEl = document.getElementById('stat-total-tv');
-				if (tvEl) tvEl.textContent = `${APP_STATE.media.length} Titles / ${APP_STATE.tv.length} TV`;
+				const elPay = document.getElementById('adm-cnt-pay');
+				const elMem = document.getElementById('adm-cnt-mem');
+				const elVod = document.getElementById('adm-cnt-vod');
+				const elTv = document.getElementById('adm-cnt-tv');
+				if (elPay) elPay.textContent = String(pendingPays);
+				if (elMem) elMem.textContent = String(APP_STATE.members.length);
+				if (elVod) elVod.textContent = String(APP_STATE.media.length);
+				if (elTv) elTv.textContent = String(APP_STATE.tv.length);
 			}
 
-			function renderAdminPaymentsList() {
-				const list = document.getElementById('admin-payments-list');
-				if (!list || !isAdminUser()) return;
-				if (!APP_STATE.payments.length) {
-					list.innerHTML = `<div class="text-xs text-zinc-400 text-center py-8">No payment transfers submitted yet.</div>`;
-					return;
-				}
-				list.innerHTML = APP_STATE.payments.map(p => `
-					<div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-						<div class="flex items-center gap-3 min-w-0">
-							${p.slipDataUrl ? `<img src="${sanitizeUrl(p.slipDataUrl)}" data-zoom-slip="${escapeHtml(p.id)}" class="w-12 h-14 object-cover rounded-xl border border-white/20 cursor-pointer shrink-0">` : ''}
-							<div class="min-w-0">
-								<div class="text-xs font-extrabold text-white truncate">${escapeHtml(p.packageName)} — ${escapeHtml(formatKip(p.amountKip))}</div>
-								<div class="text-[11px] text-amber-300 font-mono">${escapeHtml(p.accountId)} (${escapeHtml(p.userName || '')})</div>
-								<div class="text-[10px] text-zinc-400">${new Date(p.createdAt).toLocaleString()}</div>
+			function renderAdminTabContent() {
+				if (!isAdminUser()) return;
+				const body = document.getElementById('admin-tab-body');
+				if (!body) return;
+
+				if (currentAdminTab === 'payments') {
+					if (!APP_STATE.payments.length) {
+						body.innerHTML = `<div class="text-xs text-zinc-400 text-center py-10">No payment receipts submitted yet.</div>`;
+						return;
+					}
+					body.innerHTML = APP_STATE.payments.map(p => `
+						<div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+							<div class="flex items-center gap-3 min-w-0">
+								${p.slipDataUrl ? `<img src="${sanitizeUrl(p.slipDataUrl)}" data-view-slip="${escapeHtml(p.id)}" class="w-12 h-16 object-cover rounded-lg border border-white/20 cursor-pointer shrink-0" alt="Slip">` : ''}
+								<div class="min-w-0 space-y-0.5">
+									<div class="font-extrabold text-white truncate">${escapeHtml(p.packageName)}</div>
+									<div class="text-[11px] text-amber-300 font-mono">Account: ${escapeHtml(p.accountId)} • ${escapeHtml(p.userName || '')}</div>
+									<div class="text-[10px] text-zinc-400">${new Date(p.createdAt).toLocaleString()} • ${escapeHtml(p.refNote || 'No note')}</div>
+								</div>
+							</div>
+							<div class="flex items-center gap-2 shrink-0">
+								${p.status === 'pending' ? `
+									<button type="button" data-approve-pay="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold">Approve</button>
+									<button type="button" data-reject-pay="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 font-bold">Reject</button>
+								` : `<span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${p.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${escapeHtml(p.status)}</span>`}
 							</div>
 						</div>
-						<div class="flex items-center gap-2 shrink-0">
-							${p.status === 'pending' ? `
-								<button type="button" data-approve-pay="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">Approve</button>
-								<button type="button" data-reject-pay="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs">Reject</button>
-							` : `<span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${p.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${escapeHtml(p.status)}</span>`}
-						</div>
-					</div>
-				`).join('');
+					`).join('');
 
-				list.querySelectorAll('[data-zoom-slip]').forEach(img => {
-					img.addEventListener('click', () => {
-						const p = APP_STATE.payments.find(x => x.id === img.dataset.zoomSlip);
-						if (p) openSlipViewerByUrl(p.slipDataUrl, p.packageName, `${p.accountId} • ${formatKip(p.amountKip)}`);
+					body.querySelectorAll('[data-view-slip]').forEach(img => {
+						img.onclick = () => {
+							const p = APP_STATE.payments.find(x => x.id === img.dataset.viewSlip);
+							if (p) openSlipLightbox(p.slipDataUrl, `${p.accountId} - ${p.packageName}`, formatKip(p.amountKip));
+						};
 					});
-				});
+					body.querySelectorAll('[data-approve-pay]').forEach(btn => {
+						btn.onclick = () => processPaymentDecision(btn.dataset.approvePay, 'approved');
+					});
+					body.querySelectorAll('[data-reject-pay]').forEach(btn => {
+						btn.onclick = () => processPaymentDecision(btn.dataset.rejectPay, 'rejected');
+					});
+				} else if (currentAdminTab === 'members') {
+					body.innerHTML = APP_STATE.members.map(m => `
+						<div class="p-3 rounded-2xl bg-black/50 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+							<div class="min-w-0">
+								<div class="font-extrabold text-white truncate">${escapeHtml(m.name)} <span class="text-amber-400 font-mono">(${escapeHtml(m.id)})</span></div>
+								<div class="text-[11px] text-zinc-400 truncate">${escapeHtml(m.contact)} • ${isUserVipActive(m) ? 'VIP Active' : 'Free User'}</div>
+							</div>
+							<div class="flex items-center gap-1.5 shrink-0">
+								<button type="button" data-grant-vip="${escapeHtml(m.id)}" class="px-2.5 py-1.5 rounded-lg vip-badge text-black font-extrabold text-[11px]">+30d VIP</button>
+								<button type="button" data-toggle-suspend="${escapeHtml(m.id)}" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 font-bold text-[11px]">${m.status === 'suspended' ? 'Activate' : 'Suspend'}</button>
+							</div>
+						</div>
+					`).join('');
 
-				list.querySelectorAll('[data-approve-pay]').forEach(btn => {
-					btn.addEventListener('click', () => handlePaymentDecision(btn.dataset.approvePay, 'approved'));
-				});
+					body.querySelectorAll('[data-grant-vip]').forEach(btn => {
+						btn.onclick = () => {
+							const m = APP_STATE.members.find(x => x.id === btn.dataset.grantVip);
+							if (!m) return;
+							m.status = 'active';
+							m.planCode = 'vip_99k';
+							const base = (m.expiryTimestamp && m.expiryTimestamp > Date.now()) ? m.expiryTimestamp : Date.now();
+							m.expiryTimestamp = base + 30 * 24 * 60 * 60 * 1000;
+							saveStateSecurely(true);
+							renderAdminTabContent();
+							showToast(`Granted +30 days VIP to ${m.name}`, 'success');
+						};
+					});
+					body.querySelectorAll('[data-toggle-suspend]').forEach(btn => {
+						btn.onclick = () => {
+							const m = APP_STATE.members.find(x => x.id === btn.dataset.toggleSuspend);
+							if (!m || isAuthorizedOperatorEmail(m.contact)) return;
+							m.status = m.status === 'suspended' ? 'active' : 'suspended';
+							saveStateSecurely(true);
+							renderAdminTabContent();
+							showToast(`Member status updated: ${m.status}`, 'info');
+						};
+					});
+				} else if (currentAdminTab === 'media') {
+					body.innerHTML = `
+						<form id="adm-add-media-form" class="p-3.5 rounded-2xl bg-black/50 border border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+							<input type="text" id="adm-m-title" placeholder="Title Name" required class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<select id="adm-m-cat" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+								<option value="Movies">Movies</option>
+								<option value="Series">Series</option>
+								<option value="ShortDramas">ShortDramas</option>
+								<option value="Cartoons">Cartoons</option>
+							</select>
+							<input type="url" id="adm-m-cover" placeholder="Poster Image URL (https://...)" required class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<input type="url" id="adm-m-url" placeholder="Video Stream URL (.mp4 / .m3u8)" required class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" id="adm-m-vip" checked> VIP Required</label>
+							<button type="submit" class="py-2 rounded-xl bg-emerald-500 text-black font-extrabold">Add New Title</button>
+						</form>
+						<div class="space-y-2">
+							${APP_STATE.media.map(m => `
+								<div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-xs">
+									<div class="truncate font-bold text-white">${escapeHtml(m.title)} <span class="text-zinc-400 font-normal">(${escapeHtml(m.category)})</span></div>
+									<button type="button" data-del-media="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">Delete</button>
+								</div>
+							`).join('')}
+						</div>
+					`;
 
-				list.querySelectorAll('[data-reject-pay]').forEach(btn => {
-					btn.addEventListener('click', () => handlePaymentDecision(btn.dataset.rejectPay, 'rejected'));
-				});
+					document.getElementById('adm-add-media-form')?.addEventListener('submit', (e) => {
+						e.preventDefault();
+						const title = document.getElementById('adm-m-title').value.trim();
+						const category = document.getElementById('adm-m-cat').value;
+						const cover = document.getElementById('adm-m-cover').value.trim();
+						const url = document.getElementById('adm-m-url').value.trim();
+						const vipOnly = document.getElementById('adm-m-vip').checked;
+						APP_STATE.media.unshift({
+							id: 'med_' + Date.now(),
+							title,
+							category,
+							vipOnly,
+							customPriceKip: 0,
+							freeEpisodesCount: vipOnly ? 0 : 1,
+							hot: true,
+							badge: vipOnly ? 'VIP' : 'FREE',
+							genre: `#${category}`,
+							synopsis: '',
+							cover,
+							episodes: [{ title: 'Episode 1', url }]
+						});
+						saveStateSecurely(true);
+						refreshAdminDashboardCounts();
+						renderAdminTabContent();
+						renderMediaGrid();
+						showToast('Title published!', 'success');
+					});
+
+					body.querySelectorAll('[data-del-media]').forEach(btn => {
+						btn.onclick = () => {
+							APP_STATE.media = APP_STATE.media.filter(x => x.id !== btn.dataset.delMedia);
+							saveStateSecurely(true);
+							refreshAdminDashboardCounts();
+							renderAdminTabContent();
+							renderMediaGrid();
+						};
+					});
+				} else if (currentAdminTab === 'livetv') {
+					body.innerHTML = `
+						<form id="adm-add-tv-form" class="p-3.5 rounded-2xl bg-black/50 border border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+							<input type="text" id="adm-tv-title" placeholder="Channel Name" required class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<input type="text" id="adm-tv-cat" placeholder="Category (Entertainment, Sports...)" value="Entertainment" class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<input type="url" id="adm-tv-logo" placeholder="Logo Image URL" required class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<input type="url" id="adm-tv-stream" placeholder="Live Stream URL (.m3u8 / .mpd / .ts)" required class="bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white outline-none">
+							<label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" id="adm-tv-vip"> VIP Channel</label>
+							<button type="submit" class="py-2 rounded-xl bg-emerald-500 text-black font-extrabold">Add TV Channel</button>
+						</form>
+						<div class="space-y-2">
+							${APP_STATE.tv.map(c => `
+								<div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-xs">
+									<div class="truncate font-bold text-white">${escapeHtml(c.title)}</div>
+									<button type="button" data-del-tv="${escapeHtml(c.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">Delete</button>
+								</div>
+							`).join('')}
+						</div>
+					`;
+
+					document.getElementById('adm-add-tv-form')?.addEventListener('submit', (e) => {
+						e.preventDefault();
+						APP_STATE.tv.push({
+							id: 'tv_' + Date.now(),
+							title: document.getElementById('adm-tv-title').value.trim(),
+							category: document.getElementById('adm-tv-cat').value.trim() || 'Live',
+							vipOnly: document.getElementById('adm-tv-vip').checked,
+							logo: document.getElementById('adm-tv-logo').value.trim(),
+							schedule: [{ time: '00:00', endTime: '23:59', title: '24/7 Live Broadcast', stream: document.getElementById('adm-tv-stream').value.trim() }]
+						});
+						saveStateSecurely(true);
+						refreshAdminDashboardCounts();
+						renderAdminTabContent();
+						renderLiveTVGrid();
+						showToast('TV Channel added!', 'success');
+					});
+
+					body.querySelectorAll('[data-del-tv]').forEach(btn => {
+						btn.onclick = () => {
+							APP_STATE.tv = APP_STATE.tv.filter(x => x.id !== btn.dataset.delTv);
+							saveStateSecurely(true);
+							refreshAdminDashboardCounts();
+							renderAdminTabContent();
+							renderLiveTVGrid();
+						};
+					});
+				} else if (currentAdminTab === 'settings') {
+					const cfg = APP_STATE.siteConfig;
+					body.innerHTML = `
+						<form id="adm-settings-form" class="p-4 rounded-2xl bg-black/50 border border-white/15 space-y-3 text-xs">
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+								<div>
+									<label class="block text-zinc-400 mb-1">Brand Title</label>
+									<input type="text" id="cfg-brand" value="${escapeHtml(cfg.brandTitle)}" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white">
+								</div>
+								<div>
+									<label class="block text-zinc-400 mb-1">Monthly VIP Price (Kip)</label>
+									<input type="number" id="cfg-price" value="${Number(cfg.vipPriceKip) || 99000}" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white">
+								</div>
+								<div>
+									<label class="block text-zinc-400 mb-1">Payment QR Image URL</label>
+									<input type="url" id="cfg-qr" value="${escapeHtml(cfg.paymentQrUrl)}" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white">
+								</div>
+								<div>
+									<label class="block text-zinc-400 mb-1">Bank Account Display</label>
+									<input type="text" id="cfg-bank" value="${escapeHtml(cfg.bankAccountInfo)}" class="w-full bg-surface-200 border border-white/15 rounded-xl px-3 py-2 text-white">
+								</div>
+							</div>
+							<div class="flex flex-wrap gap-4 pt-1">
+								<label class="flex items-center gap-2 text-zinc-200"><input type="checkbox" id="cfg-maint" ${cfg.maintenanceMode ? 'checked' : ''}> Maintenance Mode</label>
+							</div>
+							<button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold">Save Settings</button>
+						</form>
+					`;
+
+					document.getElementById('adm-settings-form')?.addEventListener('submit', (e) => {
+						e.preventDefault();
+						APP_STATE.siteConfig.brandTitle = document.getElementById('cfg-brand').value.trim() || 'SAiB';
+						APP_STATE.siteConfig.vipPriceKip = Number(document.getElementById('cfg-price').value) || 99000;
+						APP_STATE.siteConfig.paymentQrUrl = document.getElementById('cfg-qr').value.trim();
+						APP_STATE.siteConfig.bankAccountInfo = document.getElementById('cfg-bank').value.trim();
+						APP_STATE.siteConfig.maintenanceMode = document.getElementById('cfg-maint').checked;
+						saveStateSecurely(true);
+						applySiteConfigToUI();
+						updateMemberHeaderUI();
+						showToast('Platform settings updated!', 'success');
+					});
+				}
 			}
 
-			function handlePaymentDecision(payId, decision) {
+			function processPaymentDecision(payId, decision) {
 				if (!isAdminUser()) return;
 				const pay = APP_STATE.payments.find(p => p.id === payId);
 				if (!pay) return;
@@ -4699,235 +4528,128 @@
 				if (decision === 'approved') {
 					const member = APP_STATE.members.find(m => m.id === pay.accountId);
 					if (member) {
-						if (pay.packageCode === 'ppv_unlock' && pay.ppvMediaId) {
+						member.status = 'active';
+						if (pay.packageCode === 'ppv_single' && pay.ppvMediaId) {
 							member.unlockedMediaIds = Array.from(new Set([...(member.unlockedMediaIds || []), pay.ppvMediaId]));
 						} else {
 							member.planCode = 'vip_99k';
-							member.status = 'active';
-							const base = member.expiryTimestamp > Date.now() ? member.expiryTimestamp : Date.now();
-							member.expiryTimestamp = base + (Number(APP_STATE.siteConfig.vipDurationDays) || 30) * 86400000;
+							const days = Number(APP_STATE.siteConfig.vipDurationDays) || 30;
+							const base = (member.expiryTimestamp && member.expiryTimestamp > Date.now()) ? member.expiryTimestamp : Date.now();
+							member.expiryTimestamp = base + days * 24 * 60 * 60 * 1000;
 						}
 					}
+					sendTelegramBotMessage(`✅ <b>Payment Approved</b>\n• Account: <code>${escapeHtml(pay.accountId)}</code>\n• Package: ${escapeHtml(pay.packageName)}`);
+				} else {
+					sendTelegramBotMessage(`❌ <b>Payment Rejected</b>\n• Account: <code>${escapeHtml(pay.accountId)}</code>\n• Package: ${escapeHtml(pay.packageName)}`);
 				}
+
 				saveStateSecurely(true);
-				renderAdminPaymentsList();
 				refreshAdminDashboardCounts();
-				showToast(`Payment ${decision}`, decision === 'approved' ? 'success' : 'info');
-			}
-
-			function renderAdminMembersList() {
-				const list = document.getElementById('admin-members-list');
-				if (!list || !isAdminUser()) return;
-				list.innerHTML = APP_STATE.members.map(m => `
-					<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
-						<div class="min-w-0">
-							<div class="text-xs font-extrabold text-white truncate">${escapeHtml(m.name)} <span class="text-amber-300 font-mono">(${escapeHtml(m.id)})</span></div>
-							<div class="text-[10px] text-zinc-400 truncate">${escapeHtml(m.contact)} • ${isUserVipActive(m) ? 'VIP Active' : 'Free'}</div>
-						</div>
-						<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${isUserVipActive(m) ? 'vip-badge' : 'bg-white/10 text-zinc-300'}">
-							${isAuthorizedOperatorEmail(m.contact) ? 'ADMIN' : (isUserVipActive(m) ? 'VIP' : 'FREE')}
-						</span>
-					</div>
-				`).join('');
-			}
-
-			function renderAdminMediaList() {
-				const list = document.getElementById('admin-all-media-list');
-				if (!list || !isAdminUser()) return;
-				list.innerHTML = APP_STATE.media.map(m => `
-					<div class="p-2.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
-						<div class="flex items-center gap-2.5 min-w-0">
-							<img src="${sanitizeUrl(m.cover)}" alt="" class="w-8 h-11 object-cover rounded-lg shrink-0">
-							<div class="min-w-0">
-								<div class="text-xs font-bold text-white truncate">${escapeHtml(m.title)}</div>
-								<div class="text-[10px] text-zinc-400">${escapeHtml(m.category)} • ${m.vipOnly ? 'VIP' : 'FREE'}</div>
-							</div>
-						</div>
-						<button type="button" data-del-media="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[10px] font-bold shrink-0">Delete</button>
-					</div>
-				`).join('');
-
-				list.querySelectorAll('[data-del-media]').forEach(btn => {
-					btn.addEventListener('click', () => {
-						APP_STATE.media = APP_STATE.media.filter(x => x.id !== btn.dataset.delMedia);
-						saveStateSecurely(true);
-						renderAdminMediaList();
-						renderMediaGrid();
-						renderHeroSlider();
-						showToast('Title deleted', 'info');
-					});
-				});
-			}
-
-			function renderAdminTVList() {
-				const list = document.getElementById('admin-all-tv-list');
-				if (!list || !isAdminUser()) return;
-				list.innerHTML = APP_STATE.tv.map(ch => `
-					<div class="p-2.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
-						<div class="text-xs font-bold text-white truncate">${escapeHtml(ch.title)}</div>
-						<button type="button" data-del-tv="${escapeHtml(ch.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[10px] font-bold shrink-0">Delete</button>
-					</div>
-				`).join('');
-
-				list.querySelectorAll('[data-del-tv]').forEach(btn => {
-					btn.addEventListener('click', () => {
-						APP_STATE.tv = APP_STATE.tv.filter(x => x.id !== btn.dataset.delTv);
-						saveStateSecurely(true);
-						renderAdminTVList();
-						renderLiveTVGrid();
-						showToast('Channel deleted', 'info');
-					});
-				});
+				renderAdminTabContent();
+				showToast(`Payment ${decision}!`, decision === 'approved' ? 'success' : 'info');
 			}
 
 			// =========================================================================
 			// TOAST HELPER
 			// =========================================================================
-			function showToast(message, type = 'info') {
+			function showToast(msg, type = 'info') {
 				const container = document.getElementById('toast-container');
 				if (!container) return;
-				const el = document.createElement('div');
-				const colorCls = type === 'success'
-					? 'bg-emerald-600/95 border-emerald-400/50 text-white'
-					: type === 'error'
-						? 'bg-rose-600/95 border-rose-400/50 text-white'
-						: 'bg-zinc-900/95 border-white/20 text-white';
-				el.className = `toast-animate px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-2xl text-xs font-bold text-center ${colorCls}`;
-				el.textContent = message;
-				container.appendChild(el);
+				const colors = {
+					success: 'bg-emerald-500 text-zinc-950 border-emerald-300',
+					error: 'bg-rose-600 text-white border-rose-400',
+					info: 'bg-zinc-900/95 text-white border-white/20'
+				};
+				const toast = document.createElement('div');
+				toast.className = `toast-animate px-4 py-2.5 rounded-full border text-xs font-extrabold shadow-2xl text-center ${colors[type] || colors.info}`;
+				toast.textContent = msg;
+				container.appendChild(toast);
 				setTimeout(() => {
-					el.style.opacity = '0';
-					el.style.transition = 'opacity 0.25s ease';
-					setTimeout(() => el.remove(), 260);
-				}, 3200);
+					toast.style.opacity = '0';
+					toast.style.transition = 'opacity 0.25s ease';
+					setTimeout(() => toast.remove(), 260);
+				}, 2800);
 			}
 
 			// =========================================================================
-			// ANTI-INSPECT & ANTI-TAMPER EVENT GUARDS
+			// EVENT DELEGATION & INITIALIZATION
 			// =========================================================================
-			function setupAntiTamperShield() {
-				document.addEventListener('contextmenu', (e) => {
-					if (!isAdminUser() && APP_STATE.securityRules.blockDevTools) {
-						const tag = e.target?.tagName;
-						if (tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault();
-					}
-				});
-
-				document.addEventListener('keydown', (e) => {
-					if (!isAdminUser() && APP_STATE.securityRules.blockDevTools) {
-						const key = (e.key || '').toUpperCase();
-						if (
-							key === 'F12' ||
-							(e.ctrlKey && e.shiftKey && (key === 'I' || key === 'J' || key === 'C')) ||
-							(e.metaKey && e.altKey && (key === 'I' || key === 'J' || key === 'C')) ||
-							((e.ctrlKey || e.metaKey) && key === 'U')
-						) {
-							e.preventDefault();
-						}
-					}
-				});
-			}
-
-			// =========================================================================
-			// GLOBAL EVENT DELEGATION (NO INLINE ONCLICK ATTRIBUTES EXPOSING LOGIC)
-			// =========================================================================
-			function wireAllUIEvents() {
-				document.getElementById('brand-reset-btn')?.addEventListener('click', () => {
-					currentCategoryFilter = 'All';
-					currentSearchQuery = '';
-					const inp = document.getElementById('main-search');
-					if (inp) inp.value = '';
-					filterCategory('All');
-				});
-
+			function bindUIEvents() {
 				document.getElementById('device-lang-pill')?.addEventListener('click', () => {
-					const order = ['lo', 'th', 'en'];
+					const order = ['en', 'lo', 'th'];
 					CURRENT_LANG = order[(order.indexOf(CURRENT_LANG) + 1) % order.length];
 					applyDeviceLanguageToUI();
 					applySiteConfigToUI();
 					updateMemberHeaderUI();
 					updateSmartUserStatusBar();
-					renderHeroSlider();
 					renderMediaGrid();
 				});
 
-				document.getElementById('header-notif-btn')?.addEventListener('click', (e) => {
-					e.stopPropagation();
-					toggleNotificationsDrawer();
+				document.getElementById('brand-reset-btn')?.addEventListener('click', () => {
+					currentSearchQuery = '';
+					const s = document.getElementById('main-search');
+					if (s) s.value = '';
+					filterCategory('All');
 				});
-				document.getElementById('notif-close-btn')?.addEventListener('click', toggleNotificationsDrawer);
+
+				document.getElementById('header-notif-btn')?.addEventListener('click', () => {
+					document.getElementById('notifications-popover')?.classList.toggle('hidden');
+				});
+				document.getElementById('notif-close-btn')?.addEventListener('click', () => {
+					document.getElementById('notifications-popover')?.classList.add('hidden');
+				});
 				document.getElementById('notif-mark-read-btn')?.addEventListener('click', () => {
 					APP_STATE.readNotifIds = APP_STATE.notifications.map(n => n.id);
 					saveStateSecurely(false);
 					renderNotificationsUI();
 				});
-				document.addEventListener('click', (e) => {
-					const pop = document.getElementById('notifications-popover');
-					if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target)) {
-						pop.classList.add('hidden');
-					}
-				});
 
 				document.getElementById('header-plan-btn')?.addEventListener('click', () => openVipStoreModal('topup', null));
 				document.getElementById('promo-banner-cta')?.addEventListener('click', () => openVipStoreModal('topup', null));
-				document.getElementById('header-member-btn')?.addEventListener('click', () => openMemberLoginModal(false));
-				document.getElementById('header-admin-btn')?.addEventListener('click', openAdminPanel);
+				document.getElementById('profile-subscribe-btn')?.addEventListener('click', () => {
+					closeMemberLoginModal();
+					openVipStoreModal('topup', null);
+				});
 
-				let searchTimer = null;
+				document.getElementById('header-admin-btn')?.addEventListener('click', openAdminPanel);
+				document.getElementById('modal-open-admin-btn')?.addEventListener('click', () => {
+					closeMemberLoginModal();
+					openAdminPanel();
+				});
+
+				document.getElementById('header-member-btn')?.addEventListener('click', () => openMemberLoginModal(false));
+				document.getElementById('member-modal-close-btn')?.addEventListener('click', closeMemberLoginModal);
+				document.getElementById('btn-prof-close')?.addEventListener('click', closeMemberLoginModal);
+				document.getElementById('btn-google-signin')?.addEventListener('click', handleGoogleLogin);
+				document.getElementById('btn-prof-logout')?.addEventListener('click', handleMemberLogout);
+
+				document.getElementById('user-tab-info')?.addEventListener('click', () => switchUserProfileTab('info'));
+				document.getElementById('user-tab-favs')?.addEventListener('click', () => switchUserProfileTab('favs'));
+				document.getElementById('user-tab-pass')?.addEventListener('click', () => switchUserProfileTab('pass'));
+				document.getElementById('user-view-pass')?.addEventListener('submit', handleUserUpdateProfile);
+
 				const searchInput = document.getElementById('main-search');
 				const clearBtn = document.getElementById('main-clear');
 				searchInput?.addEventListener('input', (e) => {
-					const val = e.target.value;
+					currentSearchQuery = e.target.value.trim();
 					if (clearBtn) {
-						clearBtn.style.opacity = val ? '1' : '0';
-						clearBtn.style.pointerEvents = val ? 'auto' : 'none';
+						clearBtn.style.opacity = currentSearchQuery ? '1' : '0';
+						clearBtn.style.pointerEvents = currentSearchQuery ? 'auto' : 'none';
 					}
-					clearTimeout(searchTimer);
-					searchTimer = setTimeout(() => {
-						currentSearchQuery = val.trim();
-						renderMediaGrid();
-					}, 220);
+					renderLiveTVGrid();
+					renderMediaGrid();
 				});
 				clearBtn?.addEventListener('click', () => {
 					if (searchInput) searchInput.value = '';
+					currentSearchQuery = '';
 					clearBtn.style.opacity = '0';
 					clearBtn.style.pointerEvents = 'none';
-					currentSearchQuery = '';
+					renderLiveTVGrid();
 					renderMediaGrid();
 				});
 
 				document.querySelectorAll('.cat-btn').forEach(btn => {
 					btn.addEventListener('click', () => filterCategory(btn.dataset.cat));
-				});
-
-				document.getElementById('hero-prev-btn')?.addEventListener('click', () => moveSlide(-1));
-				document.getElementById('hero-next-btn')?.addEventListener('click', () => moveSlide(1));
-				document.getElementById('hero-dots')?.addEventListener('click', (e) => {
-					const btn = e.target.closest('[data-slide-idx]');
-					if (btn) {
-						currentSlideIndex = Number(btn.dataset.slideIdx) || 0;
-						renderHeroSlider();
-					}
-				});
-
-				document.getElementById('btn-clear-history')?.addEventListener('click', () => {
-					APP_STATE.watchHistory = [];
-					saveStateSecurely(false);
-					renderContinueWatchingShelf();
-					showToast('Watch history cleared', 'info');
-				});
-
-				document.getElementById('tv-scroll-left')?.addEventListener('click', () => {
-					document.getElementById('tv-channels-grid')?.scrollBy({ left: -360, behavior: 'smooth' });
-				});
-				document.getElementById('tv-scroll-right')?.addEventListener('click', () => {
-					document.getElementById('tv-channels-grid')?.scrollBy({ left: 360, behavior: 'smooth' });
-				});
-				document.getElementById('hot-scroll-left')?.addEventListener('click', () => {
-					document.getElementById('hot-row-track')?.scrollBy({ left: -360, behavior: 'smooth' });
-				});
-				document.getElementById('hot-scroll-right')?.addEventListener('click', () => {
-					document.getElementById('hot-row-track')?.scrollBy({ left: 360, behavior: 'smooth' });
 				});
 				document.getElementById('btn-view-all-shorts')?.addEventListener('click', () => filterCategory('ShortDramas'));
 
@@ -4940,57 +4662,44 @@
 					renderMediaGrid();
 				});
 
-				// Delegated clicks on catalog cards, favorite buttons, TV channels
-				document.body.addEventListener('click', (e) => {
-					const favBtn = e.target.closest('[data-toggle-fav]');
-					if (favBtn) {
-						e.stopPropagation();
-						toggleFavoriteById(favBtn.dataset.toggleFav);
-						return;
-					}
-					const mediaCard = e.target.closest('[data-open-media]');
-					if (mediaCard) {
-						openMediaDetail(mediaCard.dataset.openMedia);
-						return;
-					}
-					const tvCatBtn = e.target.closest('[data-tv-cat]');
-					if (tvCatBtn) {
-						currentTVSubcatFilter = tvCatBtn.dataset.tvCat;
-						renderTVSubcategories();
-						renderLiveTVGrid();
-						return;
-					}
-					const tvCard = e.target.closest('[data-open-tv]');
-					if (tvCard) {
-						openTVChannel(Number(tvCard.dataset.openTv));
-						return;
-					}
-					const remFavBtn = e.target.closest('[data-remove-fav]');
-					if (remFavBtn) {
-						toggleFavoriteById(remFavBtn.dataset.removeFav);
-						switchUserProfileTab('favs');
-						return;
-					}
+				document.getElementById('hero-prev-btn')?.addEventListener('click', () => moveSlide(-1));
+				document.getElementById('hero-next-btn')?.addEventListener('click', () => moveSlide(1));
+
+				document.getElementById('btn-clear-history')?.addEventListener('click', () => {
+					APP_STATE.watchHistory = [];
+					saveStateSecurely(false);
+					renderContinueWatchingShelf();
+					showToast('Watch history cleared', 'info');
 				});
 
-				// Detail Modal Events
-				const detailModal = document.getElementById('media-detail-modal');
-				detailModal?.addEventListener('click', (e) => { if (e.target === detailModal) closeMediaDetailModal(); });
+				document.getElementById('tv-scroll-left')?.addEventListener('click', () => {
+					document.getElementById('tv-channels-grid')?.scrollBy({ left: -320, behavior: 'smooth' });
+				});
+				document.getElementById('tv-scroll-right')?.addEventListener('click', () => {
+					document.getElementById('tv-channels-grid')?.scrollBy({ left: 320, behavior: 'smooth' });
+				});
+				document.getElementById('hot-scroll-left')?.addEventListener('click', () => {
+					document.getElementById('hot-row-track')?.scrollBy({ left: -320, behavior: 'smooth' });
+				});
+				document.getElementById('hot-scroll-right')?.addEventListener('click', () => {
+					document.getElementById('hot-row-track')?.scrollBy({ left: 320, behavior: 'smooth' });
+				});
+
+				// Detail Modal Controls
 				document.getElementById('detail-close-btn')?.addEventListener('click', closeMediaDetailModal);
 				document.getElementById('detail-watch-btn')?.addEventListener('click', () => startPlaybackFromDetail(0));
 				document.getElementById('detail-ppv-btn')?.addEventListener('click', () => {
 					const m = currentDetailMedia;
 					closeMediaDetailModal();
-					if (!APP_STATE.currentUser) openMemberLoginModal(true);
-					else openVipStoreModal('topup', m);
+					openVipStoreModal('topup', m);
 				});
 				document.getElementById('detail-trailer-btn')?.addEventListener('click', () => {
-					if (!currentDetailMedia?.trailerUrl) return;
+					if (!currentDetailMedia || !currentDetailMedia.trailerUrl) return;
 					const vid = document.getElementById('detail-trailer-video');
 					const img = document.getElementById('detail-backdrop-img');
 					img.classList.add('hidden');
 					vid.classList.remove('hidden');
-					attachUniversalVideoSource(vid, currentDetailMedia.trailerUrl, { autoplay: true });
+					attachUniversalVideoSource(vid, currentDetailMedia.trailerUrl, { autoplay: true, muted: false });
 				});
 				document.getElementById('detail-fav-btn')?.addEventListener('click', () => {
 					if (!currentDetailMedia) return;
@@ -4998,67 +4707,64 @@
 					document.getElementById('detail-fav-btn').textContent = APP_STATE.favorites.includes(currentDetailMedia.id) ? t('savedMyList') : t('addMyList');
 				});
 				document.getElementById('detail-share-btn')?.addEventListener('click', () => {
-					if (navigator.clipboard) navigator.clipboard.writeText(window.location.href).catch(() => {});
-					showToast('Link copied to clipboard', 'success');
-				});
-				document.getElementById('detail-episodes-grid')?.addEventListener('click', (e) => {
-					const btn = e.target.closest('[data-start-ep]');
-					if (btn) startPlaybackFromDetail(Number(btn.dataset.startEp));
+					if (!currentDetailMedia) return;
+					navigator.clipboard?.writeText(window.location.href).catch(() => {});
+					showToast(`Link copied: ${currentDetailMedia.title}`, 'success');
 				});
 
-				// Legal & Slip Viewer Modals
+				// Store Modal Controls
+				document.getElementById('store-close-btn')?.addEventListener('click', closeVipStoreModal);
+				document.getElementById('store-tab-topup')?.addEventListener('click', () => switchStoreTab('topup'));
+				document.getElementById('store-tab-history')?.addEventListener('click', () => switchStoreTab('history'));
+				document.getElementById('select-ppv-mode-btn')?.addEventListener('click', () => selectStoreMode('ppv'));
+				document.getElementById('select-vip-mode-btn')?.addEventListener('click', () => selectStoreMode('vip'));
+				document.getElementById('store-payment-form')?.addEventListener('submit', handlePaymentSubmit);
+
+				document.getElementById('pay-slip-file')?.addEventListener('change', async (e) => {
+					const file = e.target.files?.[0];
+					if (!file) return;
+					compressedSlipDataUrl = await compressReceiptImage(file);
+					const prevImg = document.getElementById('pay-slip-preview');
+					const prevBtn = document.getElementById('pay-slip-preview-btn');
+					if (prevImg && prevBtn) {
+						prevImg.src = compressedSlipDataUrl;
+						prevBtn.classList.remove('hidden');
+					}
+				});
+				document.getElementById('pay-slip-preview-btn')?.addEventListener('click', () => {
+					if (compressedSlipDataUrl) openSlipLightbox(compressedSlipDataUrl, 'Receipt Preview');
+				});
+				document.getElementById('slip-viewer-close-btn')?.addEventListener('click', () => {
+					const m = document.getElementById('slip-viewer-modal');
+					m.classList.remove('show');
+					setTimeout(() => m.classList.add('hidden'), 220);
+				});
+
+				// Legal Footer & Modal
 				document.getElementById('footer-btn-terms')?.addEventListener('click', () => openLegalModal('terms'));
 				document.getElementById('footer-btn-privacy')?.addEventListener('click', () => openLegalModal('privacy'));
 				document.getElementById('footer-btn-dmca')?.addEventListener('click', () => openLegalModal('dmca'));
-				document.getElementById('legal-close-btn')?.addEventListener('click', closeLegalModal);
-				document.getElementById('legal-info-modal')?.addEventListener('click', (e) => { if (e.target.id === 'legal-info-modal') closeLegalModal(); });
-				document.getElementById('slip-viewer-close-btn')?.addEventListener('click', closeSlipViewerModal);
-				document.getElementById('slip-viewer-modal')?.addEventListener('click', (e) => { if (e.target.id === 'slip-viewer-modal') closeSlipViewerModal(); });
-
-				// VIP Store Modal
-				document.getElementById('store-close-btn')?.addEventListener('click', closeVipStoreModal);
-				document.getElementById('vip-store-modal')?.addEventListener('click', (e) => { if (e.target.id === 'vip-store-modal') closeVipStoreModal(); });
-				document.getElementById('store-tab-topup')?.addEventListener('click', () => switchStoreTab('topup'));
-				document.getElementById('store-tab-history')?.addEventListener('click', () => switchStoreTab('history'));
-				document.getElementById('select-ppv-mode-btn')?.addEventListener('click', () => selectStoreCheckoutMode('ppv'));
-				document.getElementById('select-vip-mode-btn')?.addEventListener('click', () => selectStoreCheckoutMode('vip'));
-				document.getElementById('pay-slip-file')?.addEventListener('change', previewSlipImage);
-				document.getElementById('pay-slip-preview-btn')?.addEventListener('click', () => {
-					openSlipViewerByUrl(currentSlipPreviewDataUrl, 'Payment Receipt Preview', 'Ready to submit');
+				document.getElementById('legal-close-btn')?.addEventListener('click', () => {
+					const m = document.getElementById('legal-info-modal');
+					m.classList.remove('show');
+					setTimeout(() => m.classList.add('hidden'), 220);
 				});
-				document.getElementById('store-payment-form')?.addEventListener('submit', submitPaymentSlip);
-
-				// Member Login Modal
-				document.getElementById('member-modal-close-btn')?.addEventListener('click', closeMemberLoginModal);
-				document.getElementById('member-login-modal')?.addEventListener('click', (e) => { if (e.target.id === 'member-login-modal') closeMemberLoginModal(); });
-				document.getElementById('btn-google-signin')?.addEventListener('click', handleGoogleLogin);
-				document.getElementById('user-tab-info')?.addEventListener('click', () => switchUserProfileTab('info'));
-				document.getElementById('user-tab-favs')?.addEventListener('click', () => switchUserProfileTab('favs'));
-				document.getElementById('user-tab-pass')?.addEventListener('click', () => switchUserProfileTab('pass'));
-				document.getElementById('profile-subscribe-btn')?.addEventListener('click', () => { closeMemberLoginModal(); openVipStoreModal('topup', null); });
-				document.getElementById('modal-open-admin-btn')?.addEventListener('click', () => { closeMemberLoginModal(); openAdminPanel(); });
-				document.getElementById('btn-prof-close')?.addEventListener('click', closeMemberLoginModal);
-				document.getElementById('btn-prof-logout')?.addEventListener('click', handleMemberLogout);
-				document.getElementById('user-view-pass')?.addEventListener('submit', handleUserUpdateProfile);
 
 				// Age Gate Modal
 				document.getElementById('age-gate-cancel-btn')?.addEventListener('click', () => {
-					const g = document.getElementById('age-gate-modal');
-					g.classList.remove('show');
-					setTimeout(() => g.classList.add('hidden'), 220);
+					const m = document.getElementById('age-gate-modal');
+					m.classList.remove('show');
+					setTimeout(() => m.classList.add('hidden'), 220);
 				});
 				document.getElementById('age-gate-confirm-btn')?.addEventListener('click', () => {
 					APP_STATE.ageVerified18 = true;
-					const g = document.getElementById('age-gate-modal');
-					g.classList.remove('show');
-					setTimeout(() => g.classList.add('hidden'), 220);
-					if (pendingAgeGateChannelIndex !== null) {
-						openTVChannel(pendingAgeGateChannelIndex);
-						pendingAgeGateChannelIndex = null;
-					}
+					const m = document.getElementById('age-gate-modal');
+					m.classList.remove('show');
+					setTimeout(() => m.classList.add('hidden'), 220);
+					if (pendingAgeChannelIndex !== null) openTVChannel(pendingAgeChannelIndex);
 				});
 
-				// Live TV Controls
+				// Live TV Player Controls
 				document.getElementById('tvCloseBtn')?.addEventListener('click', closeTV);
 				document.getElementById('tv-playpause-btn')?.addEventListener('click', () => {
 					const v = document.getElementById('tvLivePlayer');
@@ -5066,16 +4772,52 @@
 					if (v.paused) { v.play(); document.getElementById('tvPauseIcon').style.display = 'block'; document.getElementById('tvPlayIcon').style.display = 'none'; }
 					else { v.pause(); document.getElementById('tvPauseIcon').style.display = 'none'; document.getElementById('tvPlayIcon').style.display = 'block'; }
 				});
-				document.getElementById('tv-reload-btn')?.addEventListener('click', () => openTVChannel(currentTVChannelIndex));
-				document.getElementById('tv-report-btn')?.addEventListener('click', () => reportBrokenContent('tv'));
+				document.getElementById('tv-reload-btn')?.addEventListener('click', () => {
+					const ch = APP_STATE.tv[currentTVChannelIndex];
+					if (ch) loadTVChannelStream(ch);
+				});
+				document.getElementById('tvMuteBtn')?.addEventListener('click', () => {
+					const v = document.getElementById('tvLivePlayer');
+					if (!v) return;
+					v.muted = !v.muted;
+					updateTVAudioUI();
+				});
+				document.getElementById('volumeSlider')?.addEventListener('input', (e) => {
+					const v = document.getElementById('tvLivePlayer');
+					if (!v) return;
+					v.volume = Number(e.target.value);
+					v.muted = v.volume === 0;
+					updateTVAudioUI();
+				});
+				document.getElementById('prevChannelBtn')?.addEventListener('click', () => {
+					const nextIdx = (currentTVChannelIndex - 1 + APP_STATE.tv.length) % APP_STATE.tv.length;
+					openTVChannel(nextIdx);
+				});
+				document.getElementById('nextChannelBtn')?.addEventListener('click', () => {
+					const nextIdx = (currentTVChannelIndex + 1) % APP_STATE.tv.length;
+					openTVChannel(nextIdx);
+				});
+				document.getElementById('qualityBtn')?.addEventListener('click', () => {
+					document.getElementById('qualityMenu')?.classList.toggle('show');
+				});
+				document.getElementById('fullscreenBtn')?.addEventListener('click', () => {
+					const area = document.getElementById('tvVideoArea');
+					if (!document.fullscreenElement) area?.requestFullscreen?.().catch(() => {});
+					else document.exitFullscreen?.().catch(() => {});
+				});
+				document.getElementById('tv-pip-btn')?.addEventListener('click', () => {
+					const v = document.getElementById('tvLivePlayer');
+					if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+					else v?.requestPictureInPicture?.().catch(() => {});
+				});
 				document.getElementById('tv-epg-btn')?.addEventListener('click', () => {
 					const ch = APP_STATE.tv[currentTVChannelIndex];
 					if (!ch) return;
 					document.getElementById('epgModalTitle').textContent = `${ch.title} — Schedule`;
 					document.getElementById('epgModalContent').innerHTML = (ch.schedule || []).map(s => `
-						<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2">
-							<span class="text-xs font-mono text-amber-300 font-bold">${escapeHtml(s.time)} - ${escapeHtml(s.endTime)}</span>
-							<span class="text-xs font-bold text-white truncate">${escapeHtml(s.title)}</span>
+						<div class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2 text-xs">
+							<span class="font-mono text-amber-400 font-bold">${escapeHtml(s.time)} - ${escapeHtml(s.endTime)}</span>
+							<span class="text-white font-semibold truncate">${escapeHtml(s.title)}</span>
 						</div>
 					`).join('');
 					const m = document.getElementById('epg-modal');
@@ -5087,131 +4829,176 @@
 					m.classList.remove('show');
 					setTimeout(() => m.classList.add('hidden'), 220);
 				});
-				document.getElementById('fullscreenBtn')?.addEventListener('click', () => {
-					const area = document.getElementById('tvVideoArea');
-					if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-					else area?.requestFullscreen?.().catch(() => {});
+				document.getElementById('tv-report-btn')?.addEventListener('click', () => {
+					const ch = APP_STATE.tv[currentTVChannelIndex];
+					submitStreamIssueReport(ch ? `Live TV: ${ch.title}` : 'Live TV Channel');
 				});
-				document.getElementById('tvMuteBtn')?.addEventListener('click', () => {
-					const v = document.getElementById('tvLivePlayer');
-					if (!v) return;
-					v.muted = !v.muted;
-					document.getElementById('tvVolIcon').style.display = v.muted ? 'none' : 'block';
-					document.getElementById('tvMuteIcon').style.display = v.muted ? 'block' : 'none';
-				});
-				document.getElementById('volumeSlider')?.addEventListener('input', (e) => {
-					const v = document.getElementById('tvLivePlayer');
-					if (v) { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
-				});
-				document.getElementById('prevChannelBtn')?.addEventListener('click', () => {
-					openTVChannel((currentTVChannelIndex - 1 + APP_STATE.tv.length) % APP_STATE.tv.length);
-				});
-				document.getElementById('nextChannelBtn')?.addEventListener('click', () => {
-					openTVChannel((currentTVChannelIndex + 1) % APP_STATE.tv.length);
-				});
-				document.getElementById('tv-product-toggle-btn')?.addEventListener('click', (e) => {
-					e.stopPropagation();
+				document.getElementById('tv-product-toggle-btn')?.addEventListener('click', () => {
 					document.getElementById('tvProductOverlay')?.classList.add('collapsed');
 				});
-				document.getElementById('tv-product-collapsed-btn')?.addEventListener('click', (e) => {
-					e.stopPropagation();
+				document.getElementById('tv-product-collapsed-btn')?.addEventListener('click', () => {
 					document.getElementById('tvProductOverlay')?.classList.remove('collapsed');
 				});
 
-				// Short Drama Controls
+				// Short Drama Player Controls
 				document.getElementById('sd-close-btn')?.addEventListener('click', closeShortDramaPlayer);
+				document.getElementById('sd-prev-ep-btn')?.addEventListener('click', () => loadShortDramaEpisode(currentSDEpIndex - 1));
+				document.getElementById('sd-next-ep-btn')?.addEventListener('click', () => loadShortDramaEpisode(currentSDEpIndex + 1));
+				document.getElementById('sd-lock-cta-btn')?.addEventListener('click', () => {
+					closeShortDramaPlayer();
+					openVipStoreModal('topup', currentSDMedia);
+				});
 				document.getElementById('sd-speed-btn')?.addEventListener('click', () => {
 					const speeds = [1.0, 1.25, 1.5, 2.0];
-					SD_STATE.speed = speeds[(speeds.indexOf(SD_STATE.speed) + 1) % speeds.length];
+					sdSpeed = speeds[(speeds.indexOf(sdSpeed) + 1) % speeds.length];
 					const v = document.getElementById('sd-video');
-					if (v) v.playbackRate = SD_STATE.speed;
-					document.getElementById('sd-speed-btn').textContent = SD_STATE.speed.toFixed(1) + 'x';
-				});
-				document.getElementById('sd-lock-cta-btn')?.addEventListener('click', () => {
-					const m = SD_STATE.media;
-					closeShortDramaPlayer();
-					openVipStoreModal('topup', m);
-				});
-				document.getElementById('sd-fav-btn')?.addEventListener('click', () => {
-					if (SD_STATE.media) {
-						toggleFavoriteById(SD_STATE.media.id);
-						loadShortDramaEpisode(SD_STATE.epIndex);
-					}
-				});
-				document.getElementById('sd-drawer-open-btn')?.addEventListener('click', () => toggleShortDramaDrawer(true));
-				document.getElementById('sd-drawer-close-btn')?.addEventListener('click', () => toggleShortDramaDrawer(false));
-				document.getElementById('sd-drawer-backdrop')?.addEventListener('click', () => toggleShortDramaDrawer(false));
-				document.getElementById('sd-drawer-grid')?.addEventListener('click', (e) => {
-					const btn = e.target.closest('[data-sd-ep]');
-					if (btn) {
-						toggleShortDramaDrawer(false);
-						loadShortDramaEpisode(Number(btn.dataset.sdEp));
-					}
+					if (v) v.playbackRate = sdSpeed;
+					document.getElementById('sd-speed-btn').textContent = sdSpeed.toFixed(1) + 'x';
 				});
 				document.getElementById('sd-autonext-btn')?.addEventListener('click', () => {
-					SD_STATE.autoNext = !SD_STATE.autoNext;
-					document.getElementById('sd-autonext-label').textContent = SD_STATE.autoNext ? 'Auto: ON' : 'Auto: OFF';
+					sdAutoNext = !sdAutoNext;
+					document.getElementById('sd-autonext-label').textContent = sdAutoNext ? 'Auto: ON' : 'Auto: OFF';
 				});
 				document.getElementById('sd-mute-btn')?.addEventListener('click', () => {
-					SD_STATE.muted = !SD_STATE.muted;
 					const v = document.getElementById('sd-video');
-					if (v) v.muted = SD_STATE.muted;
-					document.getElementById('sd-mute-label').textContent = SD_STATE.muted ? 'Muted' : 'Sound';
+					if (!v) return;
+					v.muted = !v.muted;
+					document.getElementById('sd-mute-label').textContent = v.muted ? 'Muted' : 'Sound';
 				});
-				document.getElementById('sd-prev-ep-btn')?.addEventListener('click', () => loadShortDramaEpisode(SD_STATE.epIndex - 1));
-				document.getElementById('sd-next-ep-btn')?.addEventListener('click', () => loadShortDramaEpisode(SD_STATE.epIndex + 1));
-				document.getElementById('sd-scrubber')?.addEventListener('input', (e) => {
-					const v = document.getElementById('sd-video');
-					if (v && v.duration) v.currentTime = (Number(e.target.value) / 100) * v.duration;
+				document.getElementById('sd-fav-btn')?.addEventListener('click', () => {
+					if (currentSDMedia) toggleFavoriteById(currentSDMedia.id);
+				});
+				document.getElementById('sd-drawer-open-btn')?.addEventListener('click', () => {
+					if (!currentSDMedia) return;
+					const eps = currentSDMedia.episodes || [];
+					document.getElementById('sd-drawer-subtitle').textContent = `${eps.length} Episodes`;
+					document.getElementById('sd-drawer-grid').innerHTML = eps.map((_, i) => `
+						<button type="button" data-sd-pick="${i}" class="py-2 rounded-xl text-xs font-extrabold border ${i === currentSDEpIndex ? 'bg-rose-600 text-white border-rose-400' : 'bg-white/10 text-zinc-200 border-white/10'}">
+							${i + 1} ${hasMediaAccess(currentSDMedia, i) ? '' : '🔒'}
+						</button>
+					`).join('');
+					document.getElementById('sd-drawer-backdrop')?.classList.remove('hidden');
+					document.getElementById('sd-episode-drawer')?.classList.remove('translate-y-full');
+				});
+				const closeSdDrawer = () => {
+					document.getElementById('sd-drawer-backdrop')?.classList.add('hidden');
+					document.getElementById('sd-episode-drawer')?.classList.add('translate-y-full');
+				};
+				document.getElementById('sd-drawer-close-btn')?.addEventListener('click', closeSdDrawer);
+				document.getElementById('sd-drawer-backdrop')?.addEventListener('click', closeSdDrawer);
+
+				const sdVideo = document.getElementById('sd-video');
+				const sdScrubber = document.getElementById('sd-scrubber');
+				sdVideo?.addEventListener('timeupdate', () => {
+					if (!sdVideo.duration) return;
+					if (sdScrubber) sdScrubber.value = String((sdVideo.currentTime / sdVideo.duration) * 100);
+					const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+					document.getElementById('sd-time-current').textContent = fmt(sdVideo.currentTime);
+					document.getElementById('sd-time-total').textContent = fmt(sdVideo.duration);
+				});
+				sdScrubber?.addEventListener('input', (e) => {
+					if (sdVideo && sdVideo.duration) sdVideo.currentTime = (Number(e.target.value) / 100) * sdVideo.duration;
 				});
 
-				// Standard Video Modal Controls
-				document.getElementById('vm-close-btn')?.addEventListener('click', closeVideo);
+				// Standard Video Player Controls
+				document.getElementById('vm-close-btn')?.addEventListener('click', closeStandardVideoPlayer);
 				document.getElementById('vm-mute-btn')?.addEventListener('click', () => {
 					const v = document.getElementById('std-player');
 					if (v) v.muted = !v.muted;
 				});
-				document.getElementById('vm-report-btn')?.addEventListener('click', () => reportBrokenContent('vod'));
 				document.getElementById('vm-speed-btn')?.addEventListener('click', () => {
 					const speeds = [1.0, 1.25, 1.5, 2.0];
-					STD_PLAYER_STATE.speed = speeds[(speeds.indexOf(STD_PLAYER_STATE.speed) + 1) % speeds.length];
+					stdSpeed = speeds[(speeds.indexOf(stdSpeed) + 1) % speeds.length];
 					const v = document.getElementById('std-player');
-					if (v) v.playbackRate = STD_PLAYER_STATE.speed;
-					document.getElementById('vm-speed-btn').textContent = STD_PLAYER_STATE.speed.toFixed(1) + 'x';
+					if (v) v.playbackRate = stdSpeed;
+					document.getElementById('vm-speed-btn').textContent = stdSpeed.toFixed(1) + 'x';
 				});
-				document.getElementById('vm-server-btn')?.addEventListener('click', () => {
-					STD_PLAYER_STATE.useBackupServer = !STD_PLAYER_STATE.useBackupServer;
-					document.getElementById('server-label').textContent = STD_PLAYER_STATE.useBackupServer ? 'S2' : 'S1';
-					playStandardEpisodeWithAds(STD_PLAYER_STATE.epIndex);
+				document.getElementById('vm-report-btn')?.addEventListener('click', () => {
+					submitStreamIssueReport(currentStdMedia ? currentStdMedia.title : 'VOD Video');
 				});
 				document.getElementById('status-retry-btn')?.addEventListener('click', () => {
-					if (STD_PLAYER_STATE.media?.backupUrl) STD_PLAYER_STATE.useBackupServer = !STD_PLAYER_STATE.useBackupServer;
-					playStandardEpisodeWithAds(STD_PLAYER_STATE.epIndex);
+					loadStandardVideoEpisode(currentStdEpIndex);
 				});
-				document.getElementById('vm-episodes')?.addEventListener('click', (e) => {
-					const btn = e.target.closest('[data-vm-ep]');
-					if (btn) playStandardEpisodeWithAds(Number(btn.dataset.vmEp));
-				});
-				document.getElementById('vm-recommended-list')?.addEventListener('click', (e) => {
-					const card = e.target.closest('[data-switch-rec]');
-					if (card) {
-						const recMedia = APP_STATE.media.find(m => m.id === card.dataset.switchRec);
-						if (recMedia) openStandardVideoPlayer(recMedia, 0);
+
+				// Global Delegated Clicks for Dynamic Cards
+				document.addEventListener('click', (e) => {
+					const favBtn = e.target.closest('[data-toggle-fav]');
+					if (favBtn) {
+						e.stopPropagation();
+						toggleFavoriteById(favBtn.dataset.toggleFav);
+						return;
+					}
+					const remFavBtn = e.target.closest('[data-remove-fav]');
+					if (remFavBtn) {
+						e.stopPropagation();
+						toggleFavoriteById(remFavBtn.dataset.removeFav);
+						switchUserProfileTab('favs');
+						return;
+					}
+					const openMediaCard = e.target.closest('[data-open-media]');
+					if (openMediaCard) {
+						closeMemberLoginModal();
+						openMediaDetail(openMediaCard.dataset.openMedia);
+						return;
+					}
+					const slideDot = e.target.closest('[data-slide-idx]');
+					if (slideDot) {
+						currentSlideIndex = Number(slideDot.dataset.slideIdx) || 0;
+						renderHeroSlider();
+						return;
+					}
+					const tvSubBtn = e.target.closest('[data-tv-subcat]');
+					if (tvSubBtn) {
+						currentTVSubcatFilter = tvSubBtn.dataset.tvSubcat;
+						renderTVSubcategories();
+						renderLiveTVGrid();
+						return;
+					}
+					const tvCard = e.target.closest('[data-open-tv]');
+					if (tvCard) {
+						openTVChannel(Number(tvCard.dataset.openTv));
+						return;
+					}
+					const startEpBtn = e.target.closest('[data-start-ep]');
+					if (startEpBtn) {
+						startPlaybackFromDetail(Number(startEpBtn.dataset.startEp));
+						return;
+					}
+					const sdPickBtn = e.target.closest('[data-sd-pick]');
+					if (sdPickBtn) {
+						closeSdDrawer();
+						loadShortDramaEpisode(Number(sdPickBtn.dataset.sdPick));
+						return;
+					}
+					const stdEpBtn = e.target.closest('[data-std-ep]');
+					if (stdEpBtn) {
+						loadStandardVideoEpisode(Number(stdEpBtn.dataset.stdEp));
+						return;
+					}
+					const switchStdBtn = e.target.closest('[data-switch-std-media]');
+					if (switchStdBtn) {
+						const nextM = APP_STATE.media.find(m => m.id === switchStdBtn.dataset.switchStdMedia);
+						if (nextM) {
+							if (nextM.category === 'ShortDramas') {
+								closeStandardVideoPlayer();
+								openShortDramaPlayer(nextM, 0);
+							} else {
+								openStandardVideoPlayer(nextM, 0);
+							}
+						}
 					}
 				});
 
-				// Escape key closes topmost open modal
+				// Keyboard Escape handler
 				document.addEventListener('keydown', (e) => {
 					if (e.key === 'Escape') {
-						closeSlipViewerModal();
-						closeLegalModal();
-						closeAdminPanel();
+						closeMediaDetailModal();
 						closeVipStoreModal();
 						closeMemberLoginModal();
-						closeMediaDetailModal();
-						closeShortDramaPlayer();
-						closeVideo();
+						closeAdminPanel();
 						closeTV();
+						closeShortDramaPlayer();
+						closeStandardVideoPlayer();
 					}
 				});
 			}
@@ -5220,24 +5007,21 @@
 			// BOOTSTRAP APPLICATION
 			// =========================================================================
 			loadPublicCatalogCache();
-			setupAntiTamperShield();
 			applyDeviceLanguageToUI();
 			applySiteConfigToUI();
 			updateMemberHeaderUI();
 			updateSmartUserStatusBar();
 			renderNotificationsUI();
-			renderContinueWatchingShelf();
 			renderHeroSlider();
+			renderContinueWatchingShelf();
 			renderTVSubcategories();
 			renderLiveTVGrid();
 			renderShortDramasShelf();
 			renderHotHitsShelf();
 			renderMediaGrid();
-			wireAllUIEvents();
+			bindUIEvents();
 			initializeFirebaseEngine();
 		})();
 	</script>
 </body>
 </html>
-
-
