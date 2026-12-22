@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data:; form-action 'self'; object-src 'none'; base-uri 'self';" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif' font-weight='900' font-size='144' letter-spacing='10'%3EJEKE%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif' font-weight='900' font-size='144' letter-spacing='10'%3EJEKE%3C/text%3E%3C/svg%3E" />
+  <title>JEKE – Admin Console</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0c0c0c;
+      --surface-2: #121212;
+      --elevated: #181818;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --ink: #ffffff;
+      --ink-secondary: #98989f;
+      --ink-muted: #63636a;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.48, 0.64, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .mono-texture {
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+
+    .hidden { display: none !important; }
+
+    .app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left { min-width: 0; }
+    .brand {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .status-line {
+      margin: 3px 0 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+    .dot.pulse { animation: pulse-dot 1.1s ease-in-out infinite; }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.15s var(--ease-spring), opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale3d(0.95, 0.95, 1); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--ink); color: var(--bg); }
+    .btn-primary:hover:not(:disabled) { background: #e8e8ec; }
+    .btn-soft {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-soft:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); }
+    .btn-sm { padding: 6px 11px; font-size: 11px; }
+    .btn-icon {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-icon:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); }
+    .btn-full { width: 100%; padding: 11px 16px; }
+
+    /* Toast */
+    .toast-region {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+      transform: translate3d(-50%, 16px, 0);
+      z-index: 60;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s var(--ease-fluid), opacity 0.22s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    .toast-region.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+    .toast-region.err { background: #dc2626; color: #ffffff; }
+    .toast-region.ok { background: #f4f4f5; color: #09090b; }
+
+    /* Auth Card */
+    .auth-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 348px;
+      padding: 28px 24px;
+      border-radius: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .auth-title {
+      margin: 0;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .auth-subtitle {
+      margin: -6px 0 4px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* Main Workspace */
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 48px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .sync-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      font-size: 12px;
+      color: #fecaca;
+    }
+
+    /* Section Nav */
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-pill {
+      flex: 1 0 auto;
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .tab-pill[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .panel-meta {
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    /* Inputs */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .input, .textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .input:focus, .textarea:focus {
+      border-color: var(--border-strong);
+      background: #060606;
+    }
+    .textarea {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 220px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .input-row .input { flex: 1; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .field-hint {
+      margin: 0;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .error-text {
+      margin: 0;
+      font-size: 12px;
+      color: #fca5a5;
+      text-align: center;
+    }
+
+    /* Icon Preview Inline */
+    .icon-preview-box {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .icon-preview-box img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+    .icon-preview-box img.inverted {
+      filter: grayscale(1) invert(1) contrast(1.25);
+    }
+    .icon-preview-box svg {
+      width: 20px;
+      height: 20px;
+      color: var(--ink-secondary);
+    }
+
+    /* Checkbox row */
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input {
+      width: 15px;
+      height: 15px;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    /* Bottom-bar Live Preview */
+    .nav-preview-wrap {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #050505;
+      border: 1px solid var(--border);
+    }
+    .nav-preview-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+      padding: 8px 6px 6px;
+      border-radius: 14px;
+      background: rgba(18, 18, 18, 0.9);
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-preview-item {
+      position: relative;
+      flex: 1 0 58px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 4px 2px;
+    }
+    .nav-preview-item.first::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 20px;
+      height: 2px;
+      transform: translateX(-50%);
+      border-radius: 99px;
+      background: var(--ink);
+    }
+    .nav-preview-item img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      opacity: 0.45;
+    }
+    .nav-preview-item.first img { opacity: 1; }
+    .nav-preview-item img.inverted { filter: grayscale(1) invert(1) contrast(1.25); }
+    .nav-preview-item svg {
+      width: 18px;
+      height: 18px;
+      color: var(--ink);
+      opacity: 0.45;
+    }
+    .nav-preview-item.first svg { opacity: 1; }
+    .nav-preview-item span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 9px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+    .nav-preview-item.first span { color: var(--ink); font-weight: 700; }
+
+    /* Tab Cards */
+    .tab-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tab-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
+    }
+    .tab-card:hover { border-color: var(--border-strong); }
+    .tab-card.dragging { opacity: 0.45; transform: scale(0.99); }
+    .tab-card.drag-over { border-color: #ffffff; background: var(--elevated); }
+    .drag-handle {
+      width: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+      cursor: grab;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .tab-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .tab-title-line {
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-id-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .tab-url {
+      margin: 0;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-proxy {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    @media (max-width: 600px) {
+      .tab-card { flex-wrap: wrap; }
+      .tab-actions { width: 100%; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+    }
+
+    /* Switch */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .setting-copy { min-width: 0; }
+    .setting-title { margin: 0; font-size: 13px; font-weight: 700; }
+    .setting-desc { margin: 4px 0 0; font-size: 11px; line-height: 1.45; color: var(--ink-secondary); }
+    .switch {
+      position: relative;
+      flex-shrink: 0;
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #222226;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.22s ease, border-color 0.22s ease;
+    }
+    .switch[aria-checked="true"] {
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+    .switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #8e8e93;
+      transition: transform 0.26s var(--ease-spring), background-color 0.22s ease;
+    }
+    .switch[aria-checked="true"] .switch-thumb {
+      transform: translate3d(20px, 0, 0);
+      background: #000000;
+    }
+
+    /* Diagnostics box */
+    .diag-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .diag-strong { font-weight: 700; color: var(--ink); }
+    .diag-ok { color: #86efac; }
+    .diag-warn { color: #fde68a; }
+    .diag-err { color: #fca5a5; }
+
+    /* Loading skeleton */
+    .skeleton-line {
+      height: 60px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #101010 25%, #181818 50%, #101010 75%);
+      background-size: 200% 100%;
+      animation: sk-move 1.2s linear infinite;
+    }
+    @keyframes sk-move {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      padding: 22px;
+      border-radius: 24px;
+      background: #111111;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-title { margin: 0; font-size: 15px; font-weight: 700; }
+    .modal-desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-secondary); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-row > .btn { flex: 1 1 130px; }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .form-actions .btn-primary { flex: 1; }
+    .json-status {
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+    .json-status.ok { color: #86efac; }
+    .json-status.err { color: #fca5a5; }
+  </style>
+</head>
+<body class="mono-texture">
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <h1 class="brand">JEKE Admin Console</h1>
+        <p class="status-line">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-label">Idle</span>
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="signout-btn" type="button" class="btn btn-soft btn-sm hidden">Sign Out</button>
+        <a href="./index.html" class="btn btn-primary btn-sm">Back to App</a>
+      </div>
+    </header>
+
+    <!-- Sign In View -->
+    <main id="auth-view" class="auth-stage">
+      <form id="auth-form" class="auth-card" autocomplete="off">
+        <p class="auth-title">Admin Sign In</p>
+        <p class="auth-subtitle">Authenticate with your Supabase admin account.</p>
+        <div class="field">
+          <label for="auth-email">Admin Email</label>
+          <input id="auth-email" class="input" type="email" placeholder="admin@example.com" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" class="input" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        </div>
+        <p id="auth-error" class="error-text hidden" role="alert"></p>
+        <button id="auth-submit" type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+    </main>
+
+    <!-- Authenticated Console -->
+    <main id="console-view" class="container hidden">
+      <div id="sync-banner" class="sync-banner hidden" role="alert">
+        <span id="sync-banner-text">Cloud sync error</span>
+        <button id="sync-retry-btn" type="button" class="btn btn-soft btn-sm">Reload</button>
+      </div>
+
+      <nav class="tabs-bar" role="tablist" aria-label="Admin sections">
+        <button type="button" class="tab-pill" role="tab" data-section="tabs" aria-selected="true">Tabs</button>
+        <button type="button" class="tab-pill" role="tab" data-section="security" aria-selected="false">Security</button>
+        <button type="button" class="tab-pill" role="tab" data-section="cloud" aria-selected="false">Cloud</button>
+        <button type="button" class="tab-pill" role="tab" data-section="json" aria-selected="false">JSON</button>
+      </nav>
+
+      <!-- Tabs Section -->
+      <section id="section-tabs" class="panel" style="background:transparent;border:0;padding:0;gap:14px;">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 id="form-heading" class="panel-title">Add Navigation Tab</h2>
+            <span id="tab-count-badge" class="panel-meta">0 tabs</span>
+          </div>
+          <form id="tab-form" novalidate style="display:flex;flex-direction:column;gap:12px;">
+            <div class="grid-2">
+              <div class="field">
+                <label for="tab-id">Tab ID (URL slug)</label>
+                <input id="tab-id" class="input" type="text" placeholder="e.g. menuhome" maxlength="64" autocomplete="off" />
+                <p class="field-hint">Letters, numbers, hyphens, underscores only.</p>
+              </div>
+              <div class="field">
+                <label for="tab-title">Tab Label</label>
+                <input id="tab-title" class="input" type="text" placeholder="e.g. Home" maxlength="48" autocomplete="off" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="tab-url">Destination URL (HTTPS)</label>
+              <input id="tab-url" class="input" type="text" placeholder="https://example.com" autocomplete="off" required />
+            </div>
+            <div class="field">
+              <label for="tab-icon">Icon URL (optional)</label>
+              <div class="input-row">
+                <input id="tab-icon" class="input" type="text" placeholder="https://.../icon.svg" autocomplete="off" />
+                <div id="form-icon-preview" class="icon-preview-box" title="Bottom bar preview"></div>
+              </div>
+            </div>
+            <label class="check-row">
+              <input id="tab-invert-icon" type="checkbox" checked />
+              <span>Apply monochrome invert filter to icon (recommended for dark transparent icons)</span>
+            </label>
+            <p id="form-error" class="error-text hidden" role="alert"></p>
+            <div class="form-actions">
+              <button id="form-submit-btn" type="submit" class="btn btn-primary">+ Add Tab</button>
+              <button id="form-cancel-btn" type="button" class="btn btn-soft hidden">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Bottom Bar Live Preview</h2>
+            <span class="panel-meta">First tab shown active</span>
+          </div>
+          <div class="nav-preview-wrap">
+            <div id="nav-preview-bar" class="nav-preview-bar"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Configured Tabs</h2>
+            <span class="panel-meta">Drag handle or use arrows to reorder</span>
+          </div>
+          <input id="tab-search" class="input hidden" type="search" placeholder="Filter by title, ID, or URL…" />
+          <div id="tab-list" class="tab-list"></div>
+        </div>
+      </section>
+
+      <!-- Security Section -->
+      <section id="section-security" class="panel hidden">
+        <div class="panel-head">
+          <h2 class="panel-title">Runtime Protection</h2>
+          <span class="panel-meta">Synced live to all clients</span>
+        </div>
+        <div id="security-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+
+      <!-- Cloud Section -->
+      <section id="section-cloud" class="panel hidden">
+        <div class="panel-head">
+          <h2 class="panel-title">Supabase &amp; Proxy Settings</h2>
+          <span id="last-sync-label" class="panel-meta">Not synced yet</span>
+        </div>
+        <div class="field">
+          <label for="sb-url">Supabase Project URL</label>
+          <input id="sb-url" class="input" type="url" autocomplete="off" placeholder="https://your-project.supabase.co" />
+        </div>
+        <div class="field">
+          <label for="sb-key">Anon / Publishable Key</label>
+          <div class="input-row">
+            <input id="sb-key" class="input" type="password" autocomplete="off" placeholder="eyJ... or sb_publishable_..." />
+            <button id="toggle-key-btn" type="button" class="btn btn-soft">Show</button>
+          </div>
+          <p class="field-hint">Ensure Supabase Row Level Security (RLS) restricts writes to authorized admin users only.</p>
+        </div>
+        <div class="btn-row">
+          <button id="save-cloud-btn" type="button" class="btn btn-soft">Save Cloud Config</button>
+          <button id="reset-cloud-btn" type="button" class="btn btn-soft">Reset Default</button>
+        </div>
+        <div class="btn-row">
+          <button id="test-cloud-btn" type="button" class="btn btn-soft">Test Supabase</button>
+          <button id="reload-cloud-btn" type="button" class="btn btn-soft">Reload from Cloud</button>
+          <button id="push-cloud-btn" type="button" class="btn btn-primary">Push to Cloud</button>
+        </div>
+        <div class="panel-head" style="margin-top:4px;">
+          <h3 class="panel-title">Live Proxy Verification</h3>
+          <button id="verify-proxy-btn" type="button" class="btn btn-soft btn-sm">Verify Worker Sync</button>
+        </div>
+        <div id="proxy-diag" class="diag-box">
+          <span>Proxy endpoint: <span class="diag-strong" id="proxy-ep-text"></span></span>
+          <span>Click “Verify Worker Sync” to confirm the Cloudflare Worker serves your latest Supabase configuration.</span>
+        </div>
+      </section>
+
+      <!-- JSON Section -->
+      <section id="section-json" class="panel hidden">
+        <div class="panel-head">
+          <h2 class="panel-title">Configuration JSON</h2>
+          <span id="json-status" class="json-status ok">Valid JSON</span>
+        </div>
+        <p class="field-hint" style="margin-top:-8px;">Accepts either a tabs array <code>[...]</code> or a full backup bundle <code>{ "tabs": [...], "settings": {...} }</code>.</p>
+        <textarea id="json-editor" class="textarea" spellcheck="false" autocomplete="off"></textarea>
+        <div class="btn-row">
+          <button id="json-format-btn" type="button" class="btn btn-soft">Format</button>
+          <button id="json-copy-btn" type="button" class="btn btn-soft">Copy</button>
+          <button id="json-download-btn" type="button" class="btn btn-soft">Download Backup</button>
+          <button id="json-import-btn" type="button" class="btn btn-soft">Import File</button>
+          <input id="json-file-input" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+        <button id="json-apply-btn" type="button" class="btn btn-primary btn-full">Apply JSON to Cloud</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <h3 id="modal-title" class="modal-title">Confirm action</h3>
+      <p id="modal-desc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button id="modal-cancel" type="button" class="btn btn-soft">Cancel</button>
+        <button id="modal-confirm" type="button" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const NAV_CONFIG_KEY = 'jeke_nav_config_v1';
+      const ADMIN_SETTINGS_KEY = 'jeke_admin_settings_v1';
+      const SUPABASE_CONFIG_KEY = 'jeke_supabase_config_v1';
+      const ADMIN_SESSION_KEY = 'jeke_admin_session_v1';
+      const SYNC_CHANNEL_NAME = 'jeke_sync_channel_v1';
+      const PROXY_BASE_URL = 'https://jeke-proxy.jekeplatform.workers.dev';
+      const PROXY_CONFIG_URL = `${PROXY_BASE_URL}/config`;
+      const REQUEST_TIMEOUT_MS = 10_000;
+
+      const DEFAULT_ADMIN_SETTINGS = Object.freeze({
+        devToolsGuard: true,
+        overlayGuard: false,
+        decoyDom: true
+      });
+
+      const DEFAULT_SUPABASE_CONFIG = Object.freeze({
+        url: 'https://pdsikgyybweshehatiau.supabase.co',
+        anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkc2lrZ3l5Yndlc2hlaGF0aWF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MzIwMTAsImV4cCI6MjExMzQwODAxMH0.HegYMfulEr6DzS_vtcmrJJrY67mAXQhDS0zAnDiKVsk'
+      });
+
+      const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+      const FORBIDDEN_SCHEME_RE = /^(javascript|data|vbscript|file|blob):/i;
+      const CTRL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+
+      const SECURITY_OPTIONS = [
+        {
+          key: 'devToolsGuard',
+          title: 'Anti-Inspect / DevTools Guard',
+          desc: 'Blocks context menu, copy/cut, and DevTools shortcuts. Desktop window-size check automatically skips touch/mobile devices to avoid virtual-keyboard false lockouts.'
+        },
+        {
+          key: 'overlayGuard',
+          title: 'Overlay / Blur Lock Guard',
+          desc: 'Covers the screen when the app loses focus or moves to the background. Keep OFF if users frequently switch between apps or password managers.'
+        },
+        {
+          key: 'decoyDom',
+          title: 'Dynamic Decoy DOM',
+          desc: 'Continuously rotates hidden decoy nodes inside the shell DOM container.'
+        }
+      ];
+
+      /* ---------- Elements ---------- */
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        statusDot: $('status-dot'),
+        statusLabel: $('status-label'),
+        signoutBtn: $('signout-btn'),
+        authView: $('auth-view'),
+        authForm: $('auth-form'),
+        authEmail: $('auth-email'),
+        authPassword: $('auth-password'),
+        authError: $('auth-error'),
+        authSubmit: $('auth-submit'),
+        consoleView: $('console-view'),
+        syncBanner: $('sync-banner'),
+        syncBannerText: $('sync-banner-text'),
+        syncRetryBtn: $('sync-retry-btn'),
+        tabPills: Array.from(document.querySelectorAll('.tab-pill')),
+        sections: {
+          tabs: $('section-tabs'),
+          security: $('section-security'),
+          cloud: $('section-cloud'),
+          json: $('section-json')
+        },
+        formHeading: $('form-heading'),
+        tabCountBadge: $('tab-count-badge'),
+        tabForm: $('tab-form'),
+        tabId: $('tab-id'),
+        tabTitle: $('tab-title'),
+        tabUrl: $('tab-url'),
+        tabIcon: $('tab-icon'),
+        tabInvertIcon: $('tab-invert-icon'),
+        formIconPreview: $('form-icon-preview'),
+        formError: $('form-error'),
+        formSubmitBtn: $('form-submit-btn'),
+        formCancelBtn: $('form-cancel-btn'),
+        navPreviewBar: $('nav-preview-bar'),
+        tabSearch: $('tab-search'),
+        tabList: $('tab-list'),
+        securityList: $('security-list'),
+        lastSyncLabel: $('last-sync-label'),
+        sbUrl: $('sb-url'),
+        sbKey: $('sb-key'),
+        toggleKeyBtn: $('toggle-key-btn'),
+        saveCloudBtn: $('save-cloud-btn'),
+        resetCloudBtn: $('reset-cloud-btn'),
+        testCloudBtn: $('test-cloud-btn'),
+        reloadCloudBtn: $('reload-cloud-btn'),
+        pushCloudBtn: $('push-cloud-btn'),
+        verifyProxyBtn: $('verify-proxy-btn'),
+        proxyEpText: $('proxy-ep-text'),
+        proxyDiag: $('proxy-diag'),
+        jsonStatus: $('json-status'),
+        jsonEditor: $('json-editor'),
+        jsonFormatBtn: $('json-format-btn'),
+        jsonCopyBtn: $('json-copy-btn'),
+        jsonDownloadBtn: $('json-download-btn'),
+        jsonImportBtn: $('json-import-btn'),
+        jsonFileInput: $('json-file-input'),
+        jsonApplyBtn: $('json-apply-btn'),
+        confirmModal: $('confirm-modal'),
+        modalTitle: $('modal-title'),
+        modalDesc: $('modal-desc'),
+        modalCancel: $('modal-cancel'),
+        modalConfirm: $('modal-confirm'),
+        toast: $('toast')
+      };
+
+      els.proxyEpText.textContent = PROXY_CONFIG_URL;
+
+      /* ---------- State ---------- */
+      const state = {
+        session: null,
+        activeSection: 'tabs',
+        navItems: [],
+        settings: { ...DEFAULT_ADMIN_SETTINGS },
+        configLoaded: false,
+        loadingCloud: false,
+        saving: false,
+        saveQueue: Promise.resolve(),
+        editingId: null,
+        searchQuery: '',
+        lastSyncedAt: null,
+        dragSourceId: null,
+        toastTimer: null,
+        confirmResolver: null
+      };
+
+      /* ---------- DOM & Storage Utilities ---------- */
+      const createEl = (tag, className = '', attrs = {}) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === undefined || v === null) continue;
+          if (k === 'text') node.textContent = v;
+          else node.setAttribute(k, String(v));
+        }
+        return node;
+      };
+
+      const createFallbackSvg = (idx = 0) => {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.85');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const paths = [
+          ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
+          ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M15.5 8.5l-2 5-5 2 2-5 5-2z'],
+          ['M12 3l9 5-9 5-9-5 9-5z', 'M3 13l9 5 9-5', 'M3 17l9 5 9-5'],
+          ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.6 9h16.8', 'M3.6 15h16.8']
+        ];
+        for (const d of paths[idx % paths.length]) {
+          const p = document.createElementNS(ns, 'path');
+          p.setAttribute('d', d);
+          svg.appendChild(p);
+        }
+        return svg;
+      };
+
+      const showToast = (msg, kind = 'ok', ms = 2600) => {
+        clearTimeout(state.toastTimer);
+        els.toast.textContent = msg;
+        els.toast.className = `toast-region show ${kind}`;
+        state.toastTimer = setTimeout(() => {
+          els.toast.classList.remove('show');
+        }, ms);
+      };
+
+      const setCloudStatus = (label, tone = '') => {
+        els.statusLabel.textContent = label;
+        els.statusDot.className = `dot ${tone}`.trim();
+      };
+
+      const openConfirm = ({ title, desc, confirmText = 'Confirm', danger = false }) => {
+        return new Promise((resolve) => {
+          state.confirmResolver = resolve;
+          els.modalTitle.textContent = title;
+          els.modalDesc.textContent = desc;
+          els.modalConfirm.textContent = confirmText;
+          els.modalConfirm.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+          els.confirmModal.classList.remove('hidden');
+          els.modalConfirm.focus();
+        });
+      };
+
+      const closeConfirm = (accepted) => {
+        els.confirmModal.classList.add('hidden');
+        const resolve = state.confirmResolver;
+        state.confirmResolver = null;
+        if (resolve) resolve(Boolean(accepted));
+      };
+
+      els.modalCancel.addEventListener('click', () => closeConfirm(false));
+      els.modalConfirm.addEventListener('click', () => closeConfirm(true));
+      els.confirmModal.addEventListener('click', (e) => {
+        if (e.target === els.confirmModal) closeConfirm(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.confirmModal.classList.contains('hidden')) {
+          closeConfirm(false);
+        }
+      });
+
+      const notifyAppSync = () => {
+        try {
+          if ('BroadcastChannel' in window) {
+            const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+            ch.postMessage({ type: 'CONFIG_UPDATED', at: Date.now() });
+            ch.close();
+          }
+        } catch {}
+      };
+
+      const normalizeHttpsUrl = (rawUrl) => {
+        if (typeof rawUrl !== 'string') return '';
+        const trimmed = rawUrl.trim();
+        if (!trimmed || CTRL_CHAR_RE.test(trimmed)) return '';
+        if (FORBIDDEN_SCHEME_RE.test(trimmed)) return '';
+        if (/^http:\/\//i.test(trimmed)) return trimmed.replace(/^http:\/\//i, 'https://');
+        if (/^https:\/\//i.test(trimmed)) return trimmed;
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return '';
+        return `https://${trimmed}`;
+      };
+
+      const parseSafeUrl = (rawUrl) => {
+        const normalized = normalizeHttpsUrl(rawUrl);
+        if (!normalized) return null;
+        try {
+          const u = new URL(normalized);
+          if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
+          return u;
+        } catch {
+          return null;
+        }
+      };
+
+      const isSafeUrl = (rawUrl) => Boolean(parseSafeUrl(rawUrl));
+
+      const sanitizeNavItems = (raw) => {
+        if (!Array.isArray(raw) || raw.length === 0) return null;
+        const seen = new Set();
+        const cleaned = [];
+        for (const item of raw) {
+          if (!item || typeof item !== 'object') continue;
+          const id = typeof item.id === 'string' ? item.id.trim() : '';
+          const title = typeof item.title === 'string' ? item.title.trim() : '';
+          const parsedUrl = parseSafeUrl(item.url);
+          const parsedIcon = item.icon ? parseSafeUrl(item.icon) : null;
+          if (!id || !SAFE_ID_RE.test(id) || !title || !parsedUrl || seen.has(id)) continue;
+          seen.add(id);
+          const next = {
+            id,
+            title: title.slice(0, 48),
+            url: parsedUrl.href,
+            icon: parsedIcon ? parsedIcon.href : ''
+          };
+          if (item.invertIcon === false) next.invertIcon = false;
+          cleaned.push(next);
+        }
+        return cleaned.length > 0 ? cleaned : null;
+      };
+
+      const sanitizeSettings = (raw) => {
+        if (!raw || typeof raw !== 'object') return { ...DEFAULT_ADMIN_SETTINGS };
+        return {
+          devToolsGuard: typeof raw.devToolsGuard === 'boolean' ? raw.devToolsGuard : DEFAULT_ADMIN_SETTINGS.devToolsGuard,
+          overlayGuard: typeof raw.overlayGuard === 'boolean' ? raw.overlayGuard : DEFAULT_ADMIN_SETTINGS.overlayGuard,
+          decoyDom: typeof raw.decoyDom === 'boolean' ? raw.decoyDom : DEFAULT_ADMIN_SETTINGS.decoyDom
+        };
+      };
+
+      const getSupabaseConfig = () => {
+        try {
+          const saved = localStorage.getItem(SUPABASE_CONFIG_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed?.url && parsed?.anonKey) {
+              return {
+                url: parsed.url.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''),
+                anonKey: parsed.anonKey.trim()
+              };
+            }
+          }
+        } catch {}
+        return { url: DEFAULT_SUPABASE_CONFIG.url, anonKey: DEFAULT_SUPABASE_CONFIG.anonKey };
+      };
+
+      const buildHeaders = (anonKey, accessToken = null, extra = {}) => {
+        const headers = { apikey: anonKey, ...extra };
+        if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+        else if (!anonKey.startsWith('sb_publishable_')) headers.Authorization = `Bearer ${anonKey}`;
+        return headers;
+      };
+
+      const fetchWithTimeout = async (url, options = {}) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      /* ---------- Session Management ---------- */
+      const persistSession = (sess) => {
+        state.session = sess;
+        try {
+          if (sess) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sess));
+          else localStorage.removeItem(ADMIN_SESSION_KEY);
+        } catch {}
+      };
+
+      const loadSession = () => {
+        try {
+          const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed?.access_token) return null;
+          return parsed;
+        } catch {
+          return null;
+        }
+      };
+
+      const isTokenExpiringSoon = (sess) => {
+        if (!sess?.expires_at) return false;
+        return Date.now() / 1000 >= sess.expires_at - 45;
+      };
+
+      const supabaseSignIn = async (email, password) => {
+        const cfg = getSupabaseConfig();
+        try {
+          const res = await fetchWithTimeout(`${cfg.url}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: buildHeaders(cfg.anonKey, null, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ email: email.trim(), password })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            return { ok: false, message: data.error_description || data.msg || data.message || `Sign in failed (HTTP ${res.status})` };
+          }
+          if (!data.expires_at && data.expires_in) {
+            data.expires_at = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+          }
+          return { ok: true, session: data };
+        } catch (err) {
+          return { ok: false, message: err?.name === 'AbortError' ? 'Request timed out' : 'Network error' };
+        }
+      };
+
+      const supabaseRefreshSession = async () => {
+        const sess = state.session;
+        if (!sess?.refresh_token) return { ok: false };
+        const cfg = getSupabaseConfig();
+        try {
+          const res = await fetchWithTimeout(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+            method: 'POST',
+            headers: buildHeaders(cfg.anonKey, null, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ refresh_token: sess.refresh_token })
+          });
+          if (!res.ok) return { ok: false, status: res.status };
+          const data = await res.json().catch(() => null);
+          if (!data?.access_token) return { ok: false };
+          if (!data.expires_at && data.expires_in) {
+            data.expires_at = Math.floor(Date.now() / 1000) + Number(data.expires_in);
+          }
+          persistSession(data);
+          return { ok: true, session: data };
+        } catch {
+          return { ok: false };
+        }
+      };
+
+      const ensureValidAccessToken = async () => {
+        if (!state.session?.access_token) return null;
+        if (isTokenExpiringSoon(state.session)) {
+          const refreshed = await supabaseRefreshSession();
+          if (refreshed.ok) return refreshed.session.access_token;
+          if (state.session.expires_at && Date.now() / 1000 >= state.session.expires_at) {
+            return null;
+          }
+        }
+        return state.session.access_token;
+      };
+
+      const handleSignOut = async (message = 'Signed out', revokeServer = true) => {
+        const token = state.session?.access_token;
+        if (revokeServer && token) {
+          const cfg = getSupabaseConfig();
+          fetchWithTimeout(`${cfg.url}/auth/v1/logout`, {
+            method: 'POST',
+            headers: buildHeaders(cfg.anonKey, token)
+          }).catch(() => {});
+        }
+        persistSession(null);
+        state.configLoaded = false;
+        state.navItems = [];
+        resetForm();
+        setCloudStatus('Signed out');
+        renderAuthState();
+        if (message) showToast(message);
+      };
+
+      /* ---------- Supabase REST ---------- */
+      const cloudFetchConfig = async () => {
+        const cfg = getSupabaseConfig();
+        if (!cfg.url || !cfg.anonKey) return { ok: false, status: 'INVALID' };
+        const token = await ensureValidAccessToken();
+
+        const query = async (selectCols) => {
+          return fetchWithTimeout(`${cfg.url}/rest/v1/jeke_config?select=${selectCols}`, {
+            headers: buildHeaders(cfg.anonKey, token),
+            cache: 'no-store'
+          });
+        };
+
+        try {
+          let res = await query('key,value,updated_at');
+          if (res.status === 400) {
+            res = await query('key,value');
+          }
+          if (!res.ok) return { ok: false, status: res.status };
+          const rows = await res.json();
+          const map = {};
+          let latest = null;
+          if (Array.isArray(rows)) {
+            for (const r of rows) {
+              if (!r || !r.key) continue;
+              map[r.key] = r.value;
+              if (r.updated_at && (!latest || r.updated_at > latest)) latest = r.updated_at;
+            }
+          }
+          return { ok: true, data: map, latestUpdatedAt: latest };
+        } catch (err) {
+          return { ok: false, status: err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK' };
+        }
+      };
+
+      const cloudSaveConfig = async (key, value, allowRetryAuth = true) => {
+        const cfg = getSupabaseConfig();
+        if (!cfg.url || !cfg.anonKey) return { ok: false, status: 'NO_CONFIG' };
+        const token = await ensureValidAccessToken();
+        if (!token) return { ok: false, status: 401 };
+        try {
+          const res = await fetchWithTimeout(`${cfg.url}/rest/v1/jeke_config?on_conflict=key`, {
+            method: 'POST',
+            headers: buildHeaders(cfg.anonKey, token, {
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates,return=minimal'
+            }),
+            body: JSON.stringify({ key, value, updated_at: new Date().toISOString() })
+          });
+          if (res.status === 401 && allowRetryAuth) {
+            const refreshed = await supabaseRefreshSession();
+            if (refreshed.ok) return cloudSaveConfig(key, value, false);
+          }
+          return { ok: res.ok, status: res.status };
+        } catch (err) {
+          return { ok: false, status: err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK' };
+        }
+      };
+
+      const enqueueSave = (task) => {
+        state.saveQueue = state.saveQueue.then(task).catch(() => {});
+        return state.saveQueue;
+      };
+
+      /* ---------- Rendering ---------- */
+      const renderAuthState = () => {
+        const signedIn = Boolean(state.session?.access_token);
+        els.authView.classList.toggle('hidden', signedIn);
+        els.consoleView.classList.toggle('hidden', !signedIn);
+        els.signoutBtn.classList.toggle('hidden', !signedIn);
+        if (signedIn) {
+          const cfg = getSupabaseConfig();
+          els.sbUrl.value = cfg.url;
+          els.sbKey.value = cfg.anonKey;
+          renderSecuritySettings();
+          renderJsonEditor();
+          renderTabPreview();
+          renderTabList();
+        }
+      };
+
+      const switchSection = (section) => {
+        state.activeSection = section;
+        for (const pill of els.tabPills) {
+          pill.setAttribute('aria-selected', String(pill.dataset.section === section));
+        }
+        for (const [name, node] of Object.entries(els.sections)) {
+          node.classList.toggle('hidden', name !== section);
+        }
+        if (section === 'json') renderJsonEditor();
+      };
+
+      const updateFormIconPreview = () => {
+        const iconUrl = parseSafeUrl(els.tabIcon.value);
+        els.formIconPreview.replaceChildren();
+        if (iconUrl) {
+          const img = createEl('img', els.tabInvertIcon.checked ? 'inverted' : '', {
+            src: iconUrl.href,
+            alt: '',
+            referrerpolicy: 'no-referrer'
+          });
+          img.addEventListener('error', () => {
+            img.replaceWith(createFallbackSvg(0));
+          });
+          els.formIconPreview.appendChild(img);
+        } else {
+          els.formIconPreview.appendChild(createFallbackSvg(0));
+        }
+      };
+
+      const resetForm = () => {
+        state.editingId = null;
+        els.formHeading.textContent = 'Add Navigation Tab';
+        els.formSubmitBtn.textContent = '+ Add Tab';
+        els.formCancelBtn.classList.add('hidden');
+        els.formError.classList.add('hidden');
+        els.tabId.value = '';
+        els.tabTitle.value = '';
+        els.tabUrl.value = '';
+        els.tabIcon.value = '';
+        els.tabInvertIcon.checked = true;
+        updateFormIconPreview();
+      };
+
+      const startEdit = (item) => {
+        state.editingId = item.id;
+        els.formHeading.textContent = `Edit Tab · ${item.id}`;
+        els.formSubmitBtn.textContent = 'Save Changes';
+        els.formCancelBtn.classList.remove('hidden');
+        els.formError.classList.add('hidden');
+        els.tabId.value = item.id;
+        els.tabTitle.value = item.title;
+        els.tabUrl.value = item.url;
+        els.tabIcon.value = item.icon || '';
+        els.tabInvertIcon.checked = item.invertIcon !== false;
+        updateFormIconPreview();
+        els.tabForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        els.tabTitle.focus();
+      };
+
+      const renderTabPreview = () => {
+        els.navPreviewBar.replaceChildren();
+        if (state.navItems.length === 0) {
+          els.navPreviewBar.appendChild(createEl('span', 'panel-meta', { text: 'No tabs yet', style: 'margin:4px auto;' }));
+          return;
+        }
+        state.navItems.forEach((item, idx) => {
+          const cell = createEl('div', `nav-preview-item ${idx === 0 ? 'first' : ''}`);
+          const parsedIcon = parseSafeUrl(item.icon);
+          if (parsedIcon) {
+            const img = createEl('img', item.invertIcon === false ? '' : 'inverted', {
+              src: parsedIcon.href,
+              alt: '',
+              referrerpolicy: 'no-referrer'
+            });
+            img.addEventListener('error', () => img.replaceWith(createFallbackSvg(idx)));
+            cell.appendChild(img);
+          } else {
+            cell.appendChild(createFallbackSvg(idx));
+          }
+          cell.appendChild(createEl('span', '', { text: item.title }));
+          els.navPreviewBar.appendChild(cell);
+        });
+      };
+
+      const renderTabList = () => {
+        els.tabCountBadge.textContent = `${state.navItems.length} ${state.navItems.length === 1 ? 'tab' : 'tabs'}`;
+        els.tabSearch.classList.toggle('hidden', state.navItems.length < 4);
+        els.pushCloudBtn.disabled = !state.configLoaded && state.navItems.length === 0;
+        els.tabList.replaceChildren();
+
+        if (state.loadingCloud && !state.configLoaded) {
+          els.tabList.appendChild(createEl('div', 'skeleton-line'));
+          els.tabList.appendChild(createEl('div', 'skeleton-line'));
+          return;
+        }
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.navItems
+          .map((item, index) => ({ item, index }))
+          .filter(({ item }) => !q || item.id.toLowerCase().includes(q) || item.title.toLowerCase().includes(q) || item.url.toLowerCase().includes(q));
+
+        if (filtered.length === 0) {
+          els.tabList.appendChild(createEl('div', 'empty-state', {
+            text: state.navItems.length === 0 ? 'No tabs configured. Add your first tab above or reload from cloud.' : 'No tabs match your search filter.'
+          }));
+          return;
+        }
+
+        for (const { item, index } of filtered) {
+          const card = createEl('div', 'tab-card', {
+            draggable: q ? 'false' : 'true',
+            'data-id': item.id
+          });
+
+          if (!q) {
+            const handle = createEl('span', 'drag-handle', { title: 'Drag to reorder', text: '⋮⋮', 'aria-hidden': 'true' });
+            card.appendChild(handle);
+
+            card.addEventListener('dragstart', (e) => {
+              state.dragSourceId = item.id;
+              card.classList.add('dragging');
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', item.id);
+            });
+            card.addEventListener('dragend', () => {
+              state.dragSourceId = null;
+              card.classList.remove('dragging');
+              document.querySelectorAll('.tab-card.drag-over').forEach((n) => n.classList.remove('drag-over'));
+            });
+            card.addEventListener('dragover', (e) => {
+              if (!state.dragSourceId || state.dragSourceId === item.id) return;
+              e.preventDefault();
+              card.classList.add('drag-over');
+            });
+            card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+            card.addEventListener('drop', (e) => {
+              e.preventDefault();
+              card.classList.remove('drag-over');
+              const srcId = state.dragSourceId || e.dataTransfer.getData('text/plain');
+              if (!srcId || srcId === item.id) return;
+              reorderById(srcId, item.id);
+            });
+          }
+
+          const iconBox = createEl('div', 'icon-preview-box');
+          const safeIcon = parseSafeUrl(item.icon);
+          if (safeIcon) {
+            const img = createEl('img', item.invertIcon === false ? '' : 'inverted', {
+              src: safeIcon.href,
+              alt: '',
+              referrerpolicy: 'no-referrer'
+            });
+            img.addEventListener('error', () => img.replaceWith(createFallbackSvg(index)));
+            iconBox.appendChild(img);
+          } else {
+            iconBox.appendChild(createFallbackSvg(index));
+          }
+          card.appendChild(iconBox);
+
+          const info = createEl('div', 'tab-info');
+          const titleLine = createEl('p', 'tab-title-line');
+          titleLine.appendChild(createEl('span', '', { text: item.title }));
+          titleLine.appendChild(createEl('span', 'tab-id-tag', { text: item.id }));
+          info.appendChild(titleLine);
+          info.appendChild(createEl('p', 'tab-url', { text: item.url }));
+          const proxyUrl = `${PROXY_BASE_URL}/app/${item.id}`;
+          info.appendChild(createEl('p', 'tab-proxy', { text: `Proxy: ${proxyUrl}` }));
+          card.appendChild(info);
+
+          const actions = createEl('div', 'tab-actions');
+
+          const upBtn = createEl('button', 'btn btn-icon', { type: 'button', title: 'Move up', text: '↑', 'aria-label': `Move ${item.title} up` });
+          upBtn.disabled = index === 0 || Boolean(q);
+          upBtn.addEventListener('click', () => moveTab(index, -1));
+
+          const downBtn = createEl('button', 'btn btn-icon', { type: 'button', title: 'Move down', text: '↓', 'aria-label': `Move ${item.title} down` });
+          downBtn.disabled = index === state.navItems.length - 1 || Boolean(q);
+          downBtn.addEventListener('click', () => moveTab(index, 1));
+
+          const copyBtn = createEl('button', 'btn btn-soft btn-sm', { type: 'button', text: 'Copy Proxy' });
+          copyBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(proxyUrl);
+              showToast('Proxy URL copied');
+            } catch {
+              showToast('Copy failed', 'err');
+            }
+          });
+
+          const openLink = createEl('a', 'btn btn-soft btn-sm', {
+            href: item.url,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            text: 'Open'
+          });
+
+          const editBtn = createEl('button', 'btn btn-primary btn-sm', { type: 'button', text: 'Edit' });
+          editBtn.addEventListener('click', () => startEdit(item));
+
+          const delBtn = createEl('button', 'btn btn-danger btn-sm', { type: 'button', text: 'Delete' });
+          delBtn.disabled = state.navItems.length <= 1;
+          delBtn.title = state.navItems.length <= 1 ? 'At least one tab is required' : 'Delete tab';
+          delBtn.addEventListener('click', async () => {
+            const ok = await openConfirm({
+              title: `Delete “${item.title}”?`,
+              desc: `This removes tab “${item.id}” from your live JEKE configuration immediately.`,
+              confirmText: 'Delete Tab',
+              danger: true
+            });
+            if (!ok) return;
+            const next = state.navItems.filter((n) => n.id !== item.id);
+            if (state.editingId === item.id) resetForm();
+            await persistNavItems(next, `Deleted “${item.title}”`);
+          });
+
+          actions.append(upBtn, downBtn, copyBtn, openLink, editBtn, delBtn);
+          card.appendChild(actions);
+          els.tabList.appendChild(card);
+        }
+      };
+
+      const renderSecuritySettings = () => {
+        els.securityList.replaceChildren();
+        for (const opt of SECURITY_OPTIONS) {
+          const row = createEl('div', 'setting-row');
+          const copy = createEl('div', 'setting-copy');
+          copy.appendChild(createEl('p', 'setting-title', { text: opt.title }));
+          copy.appendChild(createEl('p', 'setting-desc', { text: opt.desc }));
+
+          const isOn = Boolean(state.settings[opt.key]);
+          const btn = createEl('button', 'switch', {
+            type: 'button',
+            role: 'switch',
+            'aria-checked': String(isOn),
+            'aria-label': opt.title
+          });
+          btn.appendChild(createEl('span', 'switch-thumb'));
+          btn.addEventListener('click', () => {
+            const next = { ...state.settings, [opt.key]: !state.settings[opt.key] };
+            persistSettings(next, `${opt.title}: ${next[opt.key] ? 'ON' : 'OFF'}`);
+          });
+
+          row.append(copy, btn);
+          els.securityList.appendChild(row);
+        }
+      };
+
+      const renderJsonEditor = () => {
+        const bundle = {
+          tabs: state.navItems,
+          settings: state.settings
+        };
+        els.jsonEditor.value = JSON.stringify(bundle, null, 2);
+        validateJsonInput();
+      };
+
+      const parseJsonEditorPayload = (text) => {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) {
+          const tabs = sanitizeNavItems(parsed);
+          if (!tabs) throw new Error('Array must contain at least one valid tab with safe ID and HTTPS URL.');
+          return { tabs, settings: null };
+        }
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.tabs)) {
+          const tabs = sanitizeNavItems(parsed.tabs);
+          if (!tabs) throw new Error('“tabs” must contain at least one valid tab with safe ID and HTTPS URL.');
+          const settings = parsed.settings ? sanitizeSettings(parsed.settings) : null;
+          return { tabs, settings };
+        }
+        throw new Error('Expected either a tabs array or { "tabs": [...], "settings": {...} }.');
+      };
+
+      const validateJsonInput = () => {
+        try {
+          const res = parseJsonEditorPayload(els.jsonEditor.value);
+          els.jsonStatus.textContent = `Valid (${res.tabs.length} tabs${res.settings ? ' + settings' : ''})`;
+          els.jsonStatus.className = 'json-status ok';
+          return true;
+        } catch (err) {
+          els.jsonStatus.textContent = err.message || 'Invalid JSON';
+          els.jsonStatus.className = 'json-status err';
+          return false;
+        }
+      };
+
+      const updateLastSyncText = () => {
+        if (!state.lastSyncedAt) {
+          els.lastSyncLabel.textContent = 'Not synced yet';
+          return;
+        }
+        const d = new Date(state.lastSyncedAt);
+        els.lastSyncLabel.textContent = `Updated ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      };
+
+      /* ---------- Save Flows (Serialized + Rollback) ---------- */
+      const persistNavItems = async (nextItems, successToast) => {
+        const prevItems = state.navItems;
+        state.navItems = nextItems;
+        renderTabList();
+        renderTabPreview();
+        renderJsonEditor();
+        setCloudStatus('Saving…', 'warn pulse');
+
+        return enqueueSave(async () => {
+          const res = await cloudSaveConfig(NAV_CONFIG_KEY, nextItems);
+          if (res.status === 401) {
+            await handleSignOut('Session expired. Please sign in again.', false);
+            return false;
+          }
+          if (!res.ok) {
+            state.navItems = prevItems;
+            renderTabList();
+            renderTabPreview();
+            renderJsonEditor();
+            setCloudStatus(`Save failed (${res.status})`, 'err');
+            els.syncBannerText.textContent = `Could not save tabs to Supabase (HTTP/code: ${res.status}). Changes were reverted.`;
+            els.syncBanner.classList.remove('hidden');
+            showToast(`Save failed (${res.status})`, 'err');
+            return false;
+          }
+          state.configLoaded = true;
+          state.lastSyncedAt = new Date().toISOString();
+          updateLastSyncText();
+          els.syncBanner.classList.add('hidden');
+          setCloudStatus('Cloud Connected', 'ok');
+          try { localStorage.setItem(NAV_CONFIG_KEY, JSON.stringify(nextItems)); } catch {}
+          notifyAppSync();
+          if (successToast) showToast(successToast);
+          return true;
+        });
+      };
+
+      const persistSettings = async (nextSettings, successToast) => {
+        const prevSettings = state.settings;
+        state.settings = nextSettings;
+        renderSecuritySettings();
+        renderJsonEditor();
+        setCloudStatus('Saving…', 'warn pulse');
+
+        return enqueueSave(async () => {
+          const res = await cloudSaveConfig(ADMIN_SETTINGS_KEY, nextSettings);
+          if (res.status === 401) {
+            await handleSignOut('Session expired. Please sign in again.', false);
+            return false;
+          }
+          if (!res.ok) {
+            state.settings = prevSettings;
+            renderSecuritySettings();
+            renderJsonEditor();
+            setCloudStatus(`Save failed (${res.status})`, 'err');
+            showToast(`Failed to save security setting (${res.status})`, 'err');
+            return false;
+          }
+          state.lastSyncedAt = new Date().toISOString();
+          updateLastSyncText();
+          setCloudStatus('Cloud Connected', 'ok');
+          try { localStorage.setItem(ADMIN_SETTINGS_KEY, JSON.stringify(nextSettings)); } catch {}
+          notifyAppSync();
+          if (successToast) showToast(successToast);
+          return true;
+        });
+      };
+
+      const moveTab = (index, direction) => {
+        const target = index + direction;
+        if (target < 0 || target >= state.navItems.length) return;
+        const next = [...state.navItems];
+        const [moved] = next.splice(index, 1);
+        next.splice(target, 0, moved);
+        persistNavItems(next, 'Tab order saved');
+      };
+
+      const reorderById = (sourceId, targetId) => {
+        const srcIdx = state.navItems.findIndex((i) => i.id === sourceId);
+        const dstIdx = state.navItems.findIndex((i) => i.id === targetId);
+        if (srcIdx === -1 || dstIdx === -1 || srcIdx === dstIdx) return;
+        const next = [...state.navItems];
+        const [moved] = next.splice(srcIdx, 1);
+        next.splice(dstIdx, 0, moved);
+        persistNavItems(next, 'Tab order saved');
+      };
+
+      const loadCloudConfig = async (showNotice = false) => {
+        state.loadingCloud = true;
+        setCloudStatus('Syncing…', 'warn pulse');
+        renderTabList();
+
+        const res = await cloudFetchConfig();
+        state.loadingCloud = false;
+
+        if (!res.ok) {
+          setCloudStatus(`Cloud Error (${res.status})`, 'err');
+          els.syncBannerText.textContent = `Could not load config from Supabase (${res.status}). Push is protected until loaded.`;
+          els.syncBanner.classList.remove('hidden');
+          renderTabList();
+          if (showNotice) showToast(`Cloud error (${res.status})`, 'err');
+          return;
+        }
+
+        const sanitizedTabs = sanitizeNavItems(res.data[NAV_CONFIG_KEY]);
+        state.navItems = sanitizedTabs || [];
+        state.settings = res.data[ADMIN_SETTINGS_KEY]
+          ? sanitizeSettings(res.data[ADMIN_SETTINGS_KEY])
+          : { ...DEFAULT_ADMIN_SETTINGS };
+        state.configLoaded = true;
+        state.lastSyncedAt = res.latestUpdatedAt || new Date().toISOString();
+        updateLastSyncText();
+        els.syncBanner.classList.add('hidden');
+        setCloudStatus('Cloud Connected', 'ok');
+        renderTabList();
+        renderTabPreview();
+        renderSecuritySettings();
+        renderJsonEditor();
+        if (showNotice) showToast('Reloaded from Supabase');
+      };
+
+      /* ---------- Event Handlers ---------- */
+      els.authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        els.authError.classList.add('hidden');
+        els.authSubmit.disabled = true;
+        els.authSubmit.textContent = 'Signing in…';
+        const res = await supabaseSignIn(els.authEmail.value, els.authPassword.value);
+        els.authPassword.value = '';
+        els.authSubmit.disabled = false;
+        els.authSubmit.textContent = 'Sign In';
+
+        if (!res.ok || !res.session?.access_token) {
+          els.authError.textContent = res.message || 'Sign in failed';
+          els.authError.classList.remove('hidden');
+          return;
+        }
+        persistSession(res.session);
+        renderAuthState();
+        showToast('Signed in');
+        loadCloudConfig(false);
+      });
+
+      els.signoutBtn.addEventListener('click', () => handleSignOut('Signed out', true));
+      els.syncRetryBtn.addEventListener('click', () => loadCloudConfig(true));
+
+      for (const pill of els.tabPills) {
+        pill.addEventListener('click', () => switchSection(pill.dataset.section));
+      }
+
+      els.tabIcon.addEventListener('input', updateFormIconPreview);
+      els.tabInvertIcon.addEventListener('change', updateFormIconPreview);
+      els.formCancelBtn.addEventListener('click', resetForm);
+      els.tabSearch.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderTabList();
+      });
+
+      els.tabForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        els.formError.classList.add('hidden');
+
+        const rawId = els.tabId.value.trim();
+        const cleanId = rawId || `tab_${Date.now().toString(36)}`;
+        const cleanTitle = els.tabTitle.value.trim();
+        const parsedUrl = parseSafeUrl(els.tabUrl.value);
+        const rawIcon = els.tabIcon.value.trim();
+        const parsedIcon = rawIcon ? parseSafeUrl(rawIcon) : null;
+
+        if (!SAFE_ID_RE.test(cleanId)) {
+          els.formError.textContent = 'Tab ID may only contain letters, numbers, hyphens, or underscores (max 64 chars).';
+          els.formError.classList.remove('hidden');
+          return;
+        }
+        if (!cleanTitle) {
+          els.formError.textContent = 'Please enter a tab label.';
+          els.formError.classList.remove('hidden');
+          return;
+        }
+        if (!parsedUrl) {
+          els.formError.textContent = 'Please enter a valid HTTPS destination URL.';
+          els.formError.classList.remove('hidden');
+          return;
+        }
+        if (rawIcon && !parsedIcon) {
+          els.formError.textContent = 'Icon URL must be a valid HTTPS link (or leave blank).';
+          els.formError.classList.remove('hidden');
+          return;
+        }
+
+        const conflict = state.navItems.some((item) => item.id === cleanId && item.id !== state.editingId);
+        if (conflict) {
+          els.formError.textContent = `A tab with ID “${cleanId}” already exists.`;
+          els.formError.classList.remove('hidden');
+          return;
+        }
+
+        const nextTab = {
+          id: cleanId,
+          title: cleanTitle.slice(0, 48),
+          url: parsedUrl.href,
+          icon: parsedIcon ? parsedIcon.href : ''
+        };
+        if (!els.tabInvertIcon.checked) nextTab.invertIcon = false;
+
+        if (state.editingId) {
+          const next = state.navItems.map((i) => (i.id === state.editingId ? nextTab : i));
+          const ok = await persistNavItems(next, 'Tab updated');
+          if (ok) resetForm();
+        } else {
+          const next = [...state.navItems, nextTab];
+          const ok = await persistNavItems(next, 'Tab added');
+          if (ok) resetForm();
+        }
+      });
+
+      /* ---------- Cloud tab handlers ---------- */
+      els.toggleKeyBtn.addEventListener('click', () => {
+        const isPw = els.sbKey.type === 'password';
+        els.sbKey.type = isPw ? 'text' : 'password';
+        els.toggleKeyBtn.textContent = isPw ? 'Hide' : 'Show';
+      });
+
+      els.saveCloudBtn.addEventListener('click', async () => {
+        const cleanUrl = els.sbUrl.value.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+        const cleanKey = els.sbKey.value.trim();
+        if (!isSafeUrl(cleanUrl) || !cleanKey) {
+          return showToast('Invalid Supabase URL or Key', 'err');
+        }
+        const current = getSupabaseConfig();
+        const urlChanged = current.url !== cleanUrl;
+        if (urlChanged) {
+          const ok = await openConfirm({
+            title: 'Switch Supabase project?',
+            desc: 'Changing the project URL will sign you out so the current session token is not sent to a different project.',
+            confirmText: 'Switch & Sign Out',
+            danger: true
+          });
+          if (!ok) return;
+        }
+        try {
+          localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+          if (urlChanged) {
+            await handleSignOut('Cloud project updated — please sign in again', false);
+          } else {
+            showToast('Cloud config saved');
+          }
+        } catch {
+          showToast('Failed to save cloud config', 'err');
+        }
+      });
+
+      els.resetCloudBtn.addEventListener('click', async () => {
+        const ok = await openConfirm({
+          title: 'Reset default Supabase config?',
+          desc: 'Restores the built-in Supabase project URL and anon key.',
+          confirmText: 'Reset'
+        });
+        if (!ok) return;
+        try { localStorage.removeItem(SUPABASE_CONFIG_KEY); } catch {}
+        els.sbUrl.value = DEFAULT_SUPABASE_CONFIG.url;
+        els.sbKey.value = DEFAULT_SUPABASE_CONFIG.anonKey;
+        showToast('Restored default Cloud config');
+      });
+
+      els.testCloudBtn.addEventListener('click', async () => {
+        const res = await cloudFetchConfig();
+        if (res.ok) {
+          setCloudStatus('Cloud Connected', 'ok');
+          showToast('Supabase connection OK');
+        } else {
+          setCloudStatus(`Cloud Error (${res.status})`, 'err');
+          showToast(`Connection failed (${res.status})`, 'err');
+        }
+      });
+
+      els.reloadCloudBtn.addEventListener('click', () => loadCloudConfig(true));
+
+      els.pushCloudBtn.addEventListener('click', async () => {
+        if (state.navItems.length === 0) {
+          return showToast('Cannot push empty tabs list', 'err');
+        }
+        const ok = await openConfirm({
+          title: 'Push full configuration?',
+          desc: `Uploads ${state.navItems.length} tabs and security settings to Supabase.`,
+          confirmText: 'Push Now'
+        });
+        if (!ok) return;
+        const tOk = await persistNavItems(state.navItems, null);
+        const sOk = await persistSettings(state.settings, null);
+        if (tOk && sOk) showToast('Pushed tabs & settings to Cloud');
+      });
+
+      els.verifyProxyBtn.addEventListener('click', async () => {
+        els.verifyProxyBtn.disabled = true;
+        els.verifyProxyBtn.textContent = 'Checking…';
+        els.proxyDiag.replaceChildren(createEl('span', '', { text: 'Contacting Worker proxy…' }));
+        try {
+          const res = await fetchWithTimeout(`${PROXY_CONFIG_URL}?fresh=1&_t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) {
+            els.proxyDiag.replaceChildren(
+              createEl('span', 'diag-err diag-strong', { text: `Worker returned HTTP ${res.status}` }),
+              createEl('span', '', { text: 'Check Worker deployment, CORS headers, or upstream Supabase access.' })
+            );
+            return;
+          }
+          const payload = await res.json();
+          const workerTabsRaw = Array.isArray(payload)
+            ? payload.find((r) => r?.key === NAV_CONFIG_KEY)?.value
+            : (payload?.[NAV_CONFIG_KEY] || payload?.value || []);
+          const workerSettingsRaw = Array.isArray(payload)
+            ? payload.find((r) => r?.key === ADMIN_SETTINGS_KEY)?.value
+            : (payload?.[ADMIN_SETTINGS_KEY] || payload?.settings || null);
+
+          const workerTabs = sanitizeNavItems(workerTabsRaw) || [];
+          const tabsMatch = JSON.stringify(workerTabs) === JSON.stringify(state.navItems);
+          const settingsMatch = !workerSettingsRaw || JSON.stringify(sanitizeSettings(workerSettingsRaw)) === JSON.stringify(state.settings);
+
+          els.proxyDiag.replaceChildren(
+            createEl('span', tabsMatch && settingsMatch ? 'diag-ok diag-strong' : 'diag-warn diag-strong', {
+              text: tabsMatch && settingsMatch ? '✓ Worker is IN SYNC with Supabase' : '⚠ Worker differs from current Console state'
+            }),
+            createEl('span', '', { text: `Worker tabs: ${workerTabs.length} · Console tabs: ${state.navItems.length}` }),
+            createEl('span', '', { text: `Settings match: ${settingsMatch ? 'Yes' : 'No'}` })
+          );
+        } catch (err) {
+          els.proxyDiag.replaceChildren(
+            createEl('span', 'diag-err diag-strong', { text: `Failed to reach Worker (${err?.name === 'AbortError' ? 'timeout' : 'network/CORS'})` }),
+            createEl('span', '', { text: `Endpoint: ${PROXY_CONFIG_URL}` })
+          );
+        } finally {
+          els.verifyProxyBtn.disabled = false;
+          els.verifyProxyBtn.textContent = 'Verify Worker Sync';
+        }
+      });
+
+      /* ---------- JSON tab handlers ---------- */
+      els.jsonEditor.addEventListener('input', validateJsonInput);
+
+      els.jsonFormatBtn.addEventListener('click', () => {
+        try {
+          els.jsonEditor.value = JSON.stringify(JSON.parse(els.jsonEditor.value), null, 2);
+          validateJsonInput();
+          showToast('Formatted JSON');
+        } catch {
+          showToast('Invalid JSON format', 'err');
+        }
+      });
+
+      els.jsonCopyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(els.jsonEditor.value);
+          showToast('JSON copied');
+        } catch {
+          showToast('Copy failed', 'err');
+        }
+      });
+
+      els.jsonDownloadBtn.addEventListener('click', () => {
+        try {
+          const blob = new Blob([els.jsonEditor.value], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `jeke-config-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Backup downloaded');
+        } catch {
+          showToast('Download failed', 'err');
+        }
+      });
+
+      els.jsonImportBtn.addEventListener('click', () => els.jsonFileInput.click());
+      els.jsonFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          els.jsonEditor.value = String(reader.result || '');
+          validateJsonInput();
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+      });
+
+      els.jsonApplyBtn.addEventListener('click', async () => {
+        let parsed;
+        try {
+          parsed = parseJsonEditorPayload(els.jsonEditor.value);
+        } catch (err) {
+          return showToast(err.message || 'Invalid JSON', 'err', 3400);
+        }
+        const ok = await openConfirm({
+          title: 'Apply JSON configuration?',
+          desc: `This will replace live navigation with ${parsed.tabs.length} tabs${parsed.settings ? ' and update security settings' : ''}.`,
+          confirmText: 'Apply to Cloud'
+        });
+        if (!ok) return;
+        const tOk = await persistNavItems(parsed.tabs, null);
+        let sOk = true;
+        if (parsed.settings && tOk) {
+          sOk = await persistSettings(parsed.settings, null);
+        }
+        if (tOk && sOk) showToast('JSON applied to Cloud');
+      });
+
+      /* ---------- Bootstrap ---------- */
+      updateFormIconPreview();
+      state.session = loadSession();
+      (async () => {
+        if (state.session) {
+          if (isTokenExpiringSoon(state.session)) {
+            const refreshed = await supabaseRefreshSession();
+            if (!refreshed.ok && state.session.expires_at && Date.now() / 1000 >= state.session.expires_at) {
+              persistSession(null);
+            }
+          }
+        }
+        renderAuthState();
+        if (state.session?.access_token) {
+          loadCloudConfig(false);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

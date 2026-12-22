@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="JEKE – Dark Edition" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src https:; connect-src 'self' https:; font-src 'self' data:; form-action 'self'; object-src 'none'; base-uri 'self';" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="JEKE" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif' font-weight='900' font-size='144' letter-spacing='10'%3EJEKE%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif' font-weight='900' font-size='144' letter-spacing='10'%3EJEKE%3C/text%3E%3C/svg%3E" />
+  <title>JEKE – Dark Edition</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0d0d0d;
+      --elevated: #161616;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --ink: #ffffff;
+      --ink-secondary: #98989f;
+      --ink-muted: #5c5c63;
+      --accent: #ffffff;
+      --accent-dim: rgba(255, 255, 255, 0.13);
+      --nav-h: 72px;
+      --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.48, 0.64, 1);
+      --ease-soft: cubic-bezier(0.25, 1, 0.5, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .hidden { display: none !important; }
+
+    .mono-texture {
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+
+    .app-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Top hairline refresh pulse */
+    .reload-hairline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      overflow: hidden;
+      transition: opacity 0.2s ease;
+    }
+    .reload-hairline.active { opacity: 1; }
+    .reload-hairline::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+      animation: hairline-slide 1.05s var(--ease-fluid) infinite;
+    }
+    @keyframes hairline-slide {
+      0% { transform: translate3d(-120%, 0, 0); }
+      100% { transform: translate3d(260%, 0, 0); }
+    }
+
+    /* Offline / Status pill */
+    .status-pill {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 50%;
+      transform: translate3d(-50%, -18px, 0);
+      z-index: 44;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(18, 18, 18, 0.92);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.35s var(--ease-fluid), opacity 0.28s ease;
+    }
+    .status-pill.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+      pointer-events: auto;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f59e0b;
+      flex-shrink: 0;
+    }
+    .status-dot.online { background: #22c55e; }
+    .status-pill-btn {
+      appearance: none;
+      border: 0;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--ink);
+      font: inherit;
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Splash Screen */
+    .splash {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      transition: opacity 0.45s var(--ease-fluid), transform 0.45s var(--ease-fluid);
+    }
+    .splash.fade-out {
+      opacity: 0;
+      transform: scale3d(1.03, 1.03, 1);
+      pointer-events: none;
+    }
+    .splash-wordmark {
+      margin: 0;
+      font-size: clamp(3.4rem, 12vw, 4.75rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.14em;
+      padding-left: 0.14em;
+      color: var(--ink);
+      animation: wordmark-in 0.7s var(--ease-fluid) both;
+    }
+    .splash-track {
+      position: relative;
+      width: 96px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .splash-track::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 46%;
+      border-radius: 999px;
+      background: var(--ink);
+      animation: splash-sweep 1s var(--ease-fluid) infinite;
+    }
+    @keyframes wordmark-in {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); letter-spacing: 0.24em; }
+      to { opacity: 1; transform: translate3d(0, 0, 0); letter-spacing: 0.14em; }
+    }
+    @keyframes splash-sweep {
+      0% { transform: translate3d(-110%, 0, 0); }
+      100% { transform: translate3d(230%, 0, 0); }
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px 24px;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .loading-overlay.interactive { pointer-events: auto; }
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+      background: #121212;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+    }
+    .skeleton::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.055), transparent);
+      animation: shimmer 1.35s linear infinite;
+    }
+    .sk-title { height: 38px; width: 62%; }
+    .sk-hero { height: 176px; width: 100%; }
+    .sk-row { height: 76px; width: 100%; }
+    .loading-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .spinner {
+      width: 26px;
+      height: 26px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--ink);
+      border-radius: 50%;
+      animation: spin 0.72s linear infinite;
+    }
+    .loading-label {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shimmer {
+      0% { transform: translate3d(-100%, 0, 0); }
+      100% { transform: translate3d(100%, 0, 0); }
+    }
+
+    /* Tab panels & iframes */
+    .tab-panel {
+      position: absolute;
+      inset: 0;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      will-change: opacity, transform;
+      transition: opacity 0.28s var(--ease-soft), transform 0.28s var(--ease-soft);
+    }
+    .tab-panel.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+      pointer-events: auto;
+      z-index: 10;
+    }
+    .tab-panel.inactive {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale3d(0.985, 0.985, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .tab-frame {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: var(--bg);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    .tab-frame.ready { opacity: 1; }
+
+    /* Cards & Buttons */
+    .center-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+    .card {
+      width: 100%;
+      max-width: 300px;
+      padding: 28px 24px;
+      border-radius: 24px;
+      background: #101010;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-spring), opacity 0.18s ease, background-color 0.18s ease;
+    }
+    .btn:active { transform: scale3d(0.95, 0.95, 1); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-full { width: 100%; }
+
+    .slow-retry-chip {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translate3d(-50%, 0, 0);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(20, 20, 20, 0.94);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    /* Shield Overlay */
+    .shield-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(0, 0, 0, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    /* Bottom Navigation */
+    .nav-bar {
+      position: relative;
+      z-index: 40;
+      flex: 0 0 auto;
+      width: 100%;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      display: flex;
+      align-items: stretch;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      background: rgba(10, 10, 10, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04), 0 -10px 28px rgba(0, 0, 0, 0.65);
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+
+    .nav-item {
+      position: relative;
+      flex: 1 0 64px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 4px 4px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.2s var(--ease-spring);
+    }
+    .nav-item:active { transform: scale3d(0.9, 0.9, 1); }
+    .nav-item:focus-visible .nav-icon-wrap {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
+      border-radius: 8px;
+    }
+
+    .nav-indicator {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 22px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--ink);
+      box-shadow: 0 1px 6px rgba(255, 255, 255, 0.35);
+      transform: translate3d(-50%, 0, 0) scaleX(0);
+      transition: transform 0.36s var(--ease-spring);
+    }
+    .nav-item[aria-selected="true"] .nav-indicator {
+      transform: translate3d(-50%, 0, 0) scaleX(1);
+    }
+
+    .nav-glow {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-dim) 0%, transparent 72%);
+      transform: translate3d(-50%, 0, 0) scale3d(0, 0, 1);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.42s var(--ease-fluid), opacity 0.42s var(--ease-fluid);
+    }
+    .nav-item[aria-selected="true"] .nav-glow {
+      transform: translate3d(-50%, 0, 0) scale3d(1, 1, 1);
+      opacity: 1;
+    }
+
+    .nav-icon-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s var(--ease-spring);
+    }
+    .nav-item[aria-selected="true"] .nav-icon-wrap {
+      transform: translate3d(0, -2px, 0) scale3d(1.12, 1.12, 1);
+    }
+
+    .nav-icon {
+      width: 25px;
+      height: 25px;
+      object-fit: contain;
+      pointer-events: none;
+      transition: filter 0.28s ease, opacity 0.28s ease;
+    }
+    .nav-icon.inverted {
+      filter: grayscale(1) invert(1) contrast(1.22);
+      opacity: 0.42;
+    }
+    .nav-item[aria-selected="true"] .nav-icon.inverted {
+      filter: grayscale(1) invert(1) contrast(1.3) drop-shadow(0 2px 8px rgba(255, 255, 255, 0.28));
+      opacity: 1;
+    }
+    .nav-icon.natural {
+      opacity: 0.48;
+    }
+    .nav-item[aria-selected="true"] .nav-icon.natural {
+      opacity: 1;
+      filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.22));
+    }
+    .nav-fallback-svg {
+      width: 22px;
+      height: 22px;
+      color: var(--ink);
+      opacity: 0.45;
+      transition: opacity 0.28s ease, filter 0.28s ease;
+    }
+    .nav-item[aria-selected="true"] .nav-fallback-svg {
+      opacity: 1;
+      filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.24));
+    }
+
+    .nav-label {
+      max-width: 100%;
+      margin-top: 5px;
+      padding: 0 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10px;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+      color: var(--ink-secondary);
+      font-weight: 500;
+      transition: color 0.24s ease, transform 0.32s var(--ease-spring);
+    }
+    .nav-item[aria-selected="true"] .nav-label {
+      color: var(--ink);
+      font-weight: 700;
+      transform: scale3d(1.04, 1.04, 1);
+    }
+
+    #sys-decoy-mount {
+      position: fixed;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="sys-decoy-mount" aria-hidden="true"></div>
+  <div id="reload-hairline" class="reload-hairline" aria-hidden="true"></div>
+
+  <div id="status-pill" class="status-pill" role="status" aria-live="polite">
+    <span id="status-dot" class="status-dot"></span>
+    <span id="status-text">Offline</span>
+    <button id="status-retry" type="button" class="status-pill-btn hidden">Retry</button>
+  </div>
+
+  <div id="splash" class="splash mono-texture" aria-hidden="true">
+    <h1 class="splash-wordmark">JEKE</h1>
+    <div class="splash-track"></div>
+  </div>
+
+  <div id="shield" class="shield-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shield-title">
+    <div class="card">
+      <p id="shield-title" class="card-title">Session protected</p>
+      <p id="shield-desc" class="card-desc">Tap below to return to your active workspace.</p>
+      <button id="shield-return-btn" type="button" class="btn btn-primary btn-full">Return to App</button>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <main id="viewport" class="viewport mono-texture"></main>
+    <nav id="bottom-nav" class="nav-bar hidden" role="tablist" aria-label="Main navigation"></nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'jeke_active_tab';
+      const NAV_CONFIG_KEY = 'jeke_nav_config_v1';
+      const ADMIN_SETTINGS_KEY = 'jeke_admin_settings_v1';
+      const CACHE_SNAPSHOT_KEY = 'jeke_cached_config_v1';
+      const SERVER_CONFIG_ENDPOINT = 'https://jeke-proxy.jekeplatform.workers.dev/config';
+      const TRUSTED_PROXY_ORIGINS = ['https://jeke-proxy.jekeplatform.workers.dev'];
+      const SYNC_CHANNEL_NAME = 'jeke_sync_channel_v1';
+      const SYNC_INTERVAL_MS = 60_000;
+      const REQUEST_TIMEOUT_MS = 9_000;
+      const SLOW_LOAD_MS = 10_000;
+      const MIN_SPLASH_MS = 650;
+      const MAX_SPLASH_MS = 1_600;
+
+      const DEFAULT_ADMIN_SETTINGS = Object.freeze({
+        devToolsGuard: true,
+        overlayGuard: false,
+        decoyDom: true
+      });
+
+      const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+      const CTRL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+
+      const els = {
+        decoy: document.getElementById('sys-decoy-mount'),
+        hairline: document.getElementById('reload-hairline'),
+        statusPill: document.getElementById('status-pill'),
+        statusDot: document.getElementById('status-dot'),
+        statusText: document.getElementById('status-text'),
+        statusRetry: document.getElementById('status-retry'),
+        splash: document.getElementById('splash'),
+        shield: document.getElementById('shield'),
+        shieldDesc: document.getElementById('shield-desc'),
+        shieldReturnBtn: document.getElementById('shield-return-btn'),
+        viewport: document.getElementById('viewport'),
+        bottomNav: document.getElementById('bottom-nav')
+      };
+
+      const state = {
+        navItems: [],
+        adminSettings: { ...DEFAULT_ADMIN_SETTINGS },
+        allowedOrigins: new Set(),
+        activeId: null,
+        loadedIds: new Set(),
+        panelMap: new Map(),
+        navBtnMap: new Map(),
+        serverReady: false,
+        serverError: null,
+        usingCache: false,
+        splashDone: false,
+        isSyncing: false,
+        shieldReasons: new Set(),
+        cleanupDevTools: null,
+        cleanupOverlay: null,
+        decoyTimer: null,
+        hairlineTimer: null,
+        statusHideTimer: null,
+        splashMinPassed: false,
+        splashTimers: [],
+        syncChannel: null,
+        swRegistration: null
+      };
+
+      /* ---------- Safe storage & URL helpers ---------- */
+      const readStorage = (key) => {
+        try { return localStorage.getItem(key); } catch { return null; }
+      };
+      const writeStorage = (key, value) => {
+        try { localStorage.setItem(key, value); } catch {}
+      };
+
+      const parseSafeUrl = (rawUrl, allowlistSet = null) => {
+        if (typeof rawUrl !== 'string') return null;
+        const trimmed = rawUrl.trim();
+        if (!trimmed || CTRL_CHAR_RE.test(trimmed)) return null;
+        try {
+          const parsed = new URL(trimmed);
+          if (parsed.protocol !== 'https:') return null;
+          if (parsed.username || parsed.password) return null;
+          if (allowlistSet && !allowlistSet.has(parsed.origin)) return null;
+          return parsed;
+        } catch {
+          return null;
+        }
+      };
+
+      const isSafeUrl = (rawUrl, allowlistSet = null) => Boolean(parseSafeUrl(rawUrl, allowlistSet));
+
+      const sanitizeNavItems = (raw) => {
+        if (!Array.isArray(raw) || raw.length === 0) return null;
+        const seen = new Set();
+        const cleaned = [];
+        for (const item of raw) {
+          if (!item || typeof item !== 'object') continue;
+          const id = typeof item.id === 'string' ? item.id.trim() : '';
+          const title = typeof item.title === 'string' ? item.title.trim() : '';
+          const url = typeof item.url === 'string' ? item.url.trim() : '';
+          const icon = typeof item.icon === 'string' ? item.icon.trim() : '';
+          if (!id || !SAFE_ID_RE.test(id) || !title || !isSafeUrl(url) || seen.has(id)) continue;
+          seen.add(id);
+          const next = {
+            id,
+            title: title.slice(0, 48),
+            url: parseSafeUrl(url).href,
+            icon: icon && isSafeUrl(icon) ? parseSafeUrl(icon).href : ''
+          };
+          if (item.invertIcon === false) next.invertIcon = false;
+          cleaned.push(next);
+        }
+        return cleaned.length > 0 ? cleaned : null;
+      };
+
+      const sanitizeAdminSettings = (raw) => {
+        if (!raw || typeof raw !== 'object') return { ...DEFAULT_ADMIN_SETTINGS };
+        return {
+          devToolsGuard: typeof raw.devToolsGuard === 'boolean' ? raw.devToolsGuard : DEFAULT_ADMIN_SETTINGS.devToolsGuard,
+          overlayGuard: typeof raw.overlayGuard === 'boolean' ? raw.overlayGuard : DEFAULT_ADMIN_SETTINGS.overlayGuard,
+          decoyDom: typeof raw.decoyDom === 'boolean' ? raw.decoyDom : DEFAULT_ADMIN_SETTINGS.decoyDom
+        };
+      };
+
+      const computeAllowedOrigins = (items) => {
+        const set = new Set(TRUSTED_PROXY_ORIGINS);
+        const ep = parseSafeUrl(SERVER_CONFIG_ENDPOINT);
+        if (ep) set.add(ep.origin);
+        for (const item of items) {
+          const u = parseSafeUrl(item.url);
+          if (u) set.add(u.origin);
+          if (item.icon) {
+            const ic = parseSafeUrl(item.icon);
+            if (ic) set.add(ic.origin);
+          }
+        }
+        return set;
+      };
+
+      const saveSnapshot = (navItems, settings) => {
+        writeStorage(CACHE_SNAPSHOT_KEY, JSON.stringify({
+          version: 2,
+          savedAt: Date.now(),
+          [NAV_CONFIG_KEY]: navItems,
+          [ADMIN_SETTINGS_KEY]: settings
+        }));
+      };
+
+      const loadSnapshot = () => {
+        try {
+          const raw = readStorage(CACHE_SNAPSHOT_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          const nav = sanitizeNavItems(parsed?.[NAV_CONFIG_KEY]);
+          if (!nav) return null;
+          const settings = sanitizeAdminSettings(parsed?.[ADMIN_SETTINGS_KEY]);
+          return { nav, settings };
+        } catch {
+          return null;
+        }
+      };
+
+      const normalizeConfigPayload = (payload) => {
+        const map = {};
+        if (Array.isArray(payload)) {
+          for (const row of payload) {
+            if (row && typeof row.key === 'string') map[row.key] = row.value;
+          }
+          return Object.keys(map).length > 0 ? map : null;
+        }
+        if (payload && typeof payload === 'object') {
+          if (Array.isArray(payload[NAV_CONFIG_KEY])) map[NAV_CONFIG_KEY] = payload[NAV_CONFIG_KEY];
+          if (payload[ADMIN_SETTINGS_KEY] && typeof payload[ADMIN_SETTINGS_KEY] === 'object') {
+            map[ADMIN_SETTINGS_KEY] = payload[ADMIN_SETTINGS_KEY];
+          }
+          if (payload.key && Array.isArray(payload.value)) {
+            map[payload.key] = payload.value;
+            map[NAV_CONFIG_KEY] = payload.value;
+          }
+          if (payload.settings && typeof payload.settings === 'object') {
+            map[ADMIN_SETTINGS_KEY] = payload.settings;
+          }
+          if (payload.data && typeof payload.data === 'object') {
+            return normalizeConfigPayload(payload.data) || (Object.keys(map).length > 0 ? map : null);
+          }
+          return Object.keys(map).length > 0 ? map : null;
+        }
+        return null;
+      };
+
+      const cloudFetchConfig = async (retries = 1) => {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+          try {
+            const url = attempt > 0
+              ? `${SERVER_CONFIG_ENDPOINT}?fresh=1&_t=${Date.now()}`
+              : SERVER_CONFIG_ENDPOINT;
+            const res = await fetch(url, {
+              cache: 'no-store',
+              signal: controller.signal,
+              headers: { Accept: 'application/json' }
+            });
+            if (!res.ok) {
+              if (attempt < retries) continue;
+              return { ok: false, reason: 'http', status: res.status };
+            }
+            const payload = await res.json();
+            const normalized = normalizeConfigPayload(payload);
+            if (!normalized) return { ok: false, reason: 'invalid' };
+            return { ok: true, data: normalized };
+          } catch (err) {
+            if (attempt >= retries) {
+              return {
+                ok: false,
+                reason: !navigator.onLine ? 'offline' : (err?.name === 'AbortError' ? 'timeout' : 'network')
+              };
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        return { ok: false, reason: 'network' };
+      };
+
+      /* ---------- UI Helpers ---------- */
+      const el = (tag, className = '', attrs = {}) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === undefined || v === null) continue;
+          if (k === 'text') node.textContent = v;
+          else node.setAttribute(k, String(v));
+        }
+        return node;
+      };
+
+      const createFallbackIcon = (index = 0) => {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.85');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.classList.add('nav-fallback-svg');
+
+        const paths = [
+          // Grid
+          ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
+          // Compass
+          ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M15.5 8.5l-2 5-5 2 2-5 5-2z'],
+          // Layers
+          ['M12 3l9 5-9 5-9-5 9-5z', 'M3 13l9 5 9-5', 'M3 17l9 5 9-5'],
+          // Globe
+          ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.6 9h16.8', 'M3.6 15h16.8', 'M12 3a13.5 13.5 0 0 1 0 18', 'M12 3a13.5 13.5 0 0 0 0 18']
+        ];
+        for (const d of paths[index % paths.length]) {
+          const p = document.createElementNS(ns, 'path');
+          p.setAttribute('d', d);
+          svg.appendChild(p);
+        }
+        return svg;
+      };
+
+      const buildLoadingOverlay = () => {
+        const wrap = el('div', 'loading-overlay mono-texture');
+        wrap.appendChild(el('div', 'skeleton sk-title'));
+        wrap.appendChild(el('div', 'skeleton sk-hero'));
+        wrap.appendChild(el('div', 'skeleton sk-row'));
+        const center = el('div', 'loading-center');
+        center.appendChild(el('div', 'spinner'));
+        center.appendChild(el('p', 'loading-label', { text: 'Loading' }));
+        wrap.appendChild(center);
+        return wrap;
+      };
+
+      const pulseHairline = (durationMs = 900) => {
+        clearTimeout(state.hairlineTimer);
+        els.hairline.classList.add('active');
+        state.hairlineTimer = setTimeout(() => {
+          els.hairline.classList.remove('active');
+        }, durationMs);
+      };
+
+      const showStatusPill = (text, { online = false, showRetry = false, autoHideMs = 0 } = {}) => {
+        clearTimeout(state.statusHideTimer);
+        els.statusText.textContent = text;
+        els.statusDot.classList.toggle('online', online);
+        els.statusRetry.classList.toggle('hidden', !showRetry);
+        els.statusPill.classList.add('show');
+        if (autoHideMs > 0) {
+          state.statusHideTimer = setTimeout(() => {
+            els.statusPill.classList.remove('show');
+          }, autoHideMs);
+        }
+      };
+
+      const hideStatusPill = () => {
+        clearTimeout(state.statusHideTimer);
+        els.statusPill.classList.remove('show');
+      };
+
+      /* ---------- Splash ---------- */
+      const tryDismissSplash = () => {
+        if (state.splashDone || (!state.splashMinPassed || !state.serverReady)) return;
+        dismissSplashNow();
+      };
+
+      const dismissSplashNow = () => {
+        if (state.splashDone) return;
+        state.splashDone = true;
+        state.splashTimers.forEach(clearTimeout);
+        state.splashTimers = [];
+        els.splash.classList.add('fade-out');
+        setTimeout(() => { els.splash.classList.add('hidden'); }, 480);
+      };
+
+      state.splashTimers.push(setTimeout(() => {
+        state.splashMinPassed = true;
+        tryDismissSplash();
+      }, MIN_SPLASH_MS));
+      state.splashTimers.push(setTimeout(() => {
+        dismissSplashNow();
+      }, MAX_SPLASH_MS));
+
+      /* ---------- Security Guards ---------- */
+      const syncShieldUI = () => {
+        const active = state.shieldReasons.size > 0;
+        els.shield.classList.toggle('hidden', !active);
+        if (active) {
+          els.shieldDesc.textContent = state.shieldReasons.has('devTools')
+            ? 'Close developer tools or return to resume safely.'
+            : 'Session paused while app was in background.';
+        }
+      };
+
+      const triggerShield = (reason) => {
+        state.shieldReasons.add(reason);
+        syncShieldUI();
+      };
+
+      const clearShield = (reason = null) => {
+        if (reason) state.shieldReasons.delete(reason);
+        else state.shieldReasons.clear();
+        syncShieldUI();
+      };
+
+      els.shieldReturnBtn.addEventListener('click', () => clearShield());
+
+      const isTouchDevice = () => {
+        return window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth < 1024);
+      };
+
+      const applyAdminSettings = (next) => {
+        const prev = state.adminSettings;
+        state.adminSettings = next;
+
+        // Decoy DOM
+        if (next.decoyDom !== prev.decoyDom || (next.decoyDom && !state.decoyTimer)) {
+          if (state.decoyTimer) {
+            clearInterval(state.decoyTimer);
+            state.decoyTimer = null;
+          }
+          if (next.decoyDom && els.decoy) {
+            const mutate = () => {
+              const frag = document.createDocumentFragment();
+              for (let i = 0; i < 6; i++) {
+                const node = document.createElement('div');
+                node.id = `sys-${Math.random().toString(36).slice(2, 10)}`;
+                node.setAttribute('aria-hidden', 'true');
+                frag.appendChild(node);
+              }
+              els.decoy.replaceChildren(frag);
+            };
+            mutate();
+            state.decoyTimer = setInterval(mutate, 1400);
+          } else if (els.decoy) {
+            els.decoy.replaceChildren();
+          }
+        }
+
+        // Overlay / Blur guard
+        if (next.overlayGuard) {
+          if (!state.cleanupOverlay) {
+            const onBlur = () => {
+              setTimeout(() => {
+                if (document.activeElement && document.activeElement.tagName === 'IFRAME') return;
+                if (document.hasFocus()) return;
+                triggerShield('overlay');
+              }, 20);
+            };
+            const onVisibility = () => {
+              if (document.hidden) triggerShield('overlay');
+            };
+            window.addEventListener('blur', onBlur);
+            document.addEventListener('visibilitychange', onVisibility);
+            state.cleanupOverlay = () => {
+              window.removeEventListener('blur', onBlur);
+              document.removeEventListener('visibilitychange', onVisibility);
+            };
+          }
+        } else {
+          if (state.cleanupOverlay) {
+            state.cleanupOverlay();
+            state.cleanupOverlay = null;
+          }
+          clearShield('overlay');
+        }
+
+        // DevTools guard
+        if (next.devToolsGuard) {
+          if (!state.cleanupDevTools) {
+            const noop = () => {};
+            const origConsole = {
+              log: console.log,
+              info: console.info,
+              warn: console.warn,
+              debug: console.debug
+            };
+            try {
+              console.log = noop;
+              console.info = noop;
+              console.warn = noop;
+              console.debug = noop;
+            } catch {}
+
+            const preventDefault = (e) => e.preventDefault();
+            const blockShortcuts = (e) => {
+              const key = (e.key || '').toLowerCase();
+              if (
+                e.key === 'F12' ||
+                ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) ||
+                ((e.ctrlKey || e.metaKey) && ['u', 's', 'p'].includes(key))
+              ) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+              }
+            };
+            const checkDevToolsSize = () => {
+              // Skip heuristic on touch/mobile devices to avoid virtual-keyboard false lockouts
+              if (isTouchDevice()) return;
+              const widthDiff = window.outerWidth - window.innerWidth;
+              const heightDiff = window.outerHeight - window.innerHeight;
+              if (widthDiff > 220 || heightDiff > 240) {
+                triggerShield('devTools');
+              }
+            };
+
+            document.addEventListener('contextmenu', preventDefault);
+            document.addEventListener('dragstart', preventDefault);
+            document.addEventListener('copy', preventDefault);
+            document.addEventListener('cut', preventDefault);
+            document.addEventListener('keydown', blockShortcuts, true);
+            window.addEventListener('resize', checkDevToolsSize);
+            const dtTimer = setInterval(checkDevToolsSize, 2000);
+
+            state.cleanupDevTools = () => {
+              try {
+                console.log = origConsole.log;
+                console.info = origConsole.info;
+                console.warn = origConsole.warn;
+                console.debug = origConsole.debug;
+              } catch {}
+              document.removeEventListener('contextmenu', preventDefault);
+              document.removeEventListener('dragstart', preventDefault);
+              document.removeEventListener('copy', preventDefault);
+              document.removeEventListener('cut', preventDefault);
+              document.removeEventListener('keydown', blockShortcuts, true);
+              window.removeEventListener('resize', checkDevToolsSize);
+              clearInterval(dtTimer);
+            };
+          }
+        } else {
+          if (state.cleanupDevTools) {
+            state.cleanupDevTools();
+            state.cleanupDevTools = null;
+          }
+          clearShield('devTools');
+        }
+      };
+
+      /* ---------- Tab Panel Lifecycle ---------- */
+      const postPortalEvent = (entry, isActive) => {
+        if (!entry.iframe?.contentWindow || !entry.origin) return;
+        try {
+          entry.iframe.contentWindow.postMessage({
+            type: 'PORTAL_EVENT',
+            action: isActive ? 'TAB_ACTIVE' : 'TAB_INACTIVE',
+            tabId: entry.item.id
+          }, entry.origin);
+        } catch {}
+      };
+
+      const clearEntryTimers = (entry) => {
+        clearTimeout(entry.loadDelayTimer);
+        clearTimeout(entry.slowTimer);
+        entry.loadDelayTimer = null;
+        entry.slowTimer = null;
+      };
+
+      const mountIframe = (entry) => {
+        clearEntryTimers(entry);
+        entry.container.replaceChildren();
+
+        const parsed = parseSafeUrl(entry.item.url, state.allowedOrigins);
+        if (!parsed) {
+          renderPanelError(entry, 'Blocked invalid destination URL.');
+          return;
+        }
+        entry.origin = parsed.origin;
+
+        const loader = buildLoadingOverlay();
+        const slowChip = el('div', 'slow-retry-chip hidden');
+        slowChip.appendChild(el('span', '', { text: 'Taking longer than usual…' }));
+        const slowRetryBtn = el('button', 'status-pill-btn', { type: 'button', text: 'Reload' });
+        slowRetryBtn.addEventListener('click', () => reloadPanel(entry));
+        slowChip.appendChild(slowRetryBtn);
+
+        const iframe = el('iframe', 'tab-frame', {
+          title: entry.item.title,
+          src: parsed.href,
+          referrerpolicy: 'no-referrer',
+          sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation',
+          allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen',
+          loading: state.activeId === entry.item.id ? 'eager' : 'lazy'
+        });
+
+        entry.iframe = iframe;
+        entry.loader = loader;
+        entry.slowChip = slowChip;
+        entry.loaded = true;
+
+        iframe.addEventListener('load', () => {
+          clearEntryTimers(entry);
+          slowChip.classList.add('hidden');
+          entry.loadDelayTimer = setTimeout(() => {
+            if (entry.iframe !== iframe) return;
+            iframe.classList.add('ready');
+            loader.classList.add('hidden');
+            postPortalEvent(entry, state.activeId === entry.item.id);
+          }, 120);
+        });
+
+        iframe.addEventListener('error', () => {
+          clearEntryTimers(entry);
+          renderPanelError(entry, entry.item.title);
+        });
+
+        entry.slowTimer = setTimeout(() => {
+          if (entry.iframe === iframe && !iframe.classList.contains('ready')) {
+            slowChip.classList.remove('hidden');
+          }
+        }, SLOW_LOAD_MS);
+
+        entry.container.appendChild(loader);
+        entry.container.appendChild(iframe);
+        entry.container.appendChild(slowChip);
+      };
+
+      const renderPanelError = (entry, subtitle) => {
+        clearEntryTimers(entry);
+        entry.iframe = null;
+        entry.container.replaceChildren();
+        const stage = el('div', 'center-stage mono-texture');
+        const card = el('div', 'card');
+        card.appendChild(el('p', 'card-title', { text: 'Unable to load content' }));
+        card.appendChild(el('p', 'card-desc', { text: subtitle || entry.item.title }));
+        const btn = el('button', 'btn btn-primary', { type: 'button', text: 'Try Again' });
+        btn.addEventListener('click', () => reloadPanel(entry));
+        card.appendChild(btn);
+        stage.appendChild(card);
+        entry.container.appendChild(stage);
+      };
+
+      const reloadPanel = (entry) => {
+        pulseHairline(1100);
+        mountIframe(entry);
+      };
+
+      const updateActiveStyles = () => {
+        for (const [id, entry] of state.panelMap.entries()) {
+          const isActive = id === state.activeId;
+          entry.container.classList.toggle('active', isActive);
+          entry.container.classList.toggle('inactive', !isActive);
+          entry.container.setAttribute('aria-hidden', String(!isActive));
+          if (isActive && !entry.loaded) {
+            mountIframe(entry);
+          } else if (entry.loaded) {
+            postPortalEvent(entry, isActive);
+          }
+        }
+        for (const [id, btn] of state.navBtnMap.entries()) {
+          const isActive = id === state.activeId;
+          btn.setAttribute('aria-selected', String(isActive));
+          btn.setAttribute('tabindex', isActive ? '0' : '-1');
+        }
+      };
+
+      const switchTab = (id) => {
+        const entry = state.panelMap.get(id);
+        if (!entry) return;
+        if (id === state.activeId) {
+          reloadPanel(entry);
+          return;
+        }
+        state.activeId = id;
+        state.loadedIds.add(id);
+        writeStorage(STORAGE_KEY, id);
+        updateActiveStyles();
+        const btn = state.navBtnMap.get(id);
+        if (btn) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      };
+
+      const renderSystemError = (reason) => {
+        els.bottomNav.classList.add('hidden');
+        els.viewport.replaceChildren();
+        const stage = el('div', 'center-stage mono-texture');
+        const card = el('div', 'card');
+        const title = reason === 'offline'
+          ? 'No internet connection'
+          : reason === 'timeout'
+            ? 'Connection timed out'
+            : 'Unable to connect to server';
+        const desc = reason === 'offline'
+          ? 'Check your network connection and try again.'
+          : 'The configuration service could not be reached right now.';
+        card.appendChild(el('p', 'card-title', { text: title }));
+        card.appendChild(el('p', 'card-desc', { text: desc }));
+        const btn = el('button', 'btn btn-primary', { type: 'button', text: 'Retry' });
+        btn.addEventListener('click', () => {
+          btn.disabled = true;
+          btn.textContent = 'Connecting…';
+          fetchFromServer(false).finally(() => {
+            btn.disabled = false;
+            btn.textContent = 'Retry';
+          });
+        });
+        card.appendChild(btn);
+        stage.appendChild(card);
+        els.viewport.appendChild(stage);
+      };
+
+      const renderInitialLoading = () => {
+        els.viewport.replaceChildren(buildLoadingOverlay());
+      };
+
+      const syncDOMWithNavItems = (items) => {
+        const nextIds = new Set(items.map((i) => i.id));
+        const origins = computeAllowedOrigins(items);
+        state.allowedOrigins = origins;
+
+        // Remove deleted panels
+        for (const [id, entry] of state.panelMap.entries()) {
+          if (!nextIds.has(id)) {
+            clearEntryTimers(entry);
+            entry.container.remove();
+            state.panelMap.delete(id);
+            state.loadedIds.delete(id);
+          }
+        }
+
+        // Remove error card if previously showing
+        if (els.viewport.querySelector('.center-stage') || els.viewport.querySelector(':scope > .loading-overlay')) {
+          els.viewport.replaceChildren();
+        }
+
+        // Create or update panels
+        for (const item of items) {
+          let entry = state.panelMap.get(item.id);
+          if (!entry) {
+            const container = el('div', 'tab-panel inactive', {
+              id: `panel-${item.id}`,
+              role: 'tabpanel',
+              'aria-labelledby': `tab-${item.id}`,
+              'aria-hidden': 'true'
+            });
+            entry = {
+              item,
+              container,
+              iframe: null,
+              loader: null,
+              slowChip: null,
+              origin: null,
+              loaded: false,
+              loadDelayTimer: null,
+              slowTimer: null
+            };
+            state.panelMap.set(item.id, entry);
+            els.viewport.appendChild(container);
+          } else {
+            const urlChanged = entry.item.url !== item.url;
+            entry.item = item;
+            if (urlChanged && entry.loaded) {
+              mountIframe(entry);
+            }
+          }
+        }
+
+        // Rebuild bottom nav cleanly to match exact tab order
+        const navFrag = document.createDocumentFragment();
+        state.navBtnMap.clear();
+
+        items.forEach((item, idx) => {
+          const isActive = item.id === state.activeId;
+          const btn = el('button', 'nav-item', {
+            id: `tab-${item.id}`,
+            type: 'button',
+            role: 'tab',
+            'aria-selected': String(isActive),
+            'aria-controls': `panel-${item.id}`,
+            'aria-label': item.title,
+            tabindex: isActive ? '0' : '-1'
+          });
+          btn.appendChild(el('div', 'nav-indicator'));
+          btn.appendChild(el('div', 'nav-glow'));
+
+          const iconWrap = el('div', 'nav-icon-wrap');
+          const safeIcon = parseSafeUrl(item.icon, origins);
+          if (safeIcon) {
+            const img = el('img', `nav-icon ${item.invertIcon === false ? 'natural' : 'inverted'}`, {
+              src: safeIcon.href,
+              alt: '',
+              referrerpolicy: 'no-referrer',
+              decoding: 'async',
+              draggable: 'false'
+            });
+            img.addEventListener('error', () => {
+              img.replaceWith(createFallbackIcon(idx));
+            });
+            iconWrap.appendChild(img);
+          } else {
+            iconWrap.appendChild(createFallbackIcon(idx));
+          }
+          btn.appendChild(iconWrap);
+          btn.appendChild(el('span', 'nav-label', { text: item.title }));
+
+          btn.addEventListener('click', () => switchTab(item.id));
+          btn.addEventListener('keydown', (e) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            e.preventDefault();
+            let nextIdx = idx;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % items.length;
+            if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + items.length) % items.length;
+            if (e.key === 'Home') nextIdx = 0;
+            if (e.key === 'End') nextIdx = items.length - 1;
+            const target = items[nextIdx];
+            switchTab(target.id);
+            state.navBtnMap.get(target.id)?.focus();
+          });
+
+          state.navBtnMap.set(item.id, btn);
+          navFrag.appendChild(btn);
+        });
+
+        els.bottomNav.replaceChildren(navFrag);
+        els.bottomNav.classList.remove('hidden');
+        updateActiveStyles();
+      };
+
+      /* ---------- Cross-frame message handler ---------- */
+      window.addEventListener('message', (event) => {
+        if (!state.allowedOrigins.has(event.origin)) return;
+        if (!event.data || typeof event.data !== 'object') return;
+        if (event.data.type !== 'APP_REQUEST_REFRESH') return;
+        for (const entry of state.panelMap.values()) {
+          if (entry.iframe && event.source === entry.iframe.contentWindow && event.origin === entry.origin) {
+            reloadPanel(entry);
+            break;
+          }
+        }
+      });
+
+      /* ---------- Sync & Bootstrap ---------- */
+      const applyResolvedConfig = (navItems, settings, { initial = false, fromCache = false } = {}) => {
+        const navChanged = JSON.stringify(state.navItems) !== JSON.stringify(navItems);
+        const settingsChanged = JSON.stringify(state.adminSettings) !== JSON.stringify(settings);
+
+        state.navItems = navItems;
+        state.usingCache = fromCache;
+        state.serverError = null;
+
+        if (initial || !state.activeId || !navItems.some((n) => n.id === state.activeId)) {
+          const saved = readStorage(STORAGE_KEY);
+          state.activeId = saved && navItems.some((n) => n.id === saved) ? saved : navItems[0].id;
+          state.loadedIds.add(state.activeId);
+        }
+
+        if (initial || navChanged || state.panelMap.size === 0) {
+          syncDOMWithNavItems(navItems);
+        }
+        if (initial || settingsChanged) {
+          applyAdminSettings(settings);
+        }
+        if (!fromCache) {
+          saveSnapshot(navItems, settings);
+        }
+      };
+
+      const fetchFromServer = async (silent = false) => {
+        if (state.isSyncing) return;
+        state.isSyncing = true;
+        try {
+          const res = await cloudFetchConfig(silent ? 0 : 1);
+          if (!res.ok) {
+            if (!silent) {
+              const snapshot = loadSnapshot();
+              if (snapshot) {
+                applyResolvedConfig(snapshot.nav, snapshot.settings, { initial: true, fromCache: true });
+                showStatusPill('Offline mode · Saved view', { showRetry: true });
+              } else {
+                state.serverError = res.reason || 'network';
+                renderSystemError(state.serverError);
+              }
+              state.serverReady = true;
+              tryDismissSplash();
+            } else if (!navigator.onLine) {
+              showStatusPill('Offline', { showRetry: true });
+            }
+            return;
+          }
+
+          const nav = sanitizeNavItems(res.data[NAV_CONFIG_KEY]);
+          if (!nav) {
+            if (!silent) {
+              const snapshot = loadSnapshot();
+              if (snapshot) {
+                applyResolvedConfig(snapshot.nav, snapshot.settings, { initial: true, fromCache: true });
+                showStatusPill('Using saved configuration', { showRetry: true });
+              } else {
+                state.serverError = 'invalid';
+                renderSystemError('invalid');
+              }
+              state.serverReady = true;
+              tryDismissSplash();
+            }
+            return;
+          }
+
+          const settings = res.data[ADMIN_SETTINGS_KEY]
+            ? sanitizeAdminSettings(res.data[ADMIN_SETTINGS_KEY])
+            : state.adminSettings;
+
+          const wasUsingCache = state.usingCache;
+          applyResolvedConfig(nav, settings, { initial: !silent && !state.serverReady, fromCache: false });
+
+          if (wasUsingCache) {
+            showStatusPill('Back online', { online: true, autoHideMs: 2200 });
+          } else if (navigator.onLine) {
+            hideStatusPill();
+          }
+
+          if (!state.serverReady) {
+            state.serverReady = true;
+            tryDismissSplash();
+          }
+        } finally {
+          state.isSyncing = false;
+        }
+      };
+
+      els.statusRetry.addEventListener('click', () => {
+        pulseHairline(1000);
+        fetchFromServer(state.navItems.length > 0);
+      });
+
+      /* ---------- Global network, visibility & sync listeners ---------- */
+      window.addEventListener('online', () => {
+        showStatusPill('Reconnecting…', { online: true });
+        fetchFromServer(state.navItems.length > 0);
+      });
+
+      window.addEventListener('offline', () => {
+        showStatusPill('Offline', { showRetry: true });
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          fetchFromServer(true);
+          state.swRegistration?.update?.().catch(() => {});
+        }
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === ADMIN_SETTINGS_KEY || e.key === NAV_CONFIG_KEY) {
+          fetchFromServer(true);
+        }
+      });
+
+      try {
+        if ('BroadcastChannel' in window) {
+          state.syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+          state.syncChannel.onmessage = () => fetchFromServer(true);
+        }
+      } catch {}
+
+      setInterval(() => {
+        if (!document.hidden && navigator.onLine) fetchFromServer(true);
+      }, SYNC_INTERVAL_MS);
+
+      /* ---------- Fatal error fallback ---------- */
+      const handleFatal = () => {
+        if (!state.navItems.length && !state.serverReady) {
+          state.serverReady = true;
+          dismissSplashNow();
+          renderSystemError('network');
+        }
+      };
+      window.addEventListener('error', handleFatal);
+      window.addEventListener('unhandledrejection', handleFatal);
+
+      /* ---------- Service Worker Registration ---------- */
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then((reg) => {
+              state.swRegistration = reg;
+              reg.addEventListener('updatefound', () => {
+                const next = reg.installing;
+                if (!next) return;
+                next.addEventListener('statechange', () => {
+                  if (next.state === 'installed' && navigator.serviceWorker.controller) {
+                    next.postMessage({ type: 'SKIP_WAITING' });
+                  }
+                });
+              });
+            })
+            .catch(() => {});
+        });
+      }
+
+      /* ---------- Init ---------- */
+      applyAdminSettings({ ...DEFAULT_ADMIN_SETTINGS });
+      renderInitialLoading();
+      fetchFromServer(false);
+    })();
+  </script>
+</body>
+</html>
