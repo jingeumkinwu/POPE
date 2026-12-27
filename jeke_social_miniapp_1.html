@@ -1208,9 +1208,15 @@
 			submitPost() {
 				const text = (document.getElementById('new-post-text')?.value || '').trim();
 				const post = {
-					author: AppState.userProfile.name, handle: AppState.userProfile.handle,
-					initials: AppState.userProfile.initials, time: 'Just now', type: this.activeType,
-					text, title: document.getElementById('new-post-media-title')?.value || '',
+					id: 'local_' + Date.now(),
+					author: AppState.userProfile.name || 'You',
+					handle: AppState.userProfile.handle || '@jeke_member',
+					initials: AppState.userProfile.initials || 'ME',
+					time: 'Just now',
+					createdAt: Date.now(),
+					type: this.activeType,
+					text,
+					title: document.getElementById('new-post-media-title')?.value || '',
 					codeLang: document.getElementById('new-post-code-lang')?.value || 'html',
 					codeContent: document.getElementById('new-post-code-content')?.value || '',
 					miniappName: document.getElementById('new-miniapp-name')?.value || 'Untitled Miniapp',
@@ -1219,20 +1225,43 @@
 					liveTitle: document.getElementById('new-live-title')?.value || 'Live Now',
 					files: [...this.attachedFiles],
 					likes: 0, liked: false, reposts: 0, reposted: false, comments: [], deleted: false,
+					isMine: true,
 					privacy: this.privacyOptions[this.privacyIdx]
 				};
-				if (!text && !post.codeContent && !post.files.length && post.type === 'text') {
-					showToast('Please write something first'); return;
+
+				const hasContent = text || post.codeContent || post.files.length > 0 || post.type === 'miniapp' || post.type === 'live';
+				if (!hasContent) {
+					showToast('Please write something first');
+					return;
 				}
+
+				const finalizeLocalPost = (toastMsg) => {
+					AppState.posts.unshift(post);
+					this.attachedFiles = [];
+					const previewBox = document.getElementById('file-preview-container');
+					if (previewBox) { previewBox.innerHTML = ''; previewBox.classList.add('hidden'); }
+					this.closeCreateModal();
+					PostsLogic.renderAll();
+					if (typeof ExploreLogic !== 'undefined') ExploreLogic.render();
+					showToast(toastMsg);
+				};
+
 				if (window.JekeRealAuth && AppState.authUser) {
-					window.JekeRealAuth.createPost(post)
+					// Firestore ไม่รองรับ blob URL จาก createObjectURL ข้ามเครื่อง จึงตัด files ออกก่อนส่งคลาวด์
+					const cloudPayload = { ...post, files: [] };
+					delete cloudPayload.id;
+					window.JekeRealAuth.createPost(cloudPayload)
 						.then(() => {
+							this.attachedFiles = [];
 							this.closeCreateModal();
-							showToast('Post published!');
+							showToast('Post published to Cloud!');
 						})
-						.catch((err) => showToast('Failed to post: ' + err.message));
+						.catch((err) => {
+							console.warn('Cloud post failed, saving locally:', err);
+							finalizeLocalPost('Posted locally (check Firestore Rules)');
+						});
 				} else {
-					showToast('Please sign in to publish real posts.');
+					finalizeLocalPost('Post published!');
 				}
 			},
 			toggleMenu(e, id) {
@@ -1366,6 +1395,16 @@
 					mediaHTML = `<pre class="bg-zinc-900 text-zinc-100 rounded-2xl p-3 text-[11px] font-mono overflow-x-auto"><code>${escapeHTML(p.codeContent || '')}</code></pre>`;
 				} else if (p.type === 'live') {
 					mediaHTML = `<div class="bg-red-500 text-white rounded-2xl p-4 flex items-center justify-between"><span class="font-bold text-sm">LIVE: ${escapeHTML(p.liveTitle || 'Broadcast')}</span><span class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full">ON AIR</span></div>`;
+				} else if (Array.isArray(p.files) && p.files.length > 0) {
+					mediaHTML = `<div class="grid grid-cols-1 gap-2">${p.files.map(f => {
+						if ((f.type || '').startsWith('image/')) {
+							return `<img src="${escapeHTML(f.url)}" alt="${escapeHTML(f.name)}" class="w-full max-h-80 object-cover rounded-2xl bg-gray-100">`;
+						}
+						if ((f.type || '').startsWith('video/')) {
+							return `<video src="${escapeHTML(f.url)}" controls class="w-full max-h-80 rounded-2xl bg-black"></video>`;
+						}
+						return `<div class="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 truncate">${escapeHTML(f.name || 'Attachment')}</div>`;
+					}).join('')}</div>`;
 				}
 				const formattedText = escapeHTML(p.text || '').replace(/(#\w+)/g, `<button type="button" onclick="searchTag('$1')" class="text-blue-600 font-semibold hover:underline">$1</button>`);
 				return `
