@@ -820,6 +820,12 @@
 					const postRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'posts', String(postId));
 					await updateDoc(postRef, patch);
 				},
+				async deletePostForever(postId) {
+					const user = fbAuth.currentUser;
+					if (!user || user.isAnonymous || !postId) return;
+					const postRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'posts', String(postId));
+					await deleteDoc(postRef);
+				},
 				async createStory(storyData) {
 					const user = fbAuth.currentUser;
 					if (!user || user.isAnonymous) return null;
@@ -1232,7 +1238,8 @@
 			toggleMenu(e, id) {
 				e.stopPropagation();
 				if (!AuthLogic.requireAuth('use post options')) return;
-				this.openMenuPostId = this.openMenuPostId === id ? null : id;
+				const sid = String(id);
+				this.openMenuPostId = String(this.openMenuPostId) === sid ? null : sid;
 				this.renderAll();
 			},
 			toggleLike(id) {
@@ -1260,42 +1267,58 @@
 			},
 			toggleSave(id) {
 				if (!AuthLogic.requireAuth('save posts')) return;
-				const idx = AppState.savedPostIds.indexOf(id);
+				const sid = String(id);
+				const idx = AppState.savedPostIds.map(String).indexOf(sid);
 				if (idx >= 0) AppState.savedPostIds.splice(idx, 1);
-				else AppState.savedPostIds.push(id);
+				else AppState.savedPostIds.push(sid);
 				AppState.save(); this.renderAll();
 				showToast(idx >= 0 ? 'Removed from saved' : 'Saved post');
 			},
 			hidePost(id) {
-				if (!AppState.hiddenPostIds.includes(id)) AppState.hiddenPostIds.push(id);
+				const sid = String(id);
+				if (!AppState.hiddenPostIds.map(String).includes(sid)) AppState.hiddenPostIds.push(sid);
 				this.openMenuPostId = null; AppState.save(); this.renderAll(); showToast('Post hidden');
 			},
 			blockUser(author) {
 				if (!AppState.blockedUsers.includes(author)) AppState.blockedUsers.push(author);
 				this.openMenuPostId = null; AppState.save(); this.renderAll(); showToast(`Blocked ${author}`);
 			},
-			openDeleteModal(id) { this.pendingDeleteId = id; this.openMenuPostId = null; document.getElementById('delete-modal')?.classList.remove('hidden'); },
+			openDeleteModal(id) { this.pendingDeleteId = String(id); this.openMenuPostId = null; document.getElementById('delete-modal')?.classList.remove('hidden'); },
 			closeDeleteModal() { document.getElementById('delete-modal')?.classList.add('hidden'); },
 			confirmDeletePost() {
-				const p = AppState.posts.find(x => x.id === this.pendingDeleteId);
-				if (p) p.deleted = true;
+				const p = AppState.posts.find(x => String(x.id) === String(this.pendingDeleteId));
+				if (p) {
+					p.deleted = true;
+					if (window.JekeRealAuth && AppState.authUser) {
+						window.JekeRealAuth.updatePost(p.id, { deleted: true }).catch(() => {});
+					}
+				}
 				this.closeDeleteModal(); AppState.save(); this.renderAll(); showToast('Moved to trash');
 			},
 			restorePost(id) {
-				const p = AppState.posts.find(x => x.id === id);
-				if (p) p.deleted = false;
+				const p = AppState.posts.find(x => String(x.id) === String(id));
+				if (p) {
+					p.deleted = false;
+					if (window.JekeRealAuth && AppState.authUser) {
+						window.JekeRealAuth.updatePost(p.id, { deleted: false }).catch(() => {});
+					}
+				}
 				AppState.save(); this.renderAll(); showToast('Post restored');
 			},
 			deleteForever(id) {
-				AppState.posts = AppState.posts.filter(x => x.id !== id);
+				const sid = String(id);
+				if (window.JekeRealAuth && AppState.authUser) {
+					window.JekeRealAuth.deletePostForever(sid).catch(() => {});
+				}
+				AppState.posts = AppState.posts.filter(x => String(x.id) !== sid);
 				AppState.save(); this.renderAll(); showToast('Deleted forever');
 			},
-			openReportModal(id) { this.pendingReportId = id; this.openMenuPostId = null; document.getElementById('report-modal')?.classList.remove('hidden'); },
+			openReportModal(id) { this.pendingReportId = String(id); this.openMenuPostId = null; document.getElementById('report-modal')?.classList.remove('hidden'); },
 			closeReportModal() { document.getElementById('report-modal')?.classList.add('hidden'); },
 			submitReport(reason) { this.closeReportModal(); showToast(`Reported: ${reason}`); },
 			openMiniapp(id) {
 				if (!AuthLogic.requireAuth('open miniapps')) return;
-				const p = AppState.posts.find(x => x.id === id);
+				const p = AppState.posts.find(x => String(x.id) === String(id));
 				if (!p) return;
 				document.getElementById('miniapp-modal-title').innerText = p.miniappName || 'Miniapp';
 				const frame = document.getElementById('miniapp-iframe');
@@ -1305,13 +1328,13 @@
 			},
 			openCommentsModal(id) {
 				if (!AuthLogic.requireAuth('comment')) return;
-				this.activeCommentsPostId = id;
+				this.activeCommentsPostId = String(id);
 				this.renderComments();
 				document.getElementById('comments-modal')?.classList.remove('hidden');
 			},
 			closeCommentsModal() { document.getElementById('comments-modal')?.classList.add('hidden'); },
 			renderComments() {
-				const p = AppState.posts.find(x => x.id === this.activeCommentsPostId);
+				const p = AppState.posts.find(x => String(x.id) === String(this.activeCommentsPostId));
 				const list = document.getElementById('comments-list');
 				if (!p || !list) return;
 				list.innerHTML = (p.comments || []).length
@@ -1321,24 +1344,28 @@
 			submitComment() {
 				const inp = document.getElementById('comment-input');
 				const text = (inp?.value || '').trim();
-				const p = AppState.posts.find(x => x.id === this.activeCommentsPostId);
+				const p = AppState.posts.find(x => String(x.id) === String(this.activeCommentsPostId));
 				if (!text || !p) return;
 				p.comments = p.comments || [];
-				p.comments.push({ author: AppState.userProfile.name, text });
+				p.comments.push({ author: AppState.userProfile.name, text, createdAt: Date.now() });
 				inp.value = '';
+				if (window.JekeRealAuth && AppState.authUser) {
+					window.JekeRealAuth.updatePost(p.id, { comments: p.comments }).catch(() => {});
+				}
 				AppState.save(); this.renderComments(); this.renderAll();
 			},
 			createCardHTML(p, isTrash = false) {
-				const saved = AppState.savedPostIds.includes(p.id);
+				const pid = escapeHTML(String(p.id));
+				const saved = AppState.savedPostIds.map(String).includes(String(p.id));
 				const isFollowing = AppState.following.includes(p.author);
-				const menuOpen = this.openMenuPostId === p.id;
+				const menuOpen = String(this.openMenuPostId) === String(p.id);
 				let mediaHTML = '';
 				if (p.type === 'miniapp') {
-					mediaHTML = `<div onclick="PostsLogic.openMiniapp(${p.id})" class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-4 cursor-pointer hover:opacity-95 transition-opacity"><p class="text-[10px] font-bold uppercase tracking-wider opacity-75">JEKE MINIAPP</p><p class="text-lg font-black mt-1">${escapeHTML(p.miniappName || 'Miniapp')}</p><p class="text-xs opacity-80">${escapeHTML(p.miniappTagline || '')}</p></div>`;
+					mediaHTML = `<div onclick="PostsLogic.openMiniapp('${pid}')" class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-4 cursor-pointer hover:opacity-95 transition-opacity"><p class="text-[10px] font-bold uppercase tracking-wider opacity-75">JEKE MINIAPP</p><p class="text-lg font-black mt-1">${escapeHTML(p.miniappName || 'Miniapp')}</p><p class="text-xs opacity-80">${escapeHTML(p.miniappTagline || '')}</p></div>`;
 				} else if (p.type === 'code') {
 					mediaHTML = `<pre class="bg-zinc-900 text-zinc-100 rounded-2xl p-3 text-[11px] font-mono overflow-x-auto"><code>${escapeHTML(p.codeContent || '')}</code></pre>`;
 				} else if (p.type === 'live') {
-					mediaHTML = `<div class="bg-red-500 text-white rounded-2xl p-4 flex items-center justify-between"><span class="font-bold text-sm">🔴 LIVE: ${escapeHTML(p.liveTitle || 'Broadcast')}</span><span class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full">ON AIR</span></div>`;
+					mediaHTML = `<div class="bg-red-500 text-white rounded-2xl p-4 flex items-center justify-between"><span class="font-bold text-sm">LIVE: ${escapeHTML(p.liveTitle || 'Broadcast')}</span><span class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full">ON AIR</span></div>`;
 				}
 				const formattedText = escapeHTML(p.text || '').replace(/(#\w+)/g, `<button type="button" onclick="searchTag('$1')" class="text-blue-600 font-semibold hover:underline">$1</button>`);
 				return `
@@ -1353,25 +1380,27 @@
 						</div>
 						<div class="flex items-center gap-1 relative">
 							${!p.isMine && !isTrash ? `<button type="button" onclick="SocialLogic.toggleFollow('${escapeHTML(p.author)}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isFollowing ? 'bg-gray-200 text-gray-700' : 'bg-black text-white'}">${isFollowing ? 'Following' : 'Follow'}</button>` : ''}
-							${isTrash ? `<button type="button" onclick="PostsLogic.restorePost(${p.id})" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Restore</button><button type="button" onclick="PostsLogic.deleteForever(${p.id})" class="px-2.5 py-1 rounded-full bg-red-100 text-red-600 text-[10px] font-bold">Delete</button>` : `<button type="button" onclick="PostsLogic.toggleMenu(event,${p.id})" class="p-1.5 rounded-full hover:bg-gray-200 text-gray-500"><i data-lucide="more-vertical" class="w-4 h-4"></i></button>`}
+							${isTrash ? `<button type="button" onclick="PostsLogic.restorePost('${pid}')" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Restore</button><button type="button" onclick="PostsLogic.deleteForever('${pid}')" class="px-2.5 py-1 rounded-full bg-red-100 text-red-600 text-[10px] font-bold">Delete</button>` : `<button type="button" onclick="PostsLogic.toggleMenu(event,'${pid}')" class="p-1.5 rounded-full hover:bg-gray-200 text-gray-500"><i data-lucide="more-vertical" class="w-4 h-4"></i></button>`}
 							${menuOpen ? `<div onclick="event.stopPropagation()" class="absolute right-0 top-8 w-40 bg-white border border-gray-200 rounded-2xl shadow-xl py-1.5 z-20 text-xs font-semibold">
-								<button type="button" onclick="PostsLogic.toggleSave(${p.id});PostsLogic.openMenuPostId=null;PostsLogic.renderAll()" class="w-full text-left px-3.5 py-2 hover:bg-gray-50">${saved ? 'Unsave' : 'Save post'}</button>
-								${p.isMine ? `<button type="button" onclick="PostsLogic.openDeleteModal(${p.id})" class="w-full text-left px-3.5 py-2 text-red-600 hover:bg-red-50">Delete</button>` : `<button type="button" onclick="PostsLogic.hidePost(${p.id})" class="w-full text-left px-3.5 py-2 hover:bg-gray-50">Hide post</button><button type="button" onclick="PostsLogic.blockUser('${escapeHTML(p.author)}')" class="w-full text-left px-3.5 py-2 text-red-600 hover:bg-red-50">Block user</button><button type="button" onclick="PostsLogic.openReportModal(${p.id})" class="w-full text-left px-3.5 py-2 text-amber-600 hover:bg-amber-50">Report</button>`}
+								<button type="button" onclick="PostsLogic.toggleSave('${pid}');PostsLogic.openMenuPostId=null;PostsLogic.renderAll()" class="w-full text-left px-3.5 py-2 hover:bg-gray-50">${saved ? 'Unsave' : 'Save post'}</button>
+								${p.isMine ? `<button type="button" onclick="PostsLogic.openDeleteModal('${pid}')" class="w-full text-left px-3.5 py-2 text-red-600 hover:bg-red-50">Delete</button>` : `<button type="button" onclick="PostsLogic.hidePost('${pid}')" class="w-full text-left px-3.5 py-2 hover:bg-gray-50">Hide post</button><button type="button" onclick="PostsLogic.blockUser('${escapeHTML(p.author)}')" class="w-full text-left px-3.5 py-2 text-red-600 hover:bg-red-50">Block user</button><button type="button" onclick="PostsLogic.openReportModal('${pid}')" class="w-full text-left px-3.5 py-2 text-amber-600 hover:bg-amber-50">Report</button>`}
 							</div>` : ''}
 						</div>
 					</div>
 					<p class="text-sm leading-relaxed text-gray-800">${formattedText}</p>
 					${mediaHTML}
 					${!isTrash ? `<div class="flex items-center justify-between pt-1 text-gray-500 text-xs font-semibold">
-						<button type="button" onclick="PostsLogic.toggleLike(${p.id})" class="flex items-center gap-1 ${p.liked ? 'text-red-500' : 'hover:text-black'}"><i data-lucide="heart" class="w-4 h-4"></i><span>${p.likes || 0}</span></button>
-						<button type="button" onclick="PostsLogic.openCommentsModal(${p.id})" class="flex items-center gap-1 hover:text-black"><i data-lucide="message-circle" class="w-4 h-4"></i><span>${p.comments?.length || 0}</span></button>
-						<button type="button" onclick="PostsLogic.toggleRepost(${p.id})" class="flex items-center gap-1 ${p.reposted ? 'text-emerald-600' : 'hover:text-black'}"><i data-lucide="repeat-2" class="w-4 h-4"></i><span>${p.reposts || 0}</span></button>
-						<button type="button" onclick="PostsLogic.toggleSave(${p.id})" class="${saved ? 'text-black' : 'hover:text-black'}"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
+						<button type="button" onclick="PostsLogic.toggleLike('${pid}')" class="flex items-center gap-1 ${p.liked ? 'text-red-500' : 'hover:text-black'}"><i data-lucide="heart" class="w-4 h-4"></i><span>${p.likes || 0}</span></button>
+						<button type="button" onclick="PostsLogic.openCommentsModal('${pid}')" class="flex items-center gap-1 hover:text-black"><i data-lucide="message-circle" class="w-4 h-4"></i><span>${p.comments?.length || 0}</span></button>
+						<button type="button" onclick="PostsLogic.toggleRepost('${pid}')" class="flex items-center gap-1 ${p.reposted ? 'text-emerald-600' : 'hover:text-black'}"><i data-lucide="repeat-2" class="w-4 h-4"></i><span>${p.reposts || 0}</span></button>
+						<button type="button" onclick="PostsLogic.toggleSave('${pid}')" class="${saved ? 'text-black' : 'hover:text-black'}"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
 					</div>` : ''}
 				</article>`;
 			},
 			renderAll() {
-				const visible = AppState.posts.filter(p => !p.deleted && !AppState.hiddenPostIds.includes(p.id) && !AppState.blockedUsers.includes(p.author));
+				const hiddenSet = new Set(AppState.hiddenPostIds.map(String));
+				const savedSet = new Set(AppState.savedPostIds.map(String));
+				const visible = AppState.posts.filter(p => !p.deleted && !hiddenSet.has(String(p.id)) && !AppState.blockedUsers.includes(p.author));
 				let feed = visible;
 				if (this.activeFeed === 'foryou') feed = AlgorithmLogic.rankFeed(visible);
 				else if (this.activeFeed === 'following') feed = visible.filter(p => AppState.following.includes(p.author) || p.isMine);
@@ -1381,7 +1410,7 @@
 				if (homeEl) homeEl.innerHTML = feed.length ? feed.map(p => this.createCardHTML(p)).join('') : `<p class="text-center text-xs text-gray-400 py-10">No posts here yet.</p>`;
 
 				const mine = visible.filter(p => p.isMine);
-				const saved = visible.filter(p => AppState.savedPostIds.includes(p.id));
+				const saved = visible.filter(p => savedSet.has(String(p.id)));
 				const trash = AppState.posts.filter(p => p.deleted);
 				document.getElementById('profile-post-count').innerText = mine.length;
 				document.getElementById('profile-saved-count').innerText = saved.length;
@@ -1399,6 +1428,9 @@
 		const StoriesLogic = {
 			selectedBg: 'bg-gradient-to-br from-zinc-900 to-black',
 			activeIdx: 0,
+			isPaused: false,
+			timer: null,
+			progress: 0,
 			setBg(bg) {
 				this.selectedBg = bg;
 				this.updatePreview();
@@ -1419,7 +1451,7 @@
 				const bar = document.getElementById('stories-bar');
 				if (!bar) return;
 				bar.innerHTML = `<button type="button" onclick="StoriesLogic.openStoryCreateModal()" class="flex flex-col items-center gap-1 flex-shrink-0"><div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center text-gray-500"><i data-lucide="plus" class="w-5 h-5"></i></div><span class="text-[11px] text-gray-500">Story</span></button>` +
-					AppState.stories.map((s, i) => `<button type="button" onclick="StoriesLogic.openStory(${i})" class="flex flex-col items-center gap-1 flex-shrink-0"><div class="p-[2px] rounded-full ${s.viewed ? 'bg-gray-300' : 'bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-500'}"><div class="w-13 h-13 w-[52px] h-[52px] rounded-full bg-black text-white flex items-center justify-center text-xs font-bold border-2 border-white">${escapeHTML(s.initials || 'ST')}</div></div><span class="text-[11px] text-gray-700 truncate max-w-[56px]">${escapeHTML(s.author.split(' ')[0])}</span></button>`).join('');
+					AppState.stories.map((s, i) => `<button type="button" onclick="StoriesLogic.openStory(${i})" class="flex flex-col items-center gap-1 flex-shrink-0"><div class="p-[2px] rounded-full ${s.viewed ? 'bg-gray-300' : 'bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-500'}"><div class="w-[52px] h-[52px] rounded-full bg-black text-white flex items-center justify-center text-xs font-bold border-2 border-white">${escapeHTML(s.initials || 'ST')}</div></div><span class="text-[11px] text-gray-700 truncate max-w-[56px]">${escapeHTML((s.author || 'User').split(' ')[0])}</span></button>`).join('');
 				if (typeof lucide !== 'undefined') lucide.createIcons();
 			},
 			handleProfileAvatarClick() { if (AppState.stories.length) this.openStory(0); else this.openStoryCreateModal(); },
@@ -1454,26 +1486,91 @@
 					showToast('Please sign in to share a story.');
 				}
 			},
+			startProgress() {
+				clearInterval(this.timer);
+				this.progress = 0;
+				this.isPaused = false;
+				const pauseBtn = document.getElementById('story-pause-btn');
+				if (pauseBtn) pauseBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i>`;
+				this.timer = setInterval(() => {
+					if (this.isPaused) return;
+					this.progress += 2;
+					const fill = document.getElementById(`story-prog-fill-${this.activeIdx}`);
+					if (fill) fill.style.width = `${Math.min(100, this.progress)}%`;
+					if (this.progress >= 100) {
+						clearInterval(this.timer);
+						this.nextStory();
+					}
+				}, 100);
+			},
 			openStory(idx) {
 				if (!AuthLogic.requireAuth('view stories')) return;
 				const s = AppState.stories[idx];
 				if (!s) return;
-				this.activeIdx = idx; s.viewed = true;
-				document.getElementById('story-viewer-author').innerText = s.author;
-				document.getElementById('story-viewer-avatar').innerText = s.initials;
-				document.getElementById('story-viewer-time').innerText = s.time;
-				document.getElementById('story-viewer-content').innerHTML = `<div class="w-full h-full max-h-[65dvh] rounded-3xl ${s.bg} flex items-center justify-center p-8 text-center text-2xl font-bold">${escapeHTML(s.text)}</div>`;
+				this.activeIdx = idx;
+				s.viewed = true;
+				const isMine = Boolean(AppState.authUser && s.authorUid && s.authorUid === AppState.authUser.uid);
+				const bars = document.getElementById('story-progress-bars');
+				if (bars) {
+					bars.innerHTML = AppState.stories.map((_, i) => `
+						<div class="h-0.5 flex-1 bg-white/30 rounded-full overflow-hidden">
+							<div id="story-prog-fill-${i}" class="h-full bg-white transition-all duration-100" style="width:${i < idx ? '100%' : '0%'}"></div>
+						</div>
+					`).join('');
+				}
+				document.getElementById('story-viewer-author').innerText = s.author || 'User';
+				document.getElementById('story-viewer-avatar').innerText = s.initials || 'ST';
+				document.getElementById('story-viewer-time').innerText = s.time || 'Just now';
+				const viewsEl = document.getElementById('story-viewer-views');
+				if (viewsEl) {
+					viewsEl.classList.toggle('hidden', !isMine);
+					const span = viewsEl.querySelector('span');
+					if (span) span.innerText = s.views || 0;
+				}
+				document.getElementById('story-delete-btn')?.classList.toggle('hidden', !isMine);
+				document.getElementById('story-viewer-content').innerHTML = `<div class="w-full h-full max-h-[65dvh] rounded-3xl ${s.bg || 'bg-zinc-900'} flex items-center justify-center p-8 text-center text-2xl font-bold">${escapeHTML(s.text)}</div>`;
 				document.getElementById('story-viewer-modal')?.classList.remove('hidden');
+				this.startProgress();
 				this.renderBar();
+				if (typeof lucide !== 'undefined') lucide.createIcons();
 			},
-			closeStoryViewer() { document.getElementById('story-viewer-modal')?.classList.add('hidden'); },
+			closeStoryViewer() {
+				clearInterval(this.timer);
+				document.getElementById('story-viewer-modal')?.classList.add('hidden');
+			},
 			nextStory() { if (this.activeIdx < AppState.stories.length - 1) this.openStory(this.activeIdx + 1); else this.closeStoryViewer(); },
-			prevStory() { if (this.activeIdx > 0) this.openStory(this.activeIdx - 1); },
-			togglePause() { showToast('Paused/Resumed'); },
-			deleteActiveStory() { AppState.stories.splice(this.activeIdx, 1); this.closeStoryViewer(); this.renderBar(); AppState.save(); },
+			prevStory() { if (this.activeIdx > 0) this.openStory(this.activeIdx - 1); else this.openStory(0); },
+			togglePause() {
+				this.isPaused = !this.isPaused;
+				const pauseBtn = document.getElementById('story-pause-btn');
+				if (pauseBtn) pauseBtn.innerHTML = `<i data-lucide="${this.isPaused ? 'play' : 'pause'}" class="w-4 h-4"></i>`;
+				if (typeof lucide !== 'undefined') lucide.createIcons();
+			},
+			deleteActiveStory() {
+				const s = AppState.stories[this.activeIdx];
+				if (!s) return;
+				if (window.JekeRealAuth && AppState.authUser && s.id) {
+					window.JekeRealAuth.deleteStory(s.id).catch(() => {});
+				}
+				AppState.stories.splice(this.activeIdx, 1);
+				this.closeStoryViewer();
+				this.renderBar();
+				showToast('Story deleted');
+			},
 			toggleLike() { const s = AppState.stories[this.activeIdx]; if (s) { s.liked = !s.liked; showToast(s.liked ? 'Liked story!' : 'Unliked'); } },
 			sendReply() { const inp = document.getElementById('story-reply-input'); if (inp?.value.trim()) { showToast('Reply sent!'); inp.value = ''; } },
-			sendQuickReact(emoji) { showToast(`Reacted ${emoji}`); }
+			sendQuickReact(emoji) {
+				const layer = document.getElementById('story-emoji-layer');
+				if (layer) {
+					const span = document.createElement('span');
+					span.innerText = emoji;
+					span.className = 'absolute bottom-20 text-3xl animate-float-heart';
+					span.style.left = `${20 + Math.random() * 60}%`;
+					layer.appendChild(span);
+					setTimeout(() => span.remove(), 1450);
+				}
+				showToast(`Reacted ${emoji}`);
+			}
 		};
 
 		const SocialLogic = {
