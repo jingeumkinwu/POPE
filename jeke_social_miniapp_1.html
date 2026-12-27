@@ -177,7 +177,7 @@
 						<span>Sign In</span>
 					</button>
 				</div>
-				<button type="button" onclick="openAdminConsole()" class="w-full py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-sm">
+				<button type="button" id="admin-console-btn" onclick="openAdminConsole()" class="hidden w-full py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-sm">
 					<i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
 					<span>Admin Console (Dev Mode)</span>
 				</button>
@@ -717,6 +717,7 @@
 	<script>
 		// ===== Security & Member Config =====
 		const DEFAULT_FOLLOW_HANDLES = ['@jingeumkinwu', '@jekeplatform'];
+		const ADMIN_EMAILS = ['jingeumkinwu@gmail.com', 'jekeplatform@gmail.com'];
 		const ALLOWED_BRIDGE_ORIGINS = [window.location.origin];
 		let authUser = null;
 		let authMode = 'signin';
@@ -767,6 +768,18 @@
 		};
 		let isDarkMode = false;
 		let currentHomeFeed = 'foryou';
+		let editingPostId = null;
+		let deletingPostId = null;
+		let reportingPostId = null;
+		let activeCommentPostId = null;
+		let selectedPostType = 'text';
+		let selectedFiles = [];
+		let detectedLink = null;
+
+		function isCurrentUserAdmin() {
+			const email = (authUser?.email || '').trim().toLowerCase();
+			return Boolean(email && ADMIN_EMAILS.includes(email));
+		}
 
 		function requireAuth(actionLabel = 'continue') {
 			if (!authUser) {
@@ -796,6 +809,8 @@
 			authUser = user || null;
 			const headerBtn = document.getElementById('header-auth-btn');
 			const profileBtn = document.getElementById('profile-auth-action-btn');
+			const adminBtn = document.getElementById('admin-console-btn');
+			if (adminBtn) adminBtn.classList.toggle('hidden', !isCurrentUserAdmin());
 			if (authUser) {
 				const name = authUser.displayName || (authUser.email ? authUser.email.split('@')[0] : 'JEKE User');
 				userProfile.name = name;
@@ -1168,6 +1183,10 @@
 
 		// ===== Admin Console (Full System Control) =====
 		function openAdminConsole() {
+			if (!isCurrentUserAdmin()) {
+				showToast('Access denied: Admin only');
+				return;
+			}
 			document.getElementById('admin-modal')?.classList.remove('hidden');
 			switchAdminTab(currentAdminTab || 'overview');
 			if (typeof lucide !== 'undefined') lucide.createIcons();
