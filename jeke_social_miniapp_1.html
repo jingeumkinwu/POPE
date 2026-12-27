@@ -58,6 +58,7 @@
 		<header id="app-header" class="absolute top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 h-16 flex items-center justify-between transition-transform duration-300 ease-in-out">
 			<h1 class="text-2xl font-black tracking-tighter text-black select-none cursor-pointer" onclick="switchTab('home')">JEKE</h1>
 			<div class="flex items-center space-x-1.5">
+				<button type="button" id="header-auth-btn" onclick="openLoginModal()" class="px-2.5 py-1 rounded-full bg-black text-white text-[11px] font-bold hover:opacity-85 transition-opacity">Sign In</button>
 				<button type="button" id="theme-toggle-btn" onclick="toggleDarkMode()" class="p-1.5 text-black hover:bg-gray-100 rounded-full transition-colors" title="Dark Mode">
 					<i data-lucide="moon" class="w-5 h-5 stroke-[2]"></i>
 				</button>
@@ -165,6 +166,17 @@
 						<span data-i18n="manageFriends">Friends</span>
 					</button>
 				</div>
+				<!-- Security & Account Actions -->
+				<div class="grid grid-cols-2 gap-2">
+					<button type="button" onclick="openBlockedUsersModal()" class="w-full py-2 rounded-2xl bg-gray-50 border border-gray-200 hover:bg-gray-100 text-[11px] font-semibold text-gray-700 flex items-center justify-center gap-1.5 transition-colors">
+						<i data-lucide="shield" class="w-3.5 h-3.5"></i>
+						<span>Blocked (<span id="profile-blocked-count">0</span>)</span>
+					</button>
+					<button type="button" id="profile-auth-action-btn" onclick="openLoginModal()" class="w-full py-2 rounded-2xl bg-red-50 border border-red-100 hover:bg-red-100 text-[11px] font-semibold text-red-600 flex items-center justify-center gap-1.5 transition-colors">
+						<i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+						<span>Sign In</span>
+					</button>
+				</div>
 				<div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-2xl text-xs font-semibold">
 					<button type="button" data-subtab="mine" onclick="switchProfileSubTab('mine')" class="profile-sub-btn py-2 rounded-xl bg-black text-white transition-colors">Posts</button>
 					<button type="button" data-subtab="saved" onclick="switchProfileSubTab('saved')" class="profile-sub-btn py-2 rounded-xl text-gray-600 transition-colors">Saved (<span id="profile-saved-count">0</span>)</button>
@@ -194,6 +206,56 @@
 				<i data-lucide="user" class="w-6 h-6"></i>
 			</button>
 		</nav>
+
+		<!-- Login / Sign Up Modal (Email/Password & Google Only) -->
+		<div id="login-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeLoginModal()">
+			<div class="bg-white w-full max-w-[360px] rounded-[28px] shadow-2xl p-5 space-y-4">
+				<div class="flex items-start justify-between">
+					<div>
+						<h3 class="text-xl font-black tracking-tighter text-black">JEKE</h3>
+						<p class="text-xs text-gray-500">Sign in or create an account to continue</p>
+					</div>
+					<button type="button" onclick="closeLoginModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:text-black">
+						<i data-lucide="x" class="w-4 h-4"></i>
+					</button>
+				</div>
+
+				<div class="grid grid-cols-2 gap-1 bg-gray-100 p-1 rounded-2xl text-xs font-semibold">
+					<button type="button" id="auth-tab-signin" onclick="switchAuthTab('signin')" class="py-2 rounded-xl bg-black text-white transition-colors">Sign In</button>
+					<button type="button" id="auth-tab-signup" onclick="switchAuthTab('signup')" class="py-2 rounded-xl text-gray-600 transition-colors">Create Account</button>
+				</div>
+
+				<form id="auth-form" onsubmit="submitEmailAuth(event)" class="space-y-2.5">
+					<input id="auth-name-input" type="text" placeholder="Full Name" class="hidden w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
+					<input id="auth-email-input" type="email" required placeholder="Email address" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
+					<input id="auth-password-input" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
+					<p id="auth-error-msg" class="hidden text-xs text-red-500 font-medium"></p>
+					<button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-2xl bg-black hover:bg-gray-800 text-white text-sm font-bold transition-colors">Sign In</button>
+				</form>
+
+				<div class="flex items-center gap-2 text-[10px] font-semibold text-gray-400">
+					<div class="h-px bg-gray-200 flex-1"></div>
+					<span>OR</span>
+					<div class="h-px bg-gray-200 flex-1"></div>
+				</div>
+
+				<button type="button" onclick="signInWithGoogle()" class="w-full py-2.5 rounded-2xl bg-white border border-gray-200 hover:bg-gray-50 text-sm font-bold text-gray-800 flex items-center justify-center gap-2 transition-colors">
+					<svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+					<span>Continue with Google</span>
+				</button>
+			</div>
+		</div>
+
+		<!-- Blocked Users Modal -->
+		<div id="blocked-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeBlockedUsersModal()">
+			<div class="bg-white w-full max-w-[430px] h-[65dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
+				<div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+					<h3 class="font-bold text-base">Blocked Users</h3>
+					<button onclick="closeBlockedUsersModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+				</div>
+				<div id="blocked-users-list" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+			</div>
+		</div>
 
 		<!-- Create Post Modal -->
 		<div id="create-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeCreateModal()">
@@ -583,7 +645,58 @@
 		<div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-black text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 opacity-0 pointer-events-none transition-opacity duration-300"></div>
 	</div>
 
+	<!-- Firebase Real Authentication Module -->
+	<script type="module">
+		import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+		import {
+			getAuth,
+			createUserWithEmailAndPassword,
+			signInWithEmailAndPassword,
+			signInWithPopup,
+			GoogleAuthProvider,
+			signOut,
+			updateProfile,
+			onAuthStateChanged
+		} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+		const firebaseConfig = {
+			apiKey: "AIzaSyB5cYQ0cPh7QUFW_FQg-ob55xk74ccUTVw",
+			authDomain: "jeke-web-app.firebaseapp.com",
+			projectId: "jeke-web-app",
+			storageBucket: "jeke-web-app.firebasestorage.app",
+			messagingSenderId: "492602627017",
+			appId: "1:492602627017:web:3e5be30985813f31340e18"
+		};
+
+		try {
+			const app = initializeApp(firebaseConfig);
+			const auth = getAuth(app);
+			window.JekeRealAuth = {
+				auth,
+				createUserWithEmailAndPassword,
+				signInWithEmailAndPassword,
+				signInWithPopup,
+				GoogleAuthProvider,
+				signOut,
+				updateProfile
+			};
+			onAuthStateChanged(auth, (user) => {
+				if (typeof window.handleAuthUserChanged === 'function') {
+					window.handleAuthUserChanged(user);
+				}
+			});
+		} catch (err) {
+			console.warn('Firebase Auth init skipped:', err);
+		}
+	</script>
+
 	<script>
+		// ===== Security & Member Config =====
+		const DEFAULT_FOLLOW_HANDLES = ['@jingeumkinwu', '@jekeplatform'];
+		const ALLOWED_BRIDGE_ORIGINS = [window.location.origin];
+		let authUser = null;
+		let authMode = 'signin';
+
 		let selectedPostType = 'text';
 		let selectedFiles = [];
 		let detectedLink = null;
@@ -631,6 +744,160 @@
 		let isDarkMode = false;
 		let currentHomeFeed = 'foryou';
 
+		function requireAuth(actionLabel = 'continue') {
+			if (!authUser) {
+				openLoginModal();
+				showToast(`Please sign in to ${actionLabel}`);
+				return false;
+			}
+			return true;
+		}
+
+		function ensureDefaultFollows() {
+			let changed = false;
+			DEFAULT_FOLLOW_HANDLES.forEach(handle => {
+				if (!followingHandles.includes(handle)) {
+					followingHandles.push(handle);
+					changed = true;
+				}
+			});
+			if (changed) saveAppState();
+		}
+
+		function handleAuthUserChanged(user) {
+			authUser = user || null;
+			const headerBtn = document.getElementById('header-auth-btn');
+			const profileBtn = document.getElementById('profile-auth-action-btn');
+			if (authUser) {
+				const name = authUser.displayName || (authUser.email ? authUser.email.split('@')[0] : 'JEKE User');
+				userProfile.name = name;
+				userProfile.initials = name.slice(0, 2).toUpperCase();
+				if (authUser.email && (!userProfile.handle || userProfile.handle === '@jeke_member')) {
+					userProfile.handle = '@' + authUser.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_');
+				}
+				ensureDefaultFollows();
+				if (headerBtn) { headerBtn.innerText = 'Sign Out'; headerBtn.onclick = () => signOutUser(); headerBtn.className = 'px-2.5 py-1 rounded-full bg-gray-100 text-gray-800 text-[11px] font-bold hover:bg-gray-200 transition-colors'; }
+				if (profileBtn) { profileBtn.innerHTML = `<i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Sign Out</span>`; profileBtn.onclick = () => signOutUser(); }
+				closeLoginModal();
+			} else {
+				if (headerBtn) { headerBtn.innerText = 'Sign In'; headerBtn.onclick = () => openLoginModal(); headerBtn.className = 'px-2.5 py-1 rounded-full bg-black text-white text-[11px] font-bold hover:opacity-85 transition-opacity'; }
+				if (profileBtn) { profileBtn.innerHTML = `<i data-lucide="log-in" class="w-3.5 h-3.5"></i><span>Sign In</span>`; profileBtn.onclick = () => openLoginModal(); }
+			}
+			renderProfileHeader();
+			renderPosts();
+			if (typeof lucide !== 'undefined') lucide.createIcons();
+		}
+
+		function openLoginModal() {
+			const errEl = document.getElementById('auth-error-msg');
+			if (errEl) { errEl.innerText = ''; errEl.classList.add('hidden'); }
+			document.getElementById('login-modal')?.classList.remove('hidden');
+			if (typeof lucide !== 'undefined') lucide.createIcons();
+		}
+
+		function closeLoginModal() {
+			document.getElementById('login-modal')?.classList.add('hidden');
+		}
+
+		function switchAuthTab(mode) {
+			authMode = mode;
+			const isSignup = mode === 'signup';
+			document.getElementById('auth-tab-signin').className = !isSignup ? 'py-2 rounded-xl bg-black text-white transition-colors' : 'py-2 rounded-xl text-gray-600 transition-colors';
+			document.getElementById('auth-tab-signup').className = isSignup ? 'py-2 rounded-xl bg-black text-white transition-colors' : 'py-2 rounded-xl text-gray-600 transition-colors';
+			document.getElementById('auth-name-input').classList.toggle('hidden', !isSignup);
+			document.getElementById('auth-submit-btn').innerText = isSignup ? 'Create Account' : 'Sign In';
+		}
+
+		async function submitEmailAuth(e) {
+			e.preventDefault();
+			const errEl = document.getElementById('auth-error-msg');
+			errEl.classList.add('hidden');
+			const name = document.getElementById('auth-name-input').value.trim();
+			const email = document.getElementById('auth-email-input').value.trim();
+			const password = document.getElementById('auth-password-input').value;
+			if (!window.JekeRealAuth) { errEl.innerText = 'Auth service not ready.'; errEl.classList.remove('hidden'); return; }
+			try {
+				const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } = window.JekeRealAuth;
+				if (authMode === 'signup') {
+					const cred = await createUserWithEmailAndPassword(auth, email, password);
+					if (name) await updateProfile(cred.user, { displayName: name });
+					showToast('Account created & signed in');
+				} else {
+					await signInWithEmailAndPassword(auth, email, password);
+					showToast('Signed in successfully');
+				}
+			} catch (err) {
+				errEl.innerText = err.message || 'Authentication failed';
+				errEl.classList.remove('hidden');
+			}
+		}
+
+		async function signInWithGoogle() {
+			const errEl = document.getElementById('auth-error-msg');
+			errEl.classList.add('hidden');
+			if (!window.JekeRealAuth) { errEl.innerText = 'Auth service not ready.'; errEl.classList.remove('hidden'); return; }
+			try {
+				const { auth, signInWithPopup, GoogleAuthProvider } = window.JekeRealAuth;
+				await signInWithPopup(auth, new GoogleAuthProvider());
+				showToast('Signed in with Google');
+			} catch (err) {
+				errEl.innerText = err.message || 'Google sign-in failed';
+				errEl.classList.remove('hidden');
+			}
+		}
+
+		async function signOutUser() {
+			try {
+				if (window.JekeRealAuth) await window.JekeRealAuth.signOut(window.JekeRealAuth.auth);
+				authUser = null;
+				switchTab('home');
+				showToast('Signed out');
+			} catch (err) {
+				showToast('Failed to sign out');
+			}
+		}
+
+		function openBlockedUsersModal() {
+			if (!requireAuth('manage blocked users')) return;
+			document.getElementById('blocked-modal')?.classList.remove('hidden');
+			renderBlockedUsers();
+		}
+
+		function closeBlockedUsersModal() {
+			document.getElementById('blocked-modal')?.classList.add('hidden');
+		}
+
+		function unblockUser(author) {
+			blockedUsers = blockedUsers.filter(x => x !== author);
+			saveAppState();
+			renderBlockedUsers();
+			renderPosts();
+			showToast(`Unblocked ${author}`);
+		}
+
+		function renderBlockedUsers() {
+			const box = document.getElementById('blocked-users-list');
+			if (!box) return;
+			if (!blockedUsers.length) {
+				box.innerHTML = `<div class="text-center py-12 text-gray-400 text-sm">No blocked users</div>`;
+				return;
+			}
+			box.innerHTML = blockedUsers.map(name => `
+				<div class="bg-gray-50 border border-gray-100 rounded-2xl p-3 flex items-center justify-between">
+					<span class="text-sm font-bold text-gray-800">${escapeHTML(name)}</span>
+					<button type="button" onclick="unblockUser('${escapeHTML(name)}')" class="px-3 py-1.5 rounded-xl bg-black text-white text-xs font-semibold">Unblock</button>
+				</div>
+			`).join('');
+		}
+
+		// Miniapp postMessage Origin Allowlist guard
+		window.addEventListener('message', (event) => {
+			if (!ALLOWED_BRIDGE_ORIGINS.includes(event.origin) && event.origin !== 'null') return;
+			if (event.data?.type === 'JEKE_SUBAPP_READY') {
+				showToast('Miniapp connected securely');
+			}
+		});
+
 		const i18nMap = {
 			EN: {
 				feedForYou: 'For You',
@@ -662,6 +929,7 @@
 		};
 
 		function switchTab(tabName) {
+			if (tabName !== 'home' && !requireAuth(`open ${tabName}`)) return;
 			openMenuPostId = null;
 			['home', 'search', 'explore', 'profile'].forEach(tab => {
 				const el = document.getElementById(`tab-${tab}`);
@@ -741,11 +1009,13 @@
 
 		function togglePostMenu(postId, e) {
 			if (e) e.stopPropagation();
+			if (!requireAuth('open post options')) return;
 			openMenuPostId = (openMenuPostId === postId) ? null : postId;
 			renderPosts();
 		}
 
 		function toggleLike(postId) {
+			if (!requireAuth('like posts')) return;
 			const p = posts.find(x => x.id === postId);
 			if (!p) return;
 			p.isLiked = !p.isLiked;
@@ -755,6 +1025,7 @@
 		}
 
 		function toggleRepost(postId) {
+			if (!requireAuth('repost')) return;
 			const p = posts.find(x => x.id === postId);
 			if (!p) return;
 			p.isReposted = !p.isReposted;
@@ -765,6 +1036,7 @@
 		}
 
 		function toggleSavePost(postId) {
+			if (!requireAuth('save posts')) return;
 			openMenuPostId = null;
 			const idx = savedPostIds.indexOf(postId);
 			if (idx >= 0) { savedPostIds.splice(idx, 1); showToast('Removed from saved'); }
@@ -774,6 +1046,7 @@
 		}
 
 		function hidePost(postId) {
+			if (!requireAuth('hide posts')) return;
 			openMenuPostId = null;
 			if (!hiddenPostIds.includes(postId)) hiddenPostIds.push(postId);
 			saveAppState();
@@ -782,6 +1055,7 @@
 		}
 
 		function blockUser(author) {
+			if (!requireAuth('block users')) return;
 			openMenuPostId = null;
 			if (author && !blockedUsers.includes(author)) blockedUsers.push(author);
 			saveAppState();
@@ -790,6 +1064,7 @@
 		}
 
 		function openDeleteModal(postId) {
+			if (!requireAuth('delete posts')) return;
 			openMenuPostId = null;
 			deletingPostId = postId;
 			document.getElementById('delete-modal')?.classList.remove('hidden');
@@ -834,6 +1109,7 @@
 		}
 
 		function openReportModal(postId) {
+			if (!requireAuth('report posts')) return;
 			openMenuPostId = null;
 			reportingPostId = postId;
 			document.getElementById('report-modal')?.classList.remove('hidden');
@@ -919,6 +1195,7 @@
 		}
 
 		function searchTag(tag) {
+			if (!requireAuth('search tags')) return;
 			switchTab('search');
 			const inp = document.getElementById('search-input');
 			if (inp) inp.value = tag;
@@ -1015,6 +1292,7 @@
 		}
 
 		function switchHomeFeed(feed) {
+			if (feed !== 'foryou' && !requireAuth(`view ${feed} feed`)) return;
 			currentHomeFeed = feed;
 			document.querySelectorAll('.home-feed-btn').forEach(btn => {
 				const active = btn.dataset.feed === feed;
@@ -1037,8 +1315,10 @@
 			document.getElementById('profile-post-count').innerText = myPosts.length;
 			const followingEl = document.getElementById('profile-following-count');
 			const friendsEl = document.getElementById('profile-friends-count');
+			const blockedEl = document.getElementById('profile-blocked-count');
 			if (followingEl) followingEl.innerText = followingHandles.length;
 			if (friendsEl) friendsEl.innerText = friendsList.length;
+			if (blockedEl) blockedEl.innerText = blockedUsers.length;
 			document.getElementById('profile-posts').innerHTML = myPosts.length ? myPosts.map(createPostHTML).join('') : `<p class="text-center text-sm text-gray-400 py-6">${t('noMyPosts')}</p>`;
 
 			const saved = posts.filter(p => savedPostIds.includes(p.id));
@@ -1065,6 +1345,7 @@
 		}
 
 		function openFriendsModal(defaultTab = 'friends') {
+			if (!requireAuth('view friends')) return;
 			currentFriendsTab = defaultTab;
 			document.getElementById('friends-modal').classList.remove('hidden');
 			switchFriendsTab(currentFriendsTab);
@@ -1085,6 +1366,7 @@
 		}
 
 		function sendFriendRequest() {
+			if (!requireAuth('add friends')) return;
 			const nameEl = document.getElementById('add-friend-name');
 			const handleEl = document.getElementById('add-friend-handle');
 			const name = nameEl.value.trim();
@@ -1136,12 +1418,14 @@
 		}
 
 		function toggleFollowUser(handle, name) {
+			if (!requireAuth('follow users')) return;
 			if (followingHandles.includes(handle)) { followingHandles = followingHandles.filter(h => h !== handle); showToast(`Unfollowed ${name || handle}`); }
 			else { followingHandles.push(handle); showToast(`Following ${name || handle}`); }
 			saveAppState(); renderFriendsList(); renderPosts();
 		}
 
 		function startChatWithFriend(id) {
+			if (!requireAuth('send messages')) return;
 			const f = friendsList.find(x => x.id === id);
 			if (!f) return;
 			let thread = chatThreads.find(th => th.handle === f.handle);
@@ -1335,6 +1619,7 @@
 		}
 
 		function openCreateModal() {
+			if (!requireAuth('create a post')) return;
 			editingPostId = null;
 			document.getElementById('create-modal-title').innerText = t('createPostTitle');
 			document.getElementById('create-modal').classList.remove('hidden');
@@ -1347,6 +1632,7 @@
 		}
 
 		function openEditPost(id) {
+			if (!requireAuth('edit posts')) return;
 			openMenuPostId = null;
 			const p = posts.find(x => x.id === id);
 			if (!p) return;
@@ -1377,6 +1663,7 @@
 		}
 
 		function submitPost() {
+			if (!requireAuth('publish posts')) return;
 			const content = document.getElementById('new-post-text').value.trim();
 			const mediaTitle = document.getElementById('new-post-media-title').value.trim();
 			if (selectedPostType === 'live') {
@@ -1457,6 +1744,7 @@
 		}
 
 		async function joinLivePost(id) {
+			if (!requireAuth('join live streams')) return;
 			const p = posts.find(x => x.id === id);
 			if (!p) return;
 			activeLivePost = p;
@@ -1516,6 +1804,7 @@
 		}
 
 		function openCommentsModal(id) {
+			if (!requireAuth('comment on posts')) return;
 			activeCommentPostId = id; replyingToCommentId = null; commentMedia = null;
 			document.getElementById('reply-banner').classList.add('hidden');
 			document.getElementById('comment-media-preview').classList.add('hidden');
@@ -1593,7 +1882,7 @@
 			notifications.unshift({ id: Date.now(), text, time, unread: true });
 			document.getElementById('notif-unread-dot')?.classList.remove('hidden');
 		}
-		function openNotificationsModal() { document.getElementById('notifications-modal').classList.remove('hidden'); document.getElementById('notif-unread-dot')?.classList.add('hidden'); notifications.forEach(n => n.unread = false); saveAppState(); renderNotifications(); }
+		function openNotificationsModal() { if (!requireAuth('view notifications')) return; document.getElementById('notifications-modal').classList.remove('hidden'); document.getElementById('notif-unread-dot')?.classList.add('hidden'); notifications.forEach(n => n.unread = false); saveAppState(); renderNotifications(); }
 		function closeNotificationsModal() { document.getElementById('notifications-modal').classList.add('hidden'); }
 		function clearAllNotifications() { notifications = []; saveAppState(); renderNotifications(); showToast('Notifications cleared'); }
 		function renderNotifications() {
@@ -1602,6 +1891,7 @@
 		}
 
 		function openEditProfileModal() {
+			if (!requireAuth('edit profile')) return;
 			document.getElementById('edit-profile-name').value = userProfile.name;
 			document.getElementById('edit-profile-handle').value = userProfile.handle;
 			document.getElementById('edit-profile-bio').value = userProfile.bio;
@@ -1688,7 +1978,7 @@
 			if (typeof lucide !== 'undefined') lucide.createIcons();
 		}
 		function handleProfileAvatarClick() { const myGroup = getGroupedStories().find(g => g.isMine); if (myGroup && myGroup.items.length > 0) openStoryGroup(myGroup.key); else openStoryCreateModal(); }
-		function openStoryCreateModal() { selectedStoryFile = null; const prev = document.getElementById('story-media-preview'); if (prev) { prev.innerHTML = ''; prev.classList.add('hidden'); } document.getElementById('story-create-modal').classList.remove('hidden'); if (typeof lucide !== 'undefined') lucide.createIcons(); }
+		function openStoryCreateModal() { if (!requireAuth('share a story')) return; selectedStoryFile = null; const prev = document.getElementById('story-media-preview'); if (prev) { prev.innerHTML = ''; prev.classList.add('hidden'); } document.getElementById('story-create-modal').classList.remove('hidden'); if (typeof lucide !== 'undefined') lucide.createIcons(); }
 		function handleStoryFileSelect(e) {
 			const f = e.target.files && e.target.files[0]; if (!f) return; selectedStoryFile = f;
 			const url = URL.createObjectURL(f); const isVideo = f.type.startsWith('video/'); const prev = document.getElementById('story-media-preview');
@@ -1702,6 +1992,7 @@
 		}
 		function closeStoryCreateModal() { document.getElementById('story-create-modal').classList.add('hidden'); document.getElementById('story-text-input').value = ''; clearStoryFile(); }
 		function publishStory() {
+			if (!requireAuth('share a story')) return;
 			const text = document.getElementById('story-text-input').value.trim(); const f = selectedStoryFile;
 			if (!text && !f) { showToast('Please add text or media'); return; }
 			stories.unshift({ id: Date.now(), createdAt: Date.now(), author: userProfile.name, handle: userProfile.handle, initials: userProfile.initials, text, mediaUrl: f ? URL.createObjectURL(f) : null, mediaType: f ? (f.type.startsWith('video/') ? 'video' : 'image') : null, time: 'Just now', viewed: false, likedByMe: false, isMine: true });
@@ -1731,6 +2022,7 @@
 			if (typeof lucide !== 'undefined') lucide.createIcons();
 		}
 		function openStoryGroup(key) {
+			if (!requireAuth('view stories')) return;
 			const group = getGroupedStories().find(g => g.key === key); if (!group || !group.items.length) return;
 			activeStoryGroup = group.items; const firstUnviewed = activeStoryGroup.findIndex(item => !item.viewed);
 			showStoryAtIndex(firstUnviewed !== -1 ? firstUnviewed : 0);
@@ -1754,6 +2046,7 @@
 		function closeStoryViewer() { clearStoryTimer(); const vid = document.getElementById('active-story-video'); if (vid) { vid.pause(); vid.src = ''; } activeStoryIndex = -1; activeStoryGroup = []; document.getElementById('story-viewer-modal').classList.add('hidden'); }
 
 		function openMiniapp(postId) {
+			if (!requireAuth('open miniapps')) return;
 			const p = posts.find(x => x.id === postId); if (!p || !p.miniapp) return;
 			document.getElementById('miniapp-modal-title').innerText = p.miniapp.name || 'Miniapp';
 			document.getElementById('miniapp-iframe').srcdoc = p.miniapp.code || `<div style="font-family:sans-serif;padding:24px;text-align:center"><h2>${escapeHTML(p.miniapp.name)}</h2><p>${escapeHTML(p.miniapp.tagline || '')}</p></div>`;
@@ -1762,7 +2055,7 @@
 		}
 		function closeMiniappModal() { document.getElementById('miniapp-modal').classList.add('hidden'); const iframe = document.getElementById('miniapp-iframe'); if (iframe) iframe.srcdoc = ''; }
 
-		function openChatModal() { document.getElementById('chat-modal').classList.remove('hidden'); document.getElementById('chat-unread-dot')?.classList.add('hidden'); backToChatList(); }
+		function openChatModal() { if (!requireAuth('open messages')) return; document.getElementById('chat-modal').classList.remove('hidden'); document.getElementById('chat-unread-dot')?.classList.add('hidden'); backToChatList(); }
 		function closeChatModal() { document.getElementById('chat-modal').classList.add('hidden'); activeChatId = null; }
 		function backToChatList() { activeChatId = null; clearChatMedia(); document.getElementById('chat-list-view').classList.remove('hidden'); document.getElementById('chat-room-view').classList.add('hidden'); renderChatList(); }
 		function openChatRoom(id) {
