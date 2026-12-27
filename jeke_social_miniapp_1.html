@@ -932,6 +932,7 @@
 			current: 'home',
 			register(id, config) { this.apps[id] = config; },
 			go(id) {
+				if (id !== 'home' && !AuthLogic.requireAuth('navigate')) return;
 				this.current = id;
 				['home', 'search', 'explore', 'profile'].forEach(t => {
 					document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== id);
@@ -997,6 +998,7 @@
 				this.renderAll();
 			},
 			openQuickCreate() {
+				if (!AuthLogic.requireAuth('create a post')) return;
 				document.getElementById('quick-create-modal')?.classList.remove('hidden');
 				if (typeof lucide !== 'undefined') lucide.createIcons();
 			},
@@ -1080,10 +1082,12 @@
 			},
 			toggleMenu(e, id) {
 				e.stopPropagation();
+				if (!AuthLogic.requireAuth('use post options')) return;
 				this.openMenuPostId = this.openMenuPostId === id ? null : id;
 				this.renderAll();
 			},
 			toggleLike(id) {
+				if (!AuthLogic.requireAuth('like posts')) return;
 				const p = AppState.posts.find(x => x.id === id);
 				if (!p) return;
 				p.liked = !p.liked;
@@ -1092,6 +1096,7 @@
 				AppState.save(); this.renderAll();
 			},
 			toggleRepost(id) {
+				if (!AuthLogic.requireAuth('repost')) return;
 				const p = AppState.posts.find(x => x.id === id);
 				if (!p) return;
 				p.reposted = !p.reposted;
@@ -1099,6 +1104,7 @@
 				AppState.save(); this.renderAll();
 			},
 			toggleSave(id) {
+				if (!AuthLogic.requireAuth('save posts')) return;
 				const idx = AppState.savedPostIds.indexOf(id);
 				if (idx >= 0) AppState.savedPostIds.splice(idx, 1);
 				else AppState.savedPostIds.push(id);
@@ -1133,6 +1139,7 @@
 			closeReportModal() { document.getElementById('report-modal')?.classList.add('hidden'); },
 			submitReport(reason) { this.closeReportModal(); showToast(`Reported: ${reason}`); },
 			openMiniapp(id) {
+				if (!AuthLogic.requireAuth('open miniapps')) return;
 				const p = AppState.posts.find(x => x.id === id);
 				if (!p) return;
 				document.getElementById('miniapp-modal-title').innerText = p.miniappName || 'Miniapp';
@@ -1142,6 +1149,7 @@
 				JekeBridge.log('HOST', `Loaded "${p.miniappName}"`);
 			},
 			openCommentsModal(id) {
+				if (!AuthLogic.requireAuth('comment')) return;
 				this.activeCommentsPostId = id;
 				this.renderComments();
 				document.getElementById('comments-modal')?.classList.remove('hidden');
@@ -1244,14 +1252,10 @@
 				if (typeof lucide !== 'undefined') lucide.createIcons();
 			},
 			handleProfileAvatarClick() { if (AppState.stories.length) this.openStory(0); else this.openStoryCreateModal(); },
-			openStoryCreateModal() { document.getElementById('story-create-modal')?.classList.remove('hidden'); this.updatePreview(); },
-			closeStoryCreateModal() { document.getElementById('story-create-modal')?.classList.add('hidden'); },
-			setBg(bg) { this.selectedBg = bg; this.updatePreview(); },
-			updatePreview() {
-				const prev = document.getElementById('story-live-preview');
-				const txt = document.getElementById('story-live-preview-text');
-				if (prev) prev.className = `rounded-2xl p-6 text-white text-center font-bold text-base transition-all min-h-[100px] flex items-center justify-center ${this.selectedBg}`;
-				if (txt) txt.innerText = document.getElementById('story-text-input')?.value || 'Preview your story...';
+			openStoryCreateModal() {
+				if (!AuthLogic.requireAuth('create a story')) return;
+				document.getElementById('story-create-modal')?.classList.remove('hidden');
+				this.updatePreview();
 			},
 			handleFileSelect() { showToast('Story media selected'); },
 			publishStory() {
@@ -1262,6 +1266,7 @@
 				AppState.save(); this.closeStoryCreateModal(); this.renderBar(); showToast('Story shared!');
 			},
 			openStory(idx) {
+				if (!AuthLogic.requireAuth('view stories')) return;
 				const s = AppState.stories[idx];
 				if (!s) return;
 				this.activeIdx = idx; s.viewed = true;
@@ -1285,9 +1290,22 @@
 		const SocialLogic = {
 			activeFriendsTab: 'friends',
 			toggleFollow(author) {
+				if (!AuthLogic.requireAuth('follow users')) return;
 				const i = AppState.following.indexOf(author);
 				if (i >= 0) AppState.following.splice(i, 1); else AppState.following.push(author);
 				AppState.save(); ProfileLogic.renderHeader(); PostsLogic.renderAll();
+			},
+			openNotificationsModal() {
+				if (!AuthLogic.requireAuth('view notifications')) return;
+				const list = document.getElementById('notifications-list');
+				if (list) list.innerHTML = AppState.notifications.length ? AppState.notifications.map(n => `<div class="bg-gray-50 rounded-2xl p-3 text-xs"><p class="font-semibold">${escapeHTML(n.text)}</p><p class="text-[10px] text-gray-400 mt-0.5">${escapeHTML(n.time)}</p></div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">No notifications.</p>`;
+				document.getElementById('notifications-modal')?.classList.remove('hidden');
+			},
+			closeNotificationsModal() { document.getElementById('notifications-modal')?.classList.add('hidden'); },
+			clearAllNotifications() { AppState.notifications = []; AppState.save(); this.openNotificationsModal(); },
+			openChatModal() {
+				if (!AuthLogic.requireAuth('open chat')) return;
+				showToast('Chat coming online soon!');
 			},
 			openNotificationsModal() {
 				const list = document.getElementById('notifications-list');
@@ -1428,7 +1446,14 @@
 		// ==========================================
 		const AuthLogic = {
 			mode: 'signin',
-			openLoginModal() {
+			requireAuth(action = 'continue') {
+				if (AppState.authUser) return true;
+				this.openLoginModal(`Please sign in to ${action}`);
+				return false;
+			},
+			openLoginModal(subtitle) {
+				const subEl = document.getElementById('auth-modal-subtitle');
+				if (subEl) subEl.innerText = subtitle || 'Sign in or create an account to continue';
 				document.getElementById('auth-error-msg')?.classList.add('hidden');
 				this.switchMode('signin');
 				document.getElementById('login-modal').classList.remove('hidden');
