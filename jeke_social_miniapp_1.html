@@ -670,7 +670,12 @@
 			getFirestore,
 			doc,
 			setDoc,
-			getDoc
+			getDoc,
+			addDoc,
+			updateDoc,
+			deleteDoc,
+			collection,
+			onSnapshot
 		} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 		const appId = typeof __app_id !== 'undefined' ? __app_id : 'jeke-app';
@@ -707,6 +712,7 @@
 					}
 					onAuthStateChanged(fbAuth, async (user) => {
 						if (!user) return;
+						window.JekeRealAuth.subscribePublicData();
 						if (user.isAnonymous) {
 							AppState.authUser = null;
 							AuthLogic.renderStatus();
@@ -765,6 +771,74 @@
 					const userRef = doc(fbDb, 'artifacts', appId, 'users', user.uid, 'profile', 'main');
 					await setDoc(userRef, profileData, { merge: true });
 				},
+				_unsubPosts: null,
+				_unsubStories: null,
+				subscribePublicData() {
+					const user = fbAuth.currentUser;
+					if (!user) return;
+					if (!this._unsubPosts) {
+						const postsCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'posts');
+						this._unsubPosts = onSnapshot(postsCol, (snap) => {
+							const list = [];
+							snap.forEach((d) => {
+								const data = d.data();
+								list.push({
+									...data,
+									id: d.id,
+									isMine: Boolean(AppState.authUser && data.authorUid === AppState.authUser.uid)
+								});
+							});
+							list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+							AppState.posts = list;
+							PostsLogic.renderAll();
+							if (typeof ExploreLogic !== 'undefined') ExploreLogic.render();
+						}, (err) => console.warn('Posts sync error:', err.message));
+					}
+					if (!this._unsubStories) {
+						const storiesCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'stories');
+						this._unsubStories = onSnapshot(storiesCol, (snap) => {
+							const list = [];
+							snap.forEach((d) => list.push({ ...d.data(), id: d.id }));
+							list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+							AppState.stories = list;
+							StoriesLogic.renderBar();
+						}, (err) => console.warn('Stories sync error:', err.message));
+					}
+				},
+				async createPost(postData) {
+					const user = fbAuth.currentUser;
+					if (!user || user.isAnonymous) return null;
+					const postsCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'posts');
+					const ref = await addDoc(postsCol, {
+						...postData,
+						authorUid: user.uid,
+						createdAt: Date.now()
+					});
+					return ref.id;
+				},
+				async updatePost(postId, patch) {
+					const user = fbAuth.currentUser;
+					if (!user || user.isAnonymous || !postId) return;
+					const postRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'posts', String(postId));
+					await updateDoc(postRef, patch);
+				},
+				async createStory(storyData) {
+					const user = fbAuth.currentUser;
+					if (!user || user.isAnonymous) return null;
+					const storiesCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'stories');
+					const ref = await addDoc(storiesCol, {
+						...storyData,
+						authorUid: user.uid,
+						createdAt: Date.now()
+					});
+					return ref.id;
+				},
+				async deleteStory(storyId) {
+					const user = fbAuth.currentUser;
+					if (!user || user.isAnonymous || !storyId) return;
+					const storyRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'stories', String(storyId));
+					await deleteDoc(storyRef);
+				},
 				async signOutUser() {
 					await signOut(fbAuth);
 				}
@@ -775,100 +849,171 @@
 
 	<script>
 		// ==========================================
-		// 0. Helpers & 6 Continent Languages (i18n)
+		// 0. Core Helpers & 6-Continent I18N
 		// ==========================================
 		const LANG_ORDER = ['EN', 'ES', 'FR', 'AR', 'ZH', 'PT'];
 		const I18N = {
-			EN: { feedForYou: 'For You', following: 'Following', friends: 'Friends', trendingTitle: 'Trending in Vientiane', exploreTitle: 'Explore New Ideas', exploreRec: 'Featured', exploreMiniapp: 'Miniapp', exploreLife: 'Lifestyle', posts: 'Posts', editProfile: 'Edit Profile', manageFriends: 'Friends', cancel: 'Cancel', createPostTitle: 'Create Post', postBtn: 'Post', commentsTitle: 'Comments', sendBtn: 'Send', deleteConfirmTitle: 'Move post to trash?', deleteConfirmSub: 'You can restore it within 30 days', moveToTrash: 'Move to trash', reportTitle: 'Report Post', friendsModalTitle: 'Friends & Following', addBtn: 'Add', saveProfile: 'Save Profile', notifications: 'Notifications', clearAll: 'Clear all', storyTitle: 'Add Story (24h)', shareStory: 'Share Story', addFile: 'Add File', addFileSub: 'Choose files for this post', createNewTitle: 'Create New', qcPost: 'Post', qcPostSub: 'Text, photo, video, code', qcStory: 'Story', qcStorySub: 'Share for 24 hours', qcMiniapp: 'Miniapp', qcMiniappSub: 'Build instant web app', qcLive: 'Go LIVE', qcLiveSub: 'Start live broadcast', searchPlaceholder: 'Search people, tags, or ideas...' },
-			ES: { feedForYou: 'Para ti', following: 'Siguiendo', friends: 'Amigos', trendingTitle: 'Tendencias', exploreTitle: 'Explorar ideas', exploreRec: 'Destacado', exploreMiniapp: 'Miniapp', exploreLife: 'Estilo de vida', posts: 'Publicaciones', editProfile: 'Editar perfil', manageFriends: 'Amigos', cancel: 'Cancelar', createPostTitle: 'Crear publicación', postBtn: 'Publicar', commentsTitle: 'Comentarios', sendBtn: 'Enviar', deleteConfirmTitle: '¿Mover a la papelera?', deleteConfirmSub: 'Puedes restaurarlo en 30 días', moveToTrash: 'Mover', reportTitle: 'Reportar', friendsModalTitle: 'Amigos y siguiendo', addBtn: 'Añadir', saveProfile: 'Guardar', notifications: 'Notificaciones', clearAll: 'Limpiar', storyTitle: 'Nueva historia (24h)', shareStory: 'Compartir', addFile: 'Añadir archivo', addFileSub: 'Elige archivos', createNewTitle: 'Crear nuevo', qcPost: 'Publicación', qcPostSub: 'Texto, foto, video, código', qcStory: 'Historia', qcStorySub: 'Comparte por 24 horas', qcMiniapp: 'Miniapp', qcMiniappSub: 'Crea una app web', qcLive: 'En VIVO', qcLiveSub: 'Iniciar transmisión', searchPlaceholder: 'Buscar personas, etiquetas...' },
-			FR: { feedForYou: 'Pour vous', following: 'Abonnements', friends: 'Amis', trendingTitle: 'Tendances', exploreTitle: 'Explorer', exploreRec: 'À la une', exploreMiniapp: 'Miniapp', exploreLife: 'Style de vie', posts: 'Publications', editProfile: 'Modifier le profil', manageFriends: 'Amis', cancel: 'Annuler', createPostTitle: 'Créer un post', postBtn: 'Publier', commentsTitle: 'Commentaires', sendBtn: 'Envoyer', deleteConfirmTitle: 'Mettre à la corbeille ?', deleteConfirmSub: 'Restaurable sous 30 jours', moveToTrash: 'Supprimer', reportTitle: 'Signaler', friendsModalTitle: 'Amis et abonnements', addBtn: 'Ajouter', saveProfile: 'Enregistrer', notifications: 'Notifications', clearAll: 'Tout effacer', storyTitle: 'Ajouter une story (24h)', shareStory: 'Partager', addFile: 'Ajouter un fichier', addFileSub: 'Choisir des fichiers', createNewTitle: 'Créer', qcPost: 'Publication', qcPostSub: 'Texte, photo, vidéo, code', qcStory: 'Story', qcStorySub: 'Partager 24 heures', qcMiniapp: 'Miniapp', qcMiniappSub: 'Créer une web app', qcLive: 'En DIRECT', qcLiveSub: 'Lancer un direct', searchPlaceholder: 'Rechercher...' },
-			AR: { feedForYou: 'لك', following: 'متابعة', friends: 'الأصدقاء', trendingTitle: 'الشائع الآن', exploreTitle: 'استكشاف', exploreRec: 'مميز', exploreMiniapp: 'تطبيق مصغر', exploreLife: 'نمط الحياة', posts: 'المنشورات', editProfile: 'تعديل الملف', manageFriends: 'الأصدقاء', cancel: 'إلغاء', createPostTitle: 'إنشاء منشور', postBtn: 'نشر', commentsTitle: 'التعليقات', sendBtn: 'إرسال', deleteConfirmTitle: 'نقل إلى المهملات؟', deleteConfirmSub: 'يمكن الاستعادة خلال 30 يوماً', moveToTrash: 'نقل', reportTitle: 'إبلاغ', friendsModalTitle: 'الأصدقاء والمتابعة', addBtn: 'إضافة', saveProfile: 'حفظ', notifications: 'الإشعارات', clearAll: 'مسح الكل', storyTitle: 'إضافة قصة (24 ساعة)', shareStory: 'مشاركة', addFile: 'إضافة ملف', addFileSub: 'اختر ملفات', createNewTitle: 'إنشاء جديد', qcPost: 'منشور', qcPostSub: 'نص، صورة، فيديو، كود', qcStory: 'قصة', qcStorySub: 'مشاركة لمدة 24 ساعة', qcMiniapp: 'تطبيق مصغر', qcMiniappSub: 'بناء تطبيق ويب', qcLive: 'بث مباشر', qcLiveSub: 'ابدأ البث الآن', searchPlaceholder: 'ابحث...' },
-			ZH: { feedForYou: '为你推荐', following: '关注', friends: '好友', trendingTitle: '热门趋势', exploreTitle: '探索新灵感', exploreRec: '精选', exploreMiniapp: '小程序', exploreLife: '生活方式', posts: '帖子', editProfile: '编辑资料', manageFriends: '好友', cancel: '取消', createPostTitle: '发布帖子', postBtn: '发布', commentsTitle: '评论', sendBtn: '发送', deleteConfirmTitle: '移至回收站？', deleteConfirmSub: '30天内可恢复', moveToTrash: '移除', reportTitle: '举报', friendsModalTitle: '好友与关注', addBtn: '添加', saveProfile: '保存', notifications: '通知', clearAll: '清空', storyTitle: '添加快拍 (24小时)', shareStory: '分享', addFile: '添加文件', addFileSub: '选择文件', createNewTitle: '新建', qcPost: '帖子', qcPostSub: '文字、图片、视频、代码', qcStory: '快拍', qcStorySub: '分享24小时', qcMiniapp: '小程序', qcMiniappSub: '即时网页应用', qcLive: '直播', qcLiveSub: '开始直播', searchPlaceholder: '搜索用户、标签...' },
-			PT: { feedForYou: 'Para você', following: 'Seguindo', friends: 'Amigos', trendingTitle: 'Em alta', exploreTitle: 'Explorar ideias', exploreRec: 'Destaque', exploreMiniapp: 'Miniapp', exploreLife: 'Estilo de vida', posts: 'Publicações', editProfile: 'Editar perfil', manageFriends: 'Amigos', cancel: 'Cancelar', createPostTitle: 'Criar post', postBtn: 'Postar', commentsTitle: 'Comentários', sendBtn: 'Enviar', deleteConfirmTitle: 'Mover para lixeira?', deleteConfirmSub: 'Restaurável em 30 dias', moveToTrash: 'Mover', reportTitle: 'Denunciar', friendsModalTitle: 'Amigos e seguindo', addBtn: 'Adicionar', saveProfile: 'Salvar', notifications: 'Notificações', clearAll: 'Limpar', storyTitle: 'Adicionar story (24h)', shareStory: 'Compartilhar', addFile: 'Adicionar arquivo', addFileSub: 'Escolher arquivos', createNewTitle: 'Criar novo', qcPost: 'Publicação', qcPostSub: 'Texto, foto, vídeo, código', qcStory: 'Story', qcStorySub: 'Por 24 horas', qcMiniapp: 'Miniapp', qcMiniappSub: 'Criar app web', qcLive: 'AO VIVO', qcLiveSub: 'Iniciar transmissão', searchPlaceholder: 'Pesquisar...' }
+			EN: {
+				feedForYou: 'For You', following: 'Following', friends: 'Friends',
+				searchPlaceholder: 'Search people, tags, or ideas...', trendingTitle: 'Trending in Vientiane',
+				exploreTitle: 'Explore New Ideas', exploreRec: 'Featured', exploreMiniapp: 'Miniapp', exploreLife: 'Lifestyle',
+				posts: 'Posts', editProfile: 'Edit Profile', manageFriends: 'Friends',
+				createPostTitle: 'Create Post', cancel: 'Cancel', postBtn: 'Post',
+				addFile: 'Add File', addFileSub: 'Choose files for this post',
+				commentsTitle: 'Comments', sendBtn: 'Send',
+				deleteConfirmTitle: 'Move post to trash?', deleteConfirmSub: 'You can restore it within 30 days', moveToTrash: 'Move to trash',
+				reportTitle: 'Report Post', friendsModalTitle: 'Friends & Following', addBtn: 'Add',
+				saveProfile: 'Save Profile', notifications: 'Notifications', clearAll: 'Clear all',
+				storyTitle: 'Add Story (24h)', shareStory: 'Share Story',
+				createNewTitle: 'Create New', qcPost: 'Post', qcPostSub: 'Text, photo, video, code',
+				qcStory: 'Story', qcStorySub: 'Share for 24 hours', qcMiniapp: 'Miniapp', qcMiniappSub: 'Build instant web app',
+				qcLive: 'Go LIVE', qcLiveSub: 'Start live broadcast'
+			},
+			ES: {
+				feedForYou: 'Para ti', following: 'Siguiendo', friends: 'Amigos',
+				searchPlaceholder: 'Buscar personas, etiquetas o ideas...', trendingTitle: 'Tendencias en Vientiane',
+				exploreTitle: 'Explorar ideas', exploreRec: 'Destacado', exploreMiniapp: 'Miniapp', exploreLife: 'Estilo de vida',
+				posts: 'Publicaciones', editProfile: 'Editar perfil', manageFriends: 'Amigos',
+				createPostTitle: 'Crear publicación', cancel: 'Cancelar', postBtn: 'Publicar',
+				commentsTitle: 'Comentarios', sendBtn: 'Enviar',
+				notifications: 'Notificaciones', clearAll: 'Limpiar todo',
+				createNewTitle: 'Crear nuevo', qcPost: 'Publicación', qcStory: 'Historia', qcMiniapp: 'Miniapp', qcLive: 'En VIVO'
+			},
+			FR: {
+				feedForYou: 'Pour vous', following: 'Abonnements', friends: 'Amis',
+				searchPlaceholder: 'Rechercher des personnes, tags ou idées...', trendingTitle: 'Tendances à Vientiane',
+				exploreTitle: 'Explorer', exploreRec: 'À la une', exploreMiniapp: 'Miniapp', exploreLife: 'Style de vie',
+				posts: 'Publications', editProfile: 'Modifier le profil', manageFriends: 'Amis',
+				createPostTitle: 'Créer une publication', cancel: 'Annuler', postBtn: 'Publier',
+				commentsTitle: 'Commentaires', sendBtn: 'Envoyer',
+				notifications: 'Notifications', clearAll: 'Tout effacer',
+				createNewTitle: 'Nouveau', qcPost: 'Post', qcStory: 'Story', qcMiniapp: 'Miniapp', qcLive: 'En DIRECT'
+			},
+			AR: {
+				feedForYou: 'لك', following: 'المتابعون', friends: 'الأصدقاء',
+				searchPlaceholder: 'ابحث عن أشخاص أو وسوم أو أفكار...', trendingTitle: 'رائج في فيينتيان',
+				exploreTitle: 'استكشف أفكاراً جديدة', exploreRec: 'مميز', exploreMiniapp: 'تطبيق مصغر', exploreLife: 'أسلوب حياة',
+				posts: 'المنشورات', editProfile: 'تعديل الملف الشخصي', manageFriends: 'الأصدقاء',
+				createPostTitle: 'إنشاء منشور', cancel: 'إلغاء', postBtn: 'نشر',
+				commentsTitle: 'التعليقات', sendBtn: 'إرسال',
+				notifications: 'الإشعارات', clearAll: 'مسح الكل',
+				createNewTitle: 'إنشاء جديد', qcPost: 'منشور', qcStory: 'قصة', qcMiniapp: 'تطبيق مصغر', qcLive: 'بث مباشر'
+			},
+			ZH: {
+				feedForYou: '推荐', following: '关注', friends: '朋友',
+				searchPlaceholder: '搜索用户、标签或灵感...', trendingTitle: '万象热门',
+				exploreTitle: '探索新灵感', exploreRec: '精选', exploreMiniapp: '小程序', exploreLife: '生活方式',
+				posts: '动态', editProfile: '编辑资料', manageFriends: '朋友',
+				createPostTitle: '发布动态', cancel: '取消', postBtn: '发布',
+				commentsTitle: '评论', sendBtn: '发送',
+				notifications: '通知', clearAll: '清空',
+				createNewTitle: '新建', qcPost: '动态', qcStory: '快拍', qcMiniapp: '小程序', qcLive: '直播'
+			},
+			PT: {
+				feedForYou: 'Para você', following: 'Seguindo', friends: 'Amigos',
+				searchPlaceholder: 'Pesquisar pessoas, tags ou ideias...', trendingTitle: 'Em alta em Vientiane',
+				exploreTitle: 'Explorar ideias', exploreRec: 'Destaque', exploreMiniapp: 'Miniapp', exploreLife: 'Estilo de vida',
+				posts: 'Publicações', editProfile: 'Editar perfil', manageFriends: 'Amigos',
+				createPostTitle: 'Criar publicação', cancel: 'Cancelar', postBtn: 'Publicar',
+				commentsTitle: 'Comentários', sendBtn: 'Enviar',
+				notifications: 'Notificações', clearAll: 'Limpar tudo',
+				createNewTitle: 'Criar novo', qcPost: 'Post', qcStory: 'Story', qcMiniapp: 'Miniapp', qcLive: 'AO VIVO'
+			}
 		};
 
-		function escapeHTML(str = '') {
-			return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+		function escapeHTML(str) {
+			return String(str ?? '')
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
 		}
-		function showToast(msg) {
-			const el = document.getElementById('toast');
-			if (!el) return;
-			el.innerText = msg;
+
+		function showToast(message) {
+			let el = document.getElementById('jeke-toast');
+			if (!el) {
+				el = document.createElement('div');
+				el.id = 'jeke-toast';
+				el.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl pointer-events-none transition-all duration-300 opacity-0';
+				document.body.appendChild(el);
+			}
+			el.textContent = String(message || '');
 			el.classList.remove('opacity-0');
-			clearTimeout(window._toastTimer);
-			window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+			el.classList.add('opacity-100');
+			clearTimeout(el._timer);
+			el._timer = setTimeout(() => {
+				el.classList.remove('opacity-100');
+				el.classList.add('opacity-0');
+			}, 2600);
 		}
-		function switchTab(tab) { NavRouter.go(tab); }
-		function closeLightbox() { document.getElementById('lightbox-modal')?.classList.add('hidden'); }
-		function openLightbox(src) {
-			const img = document.getElementById('lightbox-img');
-			if (img && src) { img.src = src; document.getElementById('lightbox-modal')?.classList.remove('hidden'); }
+
+		function switchTab(id) {
+			NavRouter.go(id);
 		}
+
 		function closeMiniappModal() {
 			document.getElementById('miniapp-modal')?.classList.add('hidden');
 			const frame = document.getElementById('miniapp-iframe');
 			if (frame) frame.srcdoc = '';
 		}
+
+		function closeLightbox() {
+			document.getElementById('lightbox-modal')?.classList.add('hidden');
+		}
+
 		function handleSearch(e) {
-			const q = (e.target.value || '').trim().toLowerCase();
+			const q = (e?.target?.value ?? document.getElementById('search-input')?.value ?? '').trim().toLowerCase();
 			document.getElementById('clear-search-btn')?.classList.toggle('hidden', !q);
-			const res = document.getElementById('search-results');
-			if (!res) return;
-			if (!q) { res.innerHTML = ''; return; }
-			const matches = AppState.posts.filter(p => !p.deleted && !AppState.hiddenPostIds.includes(p.id) && (p.text + ' ' + p.author + ' ' + (p.title || '')).toLowerCase().includes(q));
-			res.innerHTML = matches.length ? matches.map(p => PostsLogic.createCardHTML(p)).join('') : `<p class="text-center text-xs text-gray-400 py-8">No results found for "${escapeHTML(q)}"</p>`;
+			const resEl = document.getElementById('search-results');
+			if (!resEl) return;
+			if (!q) { resEl.innerHTML = ''; return; }
+			const matches = AppState.posts.filter(p => !p.deleted && [p.author, p.handle, p.text, p.title, p.miniappName].join(' ').toLowerCase().includes(q));
+			resEl.innerHTML = matches.length
+				? matches.map(p => PostsLogic.createCardHTML(p)).join('')
+				: `<p class="text-center text-xs text-gray-400 py-6">No results found for "${escapeHTML(q)}"</p>`;
 			if (typeof lucide !== 'undefined') lucide.createIcons();
 		}
+
 		function clearSearch() {
 			const inp = document.getElementById('search-input');
-			if (inp) { inp.value = ''; handleSearch({ target: inp }); }
+			if (inp) inp.value = '';
+			document.getElementById('clear-search-btn')?.classList.add('hidden');
+			const resEl = document.getElementById('search-results');
+			if (resEl) resEl.innerHTML = '';
 		}
+
 		function searchTag(tag) {
-			switchTab('search');
+			if (!AuthLogic.requireAuth('search tags')) return;
+			NavRouter.go('search');
 			const inp = document.getElementById('search-input');
 			if (inp) { inp.value = tag; handleSearch({ target: inp }); }
 		}
-		function searchFromExplore(q) { searchTag(q); }
+
+		function searchFromExplore(term) {
+			NavRouter.go('search');
+			const inp = document.getElementById('search-input');
+			if (inp) { inp.value = term; handleSearch({ target: inp }); }
+		}
 
 		// ==========================================
-		// 1. AppState (Persistent Local Storage)
+		// 1. AppState (Real Data Only)
 		// ==========================================
 		const AppState = {
-			key: 'jeke_app_state_v3',
+			key: 'jeke_app_state_v4_real',
 			isDarkMode: false,
 			lang: 'EN',
 			authUser: null,
-			userProfile: { name: 'You (Guest User)', handle: '@jeke_member', bio: 'Sharing clean ideas & minimal designs', link: '', location: 'Vientiane', initials: 'ME' },
-			following: ['JEKE Official', 'Anousone'],
-			friends: [{ name: 'Anousone', handle: '@anousone', initials: 'AN' }],
+			userProfile: { name: 'Guest User', handle: '@guest', bio: '', link: '', location: 'Vientiane', initials: 'GU' },
+			following: [],
+			friends: [],
 			savedPostIds: [],
 			hiddenPostIds: [],
 			blockedUsers: [],
 			userInterests: {},
-			notifications: [{ id: 1, text: 'Welcome to JEKE Super-App!', time: 'Just now', unread: true }],
-			stories: [
-				{ id: 101, author: 'JEKE Official', initials: 'JK', text: 'Welcome to JEKE Stories ✨', bg: 'bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700', time: '1h ago', viewed: false, liked: false, views: 42 }
-			],
-			posts: [
-				{
-					id: 1, author: 'JEKE Official', handle: '@jeke', initials: 'JK', time: '2m ago', type: 'text',
-					text: 'Welcome to JEKE! Clean social feed + instant Miniapps. #JEKE #MinimalDesign',
-					likes: 128, liked: false, reposts: 12, reposted: false, comments: [], isMine: false, privacy: 'Public'
-				},
-				{
-					id: 2, author: 'Anousone', handle: '@anousone', initials: 'AN', time: '1h ago', type: 'miniapp',
-					text: 'Try my minimal Focus Timer Miniapp! #Miniapp #JEKE',
-					miniappName: 'Focus Timer', miniappTagline: 'Simple 25-min Pomodoro',
-					miniappCode: `<div style="font-family:sans-serif;text-align:center;padding:40px 20px;"><h2>Focus Timer</h2><h1 id="t" style="font-size:48px;">25:00</h1><button onclick="start()" style="padding:10px 20px;border-radius:12px;border:none;background:#000;color:#fff;font-weight:bold;cursor:pointer;">Start</button> <button onclick="syncScore()" style="padding:10px 20px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer;">Sync Score (+10)</button><script>window.parent.postMessage({type:'JEKE_SUBAPP_READY'},'*');let s=1500,iv;function start(){clearInterval(iv);iv=setInterval(()=>{if(s>0){s--;document.getElementById('t').innerText=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}},1000);}function syncScore(){window.parent.postMessage({type:'JEKE_SUBMIT_SCORE',score:10},'*');}<\/script></div>`,
-					likes: 64, liked: false, reposts: 9, reposted: false, comments: [], isMine: false, privacy: 'Public'
-				},
-				{
-					id: 3, author: 'Dev Vientiane', handle: '@dev_vte', initials: 'DV', time: '3h ago', type: 'code',
-					text: 'Quick glowing button snippet #Code #MinimalDesign',
-					codeLang: 'html', codeContent: `<button style="padding:10px 20px;border-radius:99px;background:#111;color:#fff;border:none;font-weight:bold;">Hello JEKE</button>`,
-					likes: 41, liked: false, reposts: 5, reposted: false, comments: [], isMine: false, privacy: 'Public'
-				}
-			],
+			notifications: [],
+			stories: [],
+			posts: [],
 			save() {
 				try {
 					localStorage.setItem(this.key, JSON.stringify({
@@ -876,7 +1021,7 @@
 						userProfile: this.userProfile, following: this.following, friends: this.friends,
 						savedPostIds: this.savedPostIds, hiddenPostIds: this.hiddenPostIds,
 						blockedUsers: this.blockedUsers, userInterests: this.userInterests,
-						notifications: this.notifications, stories: this.stories, posts: this.posts
+						notifications: this.notifications
 					}));
 				} catch (e) {}
 			},
@@ -988,6 +1133,7 @@
 			privacyOptions: ['Public', 'Friends', 'Only Me'],
 			privacyIdx: 0,
 			switchHomeFeed(feed) {
+				if (feed !== 'foryou' && !AuthLogic.requireAuth('view ' + feed + ' feed')) return;
 				this.activeFeed = feed;
 				document.querySelectorAll('.home-feed-btn').forEach(btn => {
 					const active = btn.dataset.feed === feed;
@@ -1058,7 +1204,7 @@
 			submitPost() {
 				const text = (document.getElementById('new-post-text')?.value || '').trim();
 				const post = {
-					id: Date.now(), author: AppState.userProfile.name, handle: AppState.userProfile.handle,
+					author: AppState.userProfile.name, handle: AppState.userProfile.handle,
 					initials: AppState.userProfile.initials, time: 'Just now', type: this.activeType,
 					text, title: document.getElementById('new-post-media-title')?.value || '',
 					codeLang: document.getElementById('new-post-code-lang')?.value || 'html',
@@ -1068,17 +1214,22 @@
 					miniappCode: document.getElementById('new-miniapp-code')?.value || '<h3>Hello Miniapp</h3>',
 					liveTitle: document.getElementById('new-live-title')?.value || 'Live Now',
 					files: [...this.attachedFiles],
-					likes: 0, liked: false, reposts: 0, reposted: false, comments: [], isMine: true,
+					likes: 0, liked: false, reposts: 0, reposted: false, comments: [], deleted: false,
 					privacy: this.privacyOptions[this.privacyIdx]
 				};
 				if (!text && !post.codeContent && !post.files.length && post.type === 'text') {
 					showToast('Please write something first'); return;
 				}
-				AppState.posts.unshift(post);
-				AppState.save();
-				this.closeCreateModal();
-				this.renderAll();
-				showToast('Post published!');
+				if (window.JekeRealAuth && AppState.authUser) {
+					window.JekeRealAuth.createPost(post)
+						.then(() => {
+							this.closeCreateModal();
+							showToast('Post published!');
+						})
+						.catch((err) => showToast('Failed to post: ' + err.message));
+				} else {
+					showToast('Please sign in to publish real posts.');
+				}
 			},
 			toggleMenu(e, id) {
 				e.stopPropagation();
@@ -1088,20 +1239,26 @@
 			},
 			toggleLike(id) {
 				if (!AuthLogic.requireAuth('like posts')) return;
-				const p = AppState.posts.find(x => x.id === id);
+				const p = AppState.posts.find(x => String(x.id) === String(id));
 				if (!p) return;
 				p.liked = !p.liked;
 				p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
 				if (p.liked) AlgorithmLogic.recordInterest(p);
-				AppState.save(); this.renderAll();
+				if (window.JekeRealAuth && AppState.authUser) {
+					window.JekeRealAuth.updatePost(p.id, { likes: p.likes, liked: p.liked }).catch(() => {});
+				}
+				this.renderAll();
 			},
 			toggleRepost(id) {
 				if (!AuthLogic.requireAuth('repost')) return;
-				const p = AppState.posts.find(x => x.id === id);
+				const p = AppState.posts.find(x => String(x.id) === String(id));
 				if (!p) return;
 				p.reposted = !p.reposted;
 				p.reposts = Math.max(0, (p.reposts || 0) + (p.reposted ? 1 : -1));
-				AppState.save(); this.renderAll();
+				if (window.JekeRealAuth && AppState.authUser) {
+					window.JekeRealAuth.updatePost(p.id, { reposts: p.reposts, reposted: p.reposted }).catch(() => {});
+				}
+				this.renderAll();
 			},
 			toggleSave(id) {
 				if (!AuthLogic.requireAuth('save posts')) return;
@@ -1244,6 +1401,22 @@
 		const StoriesLogic = {
 			selectedBg: 'bg-gradient-to-br from-zinc-900 to-black',
 			activeIdx: 0,
+			setBg(bg) {
+				this.selectedBg = bg;
+				this.updatePreview();
+			},
+			updatePreview() {
+				const preview = document.getElementById('story-live-preview');
+				const textEl = document.getElementById('story-live-preview-text');
+				const val = (document.getElementById('story-text-input')?.value || '').trim();
+				if (preview) {
+					preview.className = `rounded-2xl p-6 text-white text-center font-bold text-base ${this.selectedBg} transition-all min-h-[100px] flex items-center justify-center`;
+				}
+				if (textEl) textEl.innerText = val || 'Preview your story...';
+			},
+			closeStoryCreateModal() {
+				document.getElementById('story-create-modal')?.classList.add('hidden');
+			},
 			renderBar() {
 				const bar = document.getElementById('stories-bar');
 				if (!bar) return;
@@ -1261,9 +1434,27 @@
 			publishStory() {
 				const text = (document.getElementById('story-text-input')?.value || '').trim();
 				if (!text) { showToast('Write something on your story'); return; }
-				AppState.stories.unshift({ id: Date.now(), author: AppState.userProfile.name, initials: AppState.userProfile.initials, text, bg: this.selectedBg, time: 'Just now', viewed: false, liked: false, views: 0 });
-				document.getElementById('story-text-input').value = '';
-				AppState.save(); this.closeStoryCreateModal(); this.renderBar(); showToast('Story shared!');
+				const story = {
+					author: AppState.userProfile.name,
+					initials: AppState.userProfile.initials,
+					text,
+					bg: this.selectedBg,
+					time: 'Just now',
+					viewed: false,
+					liked: false,
+					views: 0
+				};
+				if (window.JekeRealAuth && AppState.authUser) {
+					window.JekeRealAuth.createStory(story)
+						.then(() => {
+							document.getElementById('story-text-input').value = '';
+							this.closeStoryCreateModal();
+							showToast('Story shared!');
+						})
+						.catch((err) => showToast('Failed to share story: ' + err.message));
+				} else {
+					showToast('Please sign in to share a story.');
+				}
 			},
 			openStory(idx) {
 				if (!AuthLogic.requireAuth('view stories')) return;
@@ -1307,15 +1498,11 @@
 				if (!AuthLogic.requireAuth('open chat')) return;
 				showToast('Chat coming online soon!');
 			},
-			openNotificationsModal() {
-				const list = document.getElementById('notifications-list');
-				if (list) list.innerHTML = AppState.notifications.length ? AppState.notifications.map(n => `<div class="bg-gray-50 rounded-2xl p-3 text-xs"><p class="font-semibold">${escapeHTML(n.text)}</p><p class="text-[10px] text-gray-400 mt-0.5">${escapeHTML(n.time)}</p></div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">No notifications.</p>`;
-				document.getElementById('notifications-modal')?.classList.remove('hidden');
+			openFriendsModal(tab = 'friends') {
+				if (!AuthLogic.requireAuth('manage friends')) return;
+				this.switchFriendsTab(tab);
+				document.getElementById('friends-modal')?.classList.remove('hidden');
 			},
-			closeNotificationsModal() { document.getElementById('notifications-modal')?.classList.add('hidden'); },
-			clearAllNotifications() { AppState.notifications = []; AppState.save(); this.openNotificationsModal(); },
-			openChatModal() { showToast('Chat coming online soon!'); },
-			openFriendsModal(tab = 'friends') { this.switchFriendsTab(tab); document.getElementById('friends-modal')?.classList.remove('hidden'); },
 			closeFriendsModal() { document.getElementById('friends-modal')?.classList.add('hidden'); },
 			switchFriendsTab(tab) {
 				this.activeFriendsTab = tab;
