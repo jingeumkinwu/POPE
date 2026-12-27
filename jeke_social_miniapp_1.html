@@ -328,6 +328,7 @@
 
 	<!-- Main App Script -->
 	<script>
+		const DEFAULT_FOLLOW_HANDLES = ['@jingeumkinwu', '@jekeplatform'];
 		const LANG_ORDER = ['EN', 'ES', 'FR', 'AR', 'ZH', 'PT'];
 		const I18N = {
 			EN: { forYou: 'For You', following: 'Following', friends: 'Friends', navHome: 'Home', navSearch: 'Search', navExplore: 'Explore', navProfile: 'Profile', exploreTitle: 'Explore Miniapps', searchPlaceholder: 'Search posts, #hashtags, people...' },
@@ -364,13 +365,34 @@
 			stories: [],
 			allUsers: [],
 			messages: [],
-			following: [],
+			following: [...DEFAULT_FOLLOW_HANDLES],
 			friends: [],
 			savedPostIds: [],
 			hiddenPostIds: [],
 			blockedUsers: [],
 			notifications: [],
 			activeChatUid: null,
+			ensureDefaultFollows() {
+				let changed = false;
+				DEFAULT_FOLLOW_HANDLES.forEach(h => {
+					const low = h.toLowerCase();
+					if (!this.following.some(x => String(x).toLowerCase() === low)) {
+						this.following.push(h);
+						changed = true;
+					}
+					const matchedUser = this.allUsers.find(u => String(u.handle || '').toLowerCase() === low);
+					if (matchedUser && matchedUser.uid && !this.following.includes(matchedUser.uid)) {
+						this.following.push(matchedUser.uid);
+						changed = true;
+					}
+				});
+				if (changed) {
+					this.save();
+					if (window.JekeDB && this.authUser && window.JekeDB.updateUserFollowing) {
+						window.JekeDB.updateUserFollowing(this.authUser.uid, this.following).catch(() => {});
+					}
+				}
+			},
 			save() {
 				try {
 					localStorage.setItem(this.key, JSON.stringify({
@@ -728,7 +750,8 @@
 				const box = document.getElementById('feed-container');
 				let list = AppState.posts.filter(p => !p.deleted && !AppState.hiddenPostIds.includes(String(p.id)));
 				if (AppState.homeFeed === 'following') {
-					list = list.filter(p => AppState.following.includes(p.uid));
+					const followingLow = AppState.following.map(x => String(x).toLowerCase());
+					list = list.filter(p => AppState.following.includes(p.uid) || followingLow.includes(String(p.handle || '').toLowerCase()));
 				} else if (AppState.homeFeed === 'friends') {
 					list = list.filter(p => AppState.friends.includes(p.uid));
 				}
@@ -891,7 +914,7 @@
 				const list = document.getElementById('friends-list');
 				const others = AppState.allUsers.filter(u => u.uid !== AppState.authUser?.uid);
 				list.innerHTML = others.length ? others.map(u => {
-					const isFol = AppState.following.includes(u.uid);
+					const isFol = AppState.following.includes(u.uid) || AppState.following.some(x => String(x).toLowerCase() === String(u.handle || '').toLowerCase());
 					return `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800">
 						<div class="flex items-center gap-2.5">
 							<div class="w-9 h-9 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xs">${escapeHTML(u.initials || 'U')}</div>
@@ -909,6 +932,9 @@
 				const i = AppState.following.indexOf(uid);
 				if (i >= 0) AppState.following.splice(i, 1); else AppState.following.push(uid);
 				AppState.save();
+				if (window.JekeDB && AppState.authUser && window.JekeDB.updateUserFollowing) {
+					window.JekeDB.updateUserFollowing(AppState.authUser.uid, AppState.following).catch(() => {});
+				}
 				this.openFriendsModal();
 			},
 			openChatModal() {
@@ -1035,6 +1061,7 @@
 
 		window.addEventListener('DOMContentLoaded', () => {
 			AppState.load();
+			AppState.ensureDefaultFollows();
 			document.documentElement.classList.toggle('dark', AppState.isDarkMode);
 			ProfileLogic.applyLanguage();
 			StoriesLogic.renderBar();
@@ -1088,6 +1115,7 @@
 			deletePost: (id) => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'posts', id)),
 			createStory: (data) => addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'stories'), data),
 			deleteStory: (id) => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'stories', id)),
+			updateUserFollowing: (uid, following) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', uid), { following }, { merge: true }),
 			sendMessage: (toUid, text) => addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'messages'), {
 				fromUid: auth.currentUser?.uid,
 				toUid,
@@ -1099,14 +1127,16 @@
 		onAuthStateChanged(auth, async (user) => {
 			if (user) {
 				const name = user.displayName || user.email?.split('@')[0] || 'User';
+				AppState.authUser = user;
+				AppState.ensureDefaultFollows();
 				const profile = {
 					uid: user.uid,
 					name,
 					handle: '@' + name.toLowerCase().replace(/\s+/g, ''),
 					initials: name.slice(0, 2).toUpperCase(),
-					bio: ''
+					bio: '',
+					following: AppState.following
 				};
-				AppState.authUser = user;
 				AppState.userProfile = profile;
 				AppState.save();
 				setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', user.uid), profile, { merge: true }).catch(() => {});
@@ -1130,6 +1160,9 @@
 
 		onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
 			AppState.allUsers = snap.docs.map(d => ({ ...d.data(), uid: d.id }));
+			AppState.ensureDefaultFollows();
+			PostsLogic.renderFeed();
+			if (AppState.currentTab === 'profile') ProfileLogic.render();
 		}, () => {});
 
 		onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'messages'), (snap) => {
