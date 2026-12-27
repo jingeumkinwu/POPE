@@ -177,6 +177,10 @@
 						<span>Sign In</span>
 					</button>
 				</div>
+				<button type="button" onclick="openAdminConsole()" class="w-full py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-sm">
+					<i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+					<span>Admin Console (Dev Mode)</span>
+				</button>
 				<div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-2xl text-xs font-semibold">
 					<button type="button" data-subtab="mine" onclick="switchProfileSubTab('mine')" class="profile-sub-btn py-2 rounded-xl bg-black text-white transition-colors">Posts</button>
 					<button type="button" data-subtab="saved" onclick="switchProfileSubTab('saved')" class="profile-sub-btn py-2 rounded-xl text-gray-600 transition-colors">Saved (<span id="profile-saved-count">0</span>)</button>
@@ -254,6 +258,26 @@
 					<button onclick="closeBlockedUsersModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
 				</div>
 				<div id="blocked-users-list" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+			</div>
+		</div>
+
+		<!-- Admin Console Modal (Developer & System Control) -->
+		<div id="admin-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeAdminConsole()">
+			<div class="bg-white w-full max-w-[430px] h-[90dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
+				<div class="flex items-center justify-between px-5 py-3.5 bg-zinc-950 text-white">
+					<div class="flex items-center gap-2">
+						<i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+						<h3 class="font-bold text-sm tracking-tight">Admin Console • Dev Mode</h3>
+					</div>
+					<button type="button" onclick="closeAdminConsole()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center hover:bg-zinc-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+				</div>
+				<div class="grid grid-cols-4 gap-1 p-2 bg-gray-100 border-b border-gray-200 text-[11px] font-bold">
+					<button type="button" data-atab="overview" onclick="switchAdminTab('overview')" class="admin-tab-btn py-2 rounded-xl bg-black text-white transition-colors">Overview</button>
+					<button type="button" data-atab="users" onclick="switchAdminTab('users')" class="admin-tab-btn py-2 rounded-xl text-gray-600 transition-colors">Users</button>
+					<button type="button" data-atab="posts" onclick="switchAdminTab('posts')" class="admin-tab-btn py-2 rounded-xl text-gray-600 transition-colors">Posts</button>
+					<button type="button" data-atab="dev" onclick="switchAdminTab('dev')" class="admin-tab-btn py-2 rounded-xl text-gray-600 transition-colors">Dev</button>
+				</div>
+				<div id="admin-tab-content" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50"></div>
 			</div>
 		</div>
 
@@ -696,14 +720,14 @@
 		const ALLOWED_BRIDGE_ORIGINS = [window.location.origin];
 		let authUser = null;
 		let authMode = 'signin';
-
-		let selectedPostType = 'text';
-		let selectedFiles = [];
-		let detectedLink = null;
-		let editingPostId = null;
-		let deletingPostId = null;
-		let reportingPostId = null;
-		let activeCommentPostId = null;
+		let bannedUsers = [];
+		let reportsList = [];
+		let adminConfig = {
+			maintenanceMode: false,
+			autoFollowHandles: [...DEFAULT_FOLLOW_HANDLES],
+			systemNotice: ''
+		};
+		let currentAdminTab = 'overview';
 		let replyingToCommentId = null;
 		let commentMedia = null;
 		let openMenuPostId = null;
@@ -748,6 +772,10 @@
 			if (!authUser) {
 				openLoginModal();
 				showToast(`Please sign in to ${actionLabel}`);
+				return false;
+			}
+			if (bannedUsers.includes(userProfile.handle) || bannedUsers.includes(userProfile.name)) {
+				showToast('Your account is suspended by Admin');
 				return false;
 			}
 			return true;
@@ -1122,11 +1150,214 @@
 
 		function submitReport(reason) {
 			if (reportingPostId !== null) {
+				const targetPost = posts.find(p => p.id === reportingPostId);
+				reportsList.unshift({
+					id: Date.now(),
+					postId: reportingPostId,
+					author: targetPost?.author || 'Unknown',
+					reason,
+					reporter: userProfile.name,
+					time: new Date().toLocaleTimeString()
+				});
 				addNotification(`Report submitted: ${reason}`);
 				saveAppState();
 				showToast('Report submitted');
 			}
 			closeReportModal();
+		}
+
+		// ===== Admin Console (Full System Control) =====
+		function openAdminConsole() {
+			document.getElementById('admin-modal')?.classList.remove('hidden');
+			switchAdminTab(currentAdminTab || 'overview');
+			if (typeof lucide !== 'undefined') lucide.createIcons();
+		}
+
+		function closeAdminConsole() {
+			document.getElementById('admin-modal')?.classList.add('hidden');
+		}
+
+		function switchAdminTab(tab) {
+			currentAdminTab = tab;
+			document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+				const active = btn.dataset.atab === tab;
+				btn.classList.toggle('bg-black', active);
+				btn.classList.toggle('text-white', active);
+				btn.classList.toggle('text-gray-600', !active);
+			});
+			renderAdminTab();
+		}
+
+		function renderAdminTab() {
+			const box = document.getElementById('admin-tab-content');
+			if (!box) return;
+			if (currentAdminTab === 'overview') {
+				box.innerHTML = `
+					<div class="grid grid-cols-2 gap-2.5">
+						<div class="bg-white border border-gray-200 rounded-2xl p-3.5">
+							<p class="text-[11px] text-gray-500">Total Posts</p>
+							<p class="text-2xl font-black text-gray-900">${posts.length}</p>
+						</div>
+						<div class="bg-white border border-gray-200 rounded-2xl p-3.5">
+							<p class="text-[11px] text-gray-500">Trash / Deleted</p>
+							<p class="text-2xl font-black text-gray-900">${deletedPosts.length}</p>
+						</div>
+						<div class="bg-white border border-gray-200 rounded-2xl p-3.5">
+							<p class="text-[11px] text-gray-500">Banned Users</p>
+							<p class="text-2xl font-black text-red-600">${bannedUsers.length}</p>
+						</div>
+						<div class="bg-white border border-gray-200 rounded-2xl p-3.5">
+							<p class="text-[11px] text-gray-500">Open Reports</p>
+							<p class="text-2xl font-black text-amber-600">${reportsList.length}</p>
+						</div>
+					</div>
+					<div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-2">
+						<div class="flex items-center justify-between">
+							<span class="text-xs font-bold text-gray-800">Maintenance Mode</span>
+							<button type="button" onclick="toggleMaintenanceMode()" class="px-3 py-1 rounded-full text-[11px] font-bold ${adminConfig.maintenanceMode ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700'}">${adminConfig.maintenanceMode ? 'ON' : 'OFF'}</button>
+						</div>
+						<p class="text-[11px] text-gray-500">Recent Reports:</p>
+						${reportsList.length ? reportsList.slice(0, 5).map(r => `
+							<div class="bg-red-50 border border-red-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+								<div class="min-w-0">
+									<p class="font-bold text-red-700 truncate">${escapeHTML(r.reason)}</p>
+									<p class="text-[10px] text-gray-500">Post #${r.postId} • ${escapeHTML(r.author)}</p>
+								</div>
+								<div class="flex gap-1 flex-shrink-0">
+									<button type="button" onclick="adminDeletePost(${r.postId}); dismissReport(${r.id})" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold">Delete</button>
+									<button type="button" onclick="dismissReport(${r.id})" class="px-2 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-bold">Dismiss</button>
+								</div>
+							</div>
+						`).join('') : '<p class="text-xs text-gray-400">No open reports</p>'}
+					</div>
+				`;
+			} else if (currentAdminTab === 'users') {
+				const knownHandles = new Set([userProfile.handle, ...friendsList.map(f => f.handle), ...posts.map(p => p.handle || '@' + p.author), ...bannedUsers]);
+				const usersArr = Array.from(knownHandles).filter(Boolean);
+				box.innerHTML = `
+					<div class="bg-white border border-gray-200 rounded-2xl p-3 flex gap-2">
+						<input id="admin-ban-input" type="text" placeholder="@handle or username to ban..." class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-black">
+						<button type="button" onclick="adminManualBan()" class="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Ban</button>
+					</div>
+					<div class="space-y-2">
+						${usersArr.map(u => {
+							const isBanned = bannedUsers.includes(u);
+							return `<div class="bg-white border border-gray-200 rounded-2xl p-3 flex items-center justify-between">
+								<div class="min-w-0">
+									<p class="text-xs font-bold text-gray-900 truncate">${escapeHTML(u)}</p>
+									<p class="text-[10px] ${isBanned ? 'text-red-500 font-bold' : 'text-emerald-600'}">${isBanned ? 'BANNED' : 'Active'}</p>
+								</div>
+								<button type="button" onclick="toggleBanUser('${escapeHTML(u)}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold ${isBanned ? 'bg-emerald-500 text-white' : 'bg-red-50 text-red-600 hover:bg-red-100'}">${isBanned ? 'Unban' : 'Ban'}</button>
+							</div>`;
+						}).join('')}
+					</div>
+				`;
+			} else if (currentAdminTab === 'posts') {
+				box.innerHTML = posts.length ? posts.map(p => `
+					<div class="bg-white border border-gray-200 rounded-2xl p-3 space-y-2">
+						<div class="flex items-start justify-between gap-2">
+							<div class="min-w-0">
+								<p class="text-xs font-bold text-gray-900 truncate">${escapeHTML(p.author)} <span class="font-normal text-gray-400">(${escapeHTML(p.type || 'text')})</span></p>
+								<p class="text-xs text-gray-600 line-clamp-2 mt-0.5">${escapeHTML(p.content || p.miniapp?.name || 'Media post')}</p>
+							</div>
+							<span class="text-[10px] text-gray-400 flex-shrink-0">#${p.id}</span>
+						</div>
+						<div class="flex gap-1.5">
+							<button type="button" onclick="closeAdminConsole(); openEditPost(${p.id})" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-[11px] font-semibold">Edit</button>
+							<button type="button" onclick="adminDeletePost(${p.id})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-semibold">Delete</button>
+						</div>
+					</div>
+				`).join('') : '<p class="text-center text-xs text-gray-400 py-8">No posts in system</p>';
+			} else if (currentAdminTab === 'dev') {
+				box.innerHTML = `
+					<div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-2.5">
+						<p class="text-xs font-bold text-gray-800">Auto-Follow Handles (comma separated)</p>
+						<input id="admin-autofollow-input" type="text" value="${escapeHTML(adminConfig.autoFollowHandles.join(', '))}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-black">
+						<button type="button" onclick="saveAdminAutoFollow()" class="w-full py-2 rounded-xl bg-black text-white text-xs font-bold">Save Config</button>
+					</div>
+					<div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-2">
+						<p class="text-xs font-bold text-gray-800">Database Tools (Local JSON)</p>
+						<button type="button" onclick="exportSystemJSON()" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Export Backup JSON</button>
+						<button type="button" onclick="resetSystemAll()" class="w-full py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Reset Entire System</button>
+					</div>
+				`;
+			}
+			if (typeof lucide !== 'undefined') lucide.createIcons();
+		}
+
+		function toggleMaintenanceMode() {
+			adminConfig.maintenanceMode = !adminConfig.maintenanceMode;
+			saveAppState();
+			renderAdminTab();
+			showToast(`Maintenance Mode: ${adminConfig.maintenanceMode ? 'ON' : 'OFF'}`);
+		}
+
+		function toggleBanUser(target) {
+			if (!target) return;
+			if (bannedUsers.includes(target)) {
+				bannedUsers = bannedUsers.filter(x => x !== target);
+				showToast(`Unbanned ${target}`);
+			} else {
+				bannedUsers.push(target);
+				showToast(`Banned ${target}`);
+			}
+			saveAppState();
+			renderAdminTab();
+			renderPosts();
+		}
+
+		function adminManualBan() {
+			const inp = document.getElementById('admin-ban-input');
+			const val = (inp?.value || '').trim();
+			if (!val) return;
+			if (!bannedUsers.includes(val)) bannedUsers.push(val);
+			inp.value = '';
+			saveAppState();
+			renderAdminTab();
+			renderPosts();
+			showToast(`Banned ${val}`);
+		}
+
+		function adminDeletePost(postId) {
+			const idx = posts.findIndex(p => p.id === postId);
+			if (idx === -1) return;
+			const [removed] = posts.splice(idx, 1);
+			removed.deletedAt = Date.now();
+			deletedPosts.unshift(removed);
+			saveAppState();
+			renderAdminTab();
+			renderPosts();
+			showToast(`Admin deleted post #${postId}`);
+		}
+
+		function dismissReport(reportId) {
+			reportsList = reportsList.filter(r => r.id !== reportId);
+			saveAppState();
+			renderAdminTab();
+		}
+
+		function saveAdminAutoFollow() {
+			const raw = document.getElementById('admin-autofollow-input')?.value || '';
+			adminConfig.autoFollowHandles = raw.split(',').map(s => s.trim()).filter(Boolean).map(s => s.startsWith('@') ? s : '@' + s);
+			saveAppState();
+			showToast('Auto-follow config saved');
+		}
+
+		function exportSystemJSON() {
+			const dataStr = localStorage.getItem('jeke_state_v1') || '{}';
+			const blob = new Blob([dataStr], { type: 'application/json' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `jeke-backup-${Date.now()}.json`;
+			a.click();
+			URL.revokeObjectURL(url);
+			showToast('Backup exported');
+		}
+
+		function resetSystemAll() {
+			localStorage.removeItem('jeke_state_v1');
+			location.reload();
 		}
 
 		function switchProfileSubTab(subtab) {
@@ -1283,6 +1514,7 @@
 			const friendHandles = friendsList.map(f => f.handle);
 			return posts.filter(p => {
 				if (hiddenPostIds.includes(p.id) || blockedUsers.includes(p.author)) return false;
+				if (bannedUsers.includes(p.handle) || bannedUsers.includes(p.author)) return false;
 				if (p.isMine) return true;
 				if (p.privacy === 'private') return false;
 				if (p.privacy === 'friends') return friendHandles.includes(p.handle || '@' + p.author);
@@ -2136,7 +2368,7 @@
 			try {
 				const sanitizedChats = chatThreads.map(th => ({ ...th, messages: (th.messages || []).filter(m => !m.media || !String(m.media.url || '').startsWith('blob:')) }));
 				localStorage.setItem('jeke_state_v1', JSON.stringify({
-					userProfile, friendsList, friendRequests, sentFriendRequests, followingHandles, notifications, savedPostIds, blockedUsers, hiddenPostIds, deletedPosts,
+					userProfile, friendsList, friendRequests, sentFriendRequests, followingHandles, notifications, savedPostIds, blockedUsers, bannedUsers, reportsList, adminConfig, hiddenPostIds, deletedPosts,
 					chatThreads: sanitizedChats, stories: stories.filter(s => !String(s.mediaUrl || '').startsWith('blob:')), isDarkMode,
 					posts: posts.map(p => ({ ...p, mediaItems: (p.mediaItems || []).filter(m => !String(m.url || '').startsWith('blob:')) }))
 				}));
@@ -2154,6 +2386,9 @@
 				if (Array.isArray(data.notifications)) notifications = data.notifications;
 				if (Array.isArray(data.savedPostIds)) savedPostIds = data.savedPostIds;
 				if (Array.isArray(data.blockedUsers)) blockedUsers = data.blockedUsers;
+				if (Array.isArray(data.bannedUsers)) bannedUsers = data.bannedUsers;
+				if (Array.isArray(data.reportsList)) reportsList = data.reportsList;
+				if (data.adminConfig && typeof data.adminConfig === 'object') adminConfig = { ...adminConfig, ...data.adminConfig };
 				if (Array.isArray(data.hiddenPostIds)) hiddenPostIds = data.hiddenPostIds;
 				if (Array.isArray(data.deletedPosts)) deletedPosts = data.deletedPosts;
 				if (Array.isArray(data.chatThreads)) chatThreads = data.chatThreads;
