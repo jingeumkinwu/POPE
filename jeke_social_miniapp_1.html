@@ -3,1028 +3,385 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src 'self' blob: data:; media-src 'self' https: blob: data:;">
-	<meta http-equiv="X-Content-Type-Options" content="nosniff">
-	<meta name="referrer" content="no-referrer">
-	<title>JEKE</title>
+	<title>JEKE Social & Miniapp</title>
 	<script src="https://cdn.tailwindcss.com"></script>
-	<link rel="preconnect" href="https://fonts.googleapis.com">
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap" rel="stylesheet">
-	<script src="https://unpkg.com/lucide@latest"></script>
-	<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 	<script>
 		tailwind.config = {
 			darkMode: 'class',
 			theme: {
 				extend: {
-					fontFamily: { sans: ['Inter', 'Noto Sans SC', 'Noto Sans Arabic', 'sans-serif'] },
-					colors: { 'jeke-bg': '#F9FAFB' }
+					fontFamily: { sans: ['Inter', 'sans-serif'] }
 				}
 			}
-		}
+		};
 	</script>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 	<style>
+		body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
 		.no-scrollbar::-webkit-scrollbar { display: none; }
 		.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-		@keyframes heart-bounce {
-			0% { transform: scale(1); }
-			50% { transform: scale(1.3); }
-			100% { transform: scale(1); }
+		@keyframes floatUp {
+			0% { transform: translateY(0) scale(1); opacity: 1; }
+			100% { transform: translateY(-140px) scale(1.5); opacity: 0; }
 		}
-		.animate-heart { animation: heart-bounce 0.3s ease-in-out; }
-		@keyframes float-up {
-			0% { transform: translateY(0) scale(0.8); opacity: 1; }
-			100% { transform: translateY(-160px) scale(1.25); opacity: 0; }
+		.emoji-float {
+			position: absolute;
+			bottom: 80px;
+			font-size: 2rem;
+			animation: floatUp 1.4s ease-out forwards;
+			pointer-events: none;
+			z-index: 60;
 		}
-		.animate-float-heart { animation: float-up 1.4s ease-out forwards; }
-		.dark body { background-color: #09090b; color: #f4f4f5; }
-		.dark .app-shell { background-color: #111113; border-color: #27272a; }
-		.dark #app-header, .dark nav { background-color: rgba(17, 17, 19, 0.92); border-color: #27272a; }
-		.dark #main-content { background-color: #111113; }
-		.dark .text-black { color: #f4f4f5; }
-		.dark .bg-white { background-color: #18181b; }
-		.dark .bg-gray-50, .dark .bg-jeke-bg\/70 { background-color: #202024; border-color: #2f2f35; }
-		.dark .bg-gray-100 { background-color: #27272a; }
-		.dark .border-gray-100, .dark .border-gray-200 { border-color: #2f2f35; }
-		.dark .text-gray-900, .dark .text-gray-800 { color: #f4f4f5; }
-		.dark .text-gray-700, .dark .text-gray-600 { color: #d4d4d8; }
-		.dark .text-gray-500, .dark .text-gray-400 { color: #a1a1aa; }
 	</style>
 </head>
-<body class="bg-gray-100 text-gray-900 font-sans antialiased flex justify-center h-[100dvh] sm:h-screen overflow-hidden transition-colors">
-	<div class="app-shell w-full max-w-[430px] md:max-w-[540px] lg:max-w-[600px] bg-white h-full relative flex flex-col shadow-2xl sm:my-4 sm:h-[calc(100vh-2rem)] sm:max-h-[880px] sm:rounded-[36px] overflow-hidden sm:border-[8px] sm:border-gray-900 transition-all">
+<body class="bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen flex justify-center">
+
+	<!-- App Shell -->
+	<div id="app-shell" class="w-full max-w-md min-h-screen bg-white dark:bg-zinc-950 shadow-xl flex flex-col relative overflow-x-hidden border-x border-zinc-200/70 dark:border-zinc-800/70">
+
 		<!-- Header -->
-		<header id="app-header" class="absolute top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 sm:px-5 h-16 flex items-center justify-between transition-transform duration-300 ease-in-out">
-			<h1 class="text-2xl font-black tracking-tighter text-black select-none cursor-pointer" onclick="switchTab('home')">JEKE</h1>
-			<div class="flex items-center space-x-1 sm:space-x-2">
-				<button type="button" id="lang-toggle-btn" onclick="ProfileLogic.cycleLanguage()" class="px-2.5 py-1 text-[11px] font-bold bg-gray-100 hover:bg-gray-200 text-black rounded-full transition-colors" title="Switch Continent Language">EN</button>
-				<button type="button" id="theme-toggle-btn" onclick="ProfileLogic.toggleDarkMode()" class="p-1.5 text-black hover:bg-gray-100 rounded-full transition-colors" title="Dark Mode">
-					<i data-lucide="moon" class="w-5 h-5 stroke-[2]"></i>
+		<header class="sticky top-0 z-30 bg-white/90 dark:bg-zinc-950/90 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 px-4 py-3 flex items-center justify-between">
+			<div class="flex items-center gap-2">
+				<span class="text-xl font-black tracking-tight">JEKE</span>
+				<span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-zinc-400" title="Sync status"></span>
+			</div>
+			<div class="flex items-center gap-1.5">
+				<button onclick="ProfileLogic.cycleLanguage()" id="lang-btn" class="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-bold hover:bg-zinc-200 dark:hover:bg-zinc-800">EN</button>
+				<button onclick="ProfileLogic.toggleDarkMode()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800" title="Theme">
+					<i class="fa-solid fa-moon dark:hidden"></i>
+					<i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
 				</button>
-				<button type="button" onclick="SocialLogic.openNotificationsModal()" class="p-1.5 text-black hover:bg-gray-100 rounded-full transition-colors relative">
-					<i data-lucide="bell" class="w-5 h-5 stroke-[2]"></i>
-					<span id="notif-unread-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+				<button onclick="SocialLogic.openNotificationsModal()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800 relative" title="Notifications">
+					<i class="fa-regular fa-bell"></i>
 				</button>
-				<button type="button" onclick="SocialLogic.openChatModal()" class="p-1.5 text-black hover:bg-gray-100 rounded-full transition-colors relative">
-					<i data-lucide="message-circle" class="w-5 h-5 stroke-[2]"></i>
-					<span id="chat-unread-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-black rounded-full"></span>
+				<button onclick="SocialLogic.openChatModal()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800" title="Chat">
+					<i class="fa-regular fa-paper-plane"></i>
 				</button>
 			</div>
 		</header>
 
 		<!-- Main Content -->
-		<main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pt-20 pb-28 px-4 sm:px-5 bg-white">
-			<!-- Home Feed Filter Tabs -->
-			<div id="home-feed-tabs" class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-2xl text-xs font-semibold mb-3">
-				<button type="button" data-feed="foryou" onclick="PostsLogic.switchHomeFeed('foryou')" class="home-feed-btn py-2 rounded-xl bg-black text-white transition-colors" data-i18n="feedForYou">For You</button>
-				<button type="button" data-feed="following" onclick="PostsLogic.switchHomeFeed('following')" class="home-feed-btn py-2 rounded-xl text-gray-600 transition-colors" data-i18n="following">Following</button>
-				<button type="button" data-feed="friends" onclick="PostsLogic.switchHomeFeed('friends')" class="home-feed-btn py-2 rounded-xl text-gray-600 transition-colors" data-i18n="friends">Friends</button>
-			</div>
+		<main class="flex-1 pb-24">
 
-			<!-- Stories Bar -->
-			<div id="stories-bar" class="flex items-center gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-3 mb-3 border-b border-gray-100"></div>
+			<!-- HOME VIEW -->
+			<section id="view-home" class="space-y-3">
+				<!-- Feed Tabs -->
+				<div class="px-4 pt-3 flex items-center gap-2">
+					<button data-feed="foryou" onclick="PostsLogic.switchHomeFeed('foryou')" class="feed-tab px-4 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black transition-colors" data-i18n="forYou">For You</button>
+					<button data-feed="following" onclick="PostsLogic.switchHomeFeed('following')" class="feed-tab px-4 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 transition-colors" data-i18n="following">Following</button>
+					<button data-feed="friends" onclick="PostsLogic.switchHomeFeed('friends')" class="feed-tab px-4 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 transition-colors" data-i18n="friends">Friends</button>
+				</div>
 
-			<!-- Tab: Home -->
-			<div id="tab-home" class="space-y-4 sm:space-y-5"></div>
+				<!-- Stories Bar -->
+				<div class="px-4 pt-1">
+					<div id="stories-bar" class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+				</div>
 
-			<!-- Tab: Search -->
-			<div id="tab-search" class="hidden space-y-4">
+				<!-- Posts Feed -->
+				<div id="feed-container" class="px-4 space-y-3 pb-4"></div>
+			</section>
+
+			<!-- SEARCH VIEW -->
+			<section id="view-search" class="hidden p-4 space-y-4">
 				<div class="relative">
-					<i data-lucide="search" class="w-5 h-5 text-gray-400 absolute left-3.5 top-3.5"></i>
-					<input id="search-input" type="text" oninput="handleSearch(event)" placeholder="Search people, tags, or ideas..." class="w-full bg-gray-100 rounded-2xl py-3 pl-11 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-black transition-all">
-					<button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-3 text-gray-400 hover:text-black">
-						<i data-lucide="x" class="w-5 h-5"></i>
-					</button>
+					<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+					<input id="search-input" type="text" oninput="handleSearch(this.value)" placeholder="Search posts, #hashtags, people..." class="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm focus:outline-none focus:border-zinc-500">
 				</div>
-				<div id="trending-tags" class="pt-2">
-					<h3 class="text-sm font-bold text-gray-900 mb-3" data-i18n="trendingTitle">Trending in Vientiane</h3>
-					<div class="flex flex-wrap gap-2">
-						<button type="button" onclick="searchTag('#JEKE')" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full text-xs font-medium text-gray-700">#JEKE</button>
-						<button type="button" onclick="searchTag('#MinimalDesign')" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full text-xs font-medium text-gray-700">#MinimalDesign</button>
-						<button type="button" onclick="searchTag('#VientianeCafe')" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full text-xs font-medium text-gray-700">#VientianeCafe</button>
-						<button type="button" onclick="searchTag('#Miniapp')" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full text-xs font-medium text-gray-700">#Miniapp</button>
-						<button type="button" onclick="searchTag('#Code')" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full text-xs font-medium text-gray-700">#Code</button>
-					</div>
-				</div>
-				<div id="search-results" class="space-y-4"></div>
-			</div>
+				<div id="search-results" class="space-y-3"></div>
+			</section>
 
-			<!-- Tab: Explore -->
-			<div id="tab-explore" class="hidden space-y-4">
-				<div class="flex items-center justify-between">
-					<h2 class="text-lg font-bold" data-i18n="exploreTitle">Explore New Ideas</h2>
-					<span class="text-[11px] font-semibold text-gray-400">Vientiane</span>
-				</div>
+			<!-- EXPLORE VIEW -->
+			<section id="view-explore" class="hidden p-4 space-y-4">
+				<h2 class="text-lg font-black" data-i18n="exploreTitle">Explore Miniapps</h2>
+				<div id="explore-grid" class="grid grid-cols-2 gap-3"></div>
+			</section>
 
-				<!-- Category Filter Chips -->
-				<div id="explore-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-					<button type="button" data-ecat="all" onclick="ExploreLogic.setCategory('all')" class="explore-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-black text-white flex-shrink-0 transition-colors">All</button>
-					<button type="button" data-ecat="miniapp" onclick="ExploreLogic.setCategory('miniapp')" class="explore-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 flex-shrink-0 transition-colors">Miniapps</button>
-					<button type="button" data-ecat="code" onclick="ExploreLogic.setCategory('code')" class="explore-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 flex-shrink-0 transition-colors">Code</button>
-					<button type="button" data-ecat="live" onclick="ExploreLogic.setCategory('live')" class="explore-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 flex-shrink-0 transition-colors">LIVE</button>
-					<button type="button" data-ecat="media" onclick="ExploreLogic.setCategory('media')" class="explore-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 flex-shrink-0 transition-colors">Media</button>
+			<!-- PROFILE VIEW -->
+			<section id="view-profile" class="hidden p-4 space-y-4">
+				<div id="profile-header" class="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 space-y-4"></div>
+				<div class="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
+					<button onclick="ProfileLogic.switchTab('posts')" data-ptab="posts" class="ptab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black">Posts</button>
+					<button onclick="ProfileLogic.switchTab('saved')" data-ptab="saved" class="ptab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">Saved</button>
+					<button onclick="ProfileLogic.switchTab('trash')" data-ptab="trash" class="ptab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">Trash</button>
 				</div>
-
-				<!-- Featured Bento Cards -->
-				<div class="grid grid-cols-2 gap-3 sm:gap-4">
-					<div onclick="searchFromExplore('JEKE')" class="bg-black text-white rounded-2xl p-4 aspect-[4/3] flex flex-col justify-between cursor-pointer hover:opacity-95 transition-opacity">
-						<span class="text-[10px] font-bold uppercase tracking-wider opacity-70" data-i18n="exploreRec">Featured</span>
-						<span class="font-bold text-base leading-tight">Minimalist Workspace</span>
-					</div>
-					<div onclick="ExploreLogic.setCategory('miniapp')" class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-4 aspect-[4/3] flex flex-col justify-between cursor-pointer hover:opacity-95 transition-opacity">
-						<span class="text-[10px] font-bold uppercase tracking-wider opacity-80" data-i18n="exploreMiniapp">Miniapp</span>
-						<span class="font-bold text-base leading-tight">Instant Web Apps</span>
-					</div>
-					<div onclick="searchFromExplore('Vientiane')" class="bg-gray-100 text-black rounded-2xl p-4 aspect-[4/3] flex flex-col justify-between cursor-pointer hover:bg-gray-200 transition-colors">
-						<span class="text-[10px] font-bold uppercase tracking-wider text-gray-500" data-i18n="exploreLife">Lifestyle</span>
-						<span class="font-bold text-base leading-tight">Vientiane Night Life</span>
-					</div>
-					<div onclick="ExploreLogic.setCategory('live')" class="bg-gradient-to-br from-red-600 to-zinc-900 text-white rounded-2xl p-4 aspect-[4/3] flex flex-col justify-between cursor-pointer hover:opacity-95 transition-opacity">
-						<span class="text-[10px] font-bold uppercase tracking-wider text-red-200">LIVE</span>
-						<span class="font-bold text-base leading-tight">Live Broadcasts</span>
-					</div>
-				</div>
-
-				<!-- Dynamic Explore Feed -->
-				<div class="pt-2 space-y-3">
-					<h3 id="explore-feed-title" class="text-sm font-bold text-gray-900">Discover Posts</h3>
-					<div id="explore-feed-list" class="space-y-4"></div>
-				</div>
-			</div>
-
-			<!-- Tab: Profile -->
-			<div id="tab-profile" class="hidden space-y-5">
-				<div class="relative rounded-3xl overflow-hidden bg-gray-50 border border-gray-100 pb-5">
-					<!-- Cover Banner -->
-					<div class="h-24 bg-gradient-to-br from-zinc-900 via-zinc-800 to-black relative flex items-start justify-end p-3">
-						<button type="button" onclick="ProfileLogic.shareProfile()" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-[11px] font-semibold flex items-center gap-1.5 transition-colors">
-							<i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-							<span>Share</span>
-						</button>
-					</div>
-					<!-- Avatar & Info -->
-					<div class="flex flex-col items-center -mt-11 px-4">
-						<div class="relative mb-2.5">
-							<button type="button" id="profile-story-ring" onclick="StoriesLogic.handleProfileAvatarClick()" class="rounded-full p-[3px] bg-white transition-all focus:outline-none shadow-md">
-								<div id="profile-avatar-circle" class="w-20 h-20 rounded-full bg-black text-white flex items-center justify-center text-2xl font-bold border-2 border-white">ME</div>
-							</button>
-							<button type="button" onclick="StoriesLogic.openStoryCreateModal()" class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-blue-500 hover:bg-blue-600 text-white border-2 border-white flex items-center justify-center shadow-md transition-colors" title="Add to story">
-								<i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-							</button>
-						</div>
-						<h2 id="profile-display-name" class="text-xl font-bold text-gray-900">You (Guest User)</h2>
-						<p id="profile-display-handle" class="text-xs text-gray-500 mt-0.5">@jeke_member • Vientiane</p>
-						<p id="profile-display-bio" class="text-sm text-center mt-2 text-gray-700 max-w-xs">Sharing clean ideas & minimal designs</p>
-						<div id="profile-display-links" class="hidden mt-2.5 flex flex-wrap justify-center gap-1.5 max-w-xs"></div>
-					</div>
-				</div>
-				<div class="flex justify-center space-x-8 border-y border-gray-100 py-3">
-					<div class="text-center">
-						<div class="font-bold text-lg" id="profile-post-count">0</div>
-						<div class="text-xs text-gray-500" data-i18n="posts">Posts</div>
-					</div>
-					<button type="button" onclick="SocialLogic.openFriendsModal('following')" class="text-center hover:opacity-75 transition-opacity">
-						<div class="font-bold text-lg" id="profile-following-count">0</div>
-						<div class="text-xs text-gray-500" data-i18n="following">Following</div>
-					</button>
-					<button type="button" onclick="SocialLogic.openFriendsModal('friends')" class="text-center hover:opacity-75 transition-opacity">
-						<div class="font-bold text-lg" id="profile-friends-count">0</div>
-						<div class="text-xs text-gray-500" data-i18n="friends">Friends</div>
-					</button>
-				</div>
-				<div class="grid grid-cols-2 gap-2">
-					<button type="button" onclick="ProfileLogic.openEditProfileModal()" class="w-full py-2.5 rounded-2xl bg-black hover:bg-gray-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
-						<i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-						<span data-i18n="editProfile">Edit Profile</span>
-					</button>
-					<button type="button" onclick="SocialLogic.openFriendsModal('friends')" class="w-full py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-900 flex items-center justify-center gap-1.5 transition-colors">
-						<i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-						<span data-i18n="manageFriends">Friends</span>
-					</button>
-				</div>
-				<!-- Auth / Connected Account Bar -->
-				<div id="profile-auth-bar" class="w-full bg-gray-50 border border-gray-100 rounded-2xl p-3 flex items-center justify-between gap-2">
-					<div class="flex items-center gap-2 min-w-0">
-						<div id="auth-provider-badge" class="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-[11px] font-bold flex-shrink-0">
-							<i data-lucide="shield-check" class="w-4 h-4"></i>
-						</div>
-						<div class="leading-tight min-w-0">
-							<p id="auth-status-title" class="text-xs font-bold text-gray-900 truncate">Guest Mode</p>
-							<p id="auth-status-sub" class="text-[10px] text-gray-500 truncate">Sign in to sync your account</p>
-						</div>
-					</div>
-					<button type="button" id="auth-action-btn" onclick="AuthLogic.openLoginModal()" class="px-3.5 py-1.5 rounded-xl bg-black text-white text-[11px] font-semibold flex-shrink-0 hover:opacity-90 transition-opacity">Sign In</button>
-				</div>
-				<div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-2xl text-xs font-semibold">
-					<button type="button" data-subtab="mine" onclick="ProfileLogic.switchSubTab('mine')" class="profile-sub-btn py-2 rounded-xl bg-black text-white transition-colors" data-i18n="posts">Posts</button>
-					<button type="button" data-subtab="saved" onclick="ProfileLogic.switchSubTab('saved')" class="profile-sub-btn py-2 rounded-xl text-gray-600 transition-colors">Saved (<span id="profile-saved-count">0</span>)</button>
-					<button type="button" data-subtab="trash" onclick="ProfileLogic.switchSubTab('trash')" class="profile-sub-btn py-2 rounded-xl text-gray-600 transition-colors">Trash (<span id="profile-trash-count">0</span>)</button>
-				</div>
-				<div id="profile-posts" class="space-y-4"></div>
-				<div id="profile-saved-posts" class="hidden space-y-4"></div>
-				<div id="profile-trash-posts" class="hidden space-y-4"></div>
-			</div>
+				<div id="profile-posts" class="space-y-3"></div>
+			</section>
 		</main>
 
-		<!-- Floating Bottom Navigation -->
-		<div class="absolute bottom-4 left-4 right-4 z-30 flex justify-center pointer-events-none">
-			<nav class="pointer-events-auto w-full max-w-[380px] bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xl border border-gray-200/70 dark:border-zinc-800 shadow-2xl rounded-full h-16 px-4 flex items-center justify-between transition-all">
-				<button type="button" data-tab="home" onclick="switchTab('home')" class="nav-btn relative text-black flex flex-col items-center justify-center w-11 h-11 rounded-full hover:bg-gray-100/80 transition-colors">
-					<i data-lucide="home" class="w-5 h-5"></i>
-					<span class="nav-dot absolute bottom-1 w-1 h-1 rounded-full bg-black transition-opacity opacity-100"></span>
-				</button>
-				<button type="button" data-tab="search" onclick="switchTab('search')" class="nav-btn relative text-gray-400 flex flex-col items-center justify-center w-11 h-11 rounded-full hover:bg-gray-100/80 transition-colors">
-					<i data-lucide="search" class="w-5 h-5"></i>
-					<span class="nav-dot absolute bottom-1 w-1 h-1 rounded-full bg-black transition-opacity opacity-0"></span>
-				</button>
-				<button type="button" onclick="PostsLogic.openQuickCreate()" class="w-12 h-12 rounded-full bg-black text-white flex items-center justify-center shadow-lg ring-4 ring-white/80 dark:ring-zinc-900/80 hover:scale-105 active:scale-95 transition-all" title="Create">
-					<i data-lucide="plus" class="w-6 h-6 stroke-[2.5]"></i>
-				</button>
-				<button type="button" data-tab="explore" onclick="switchTab('explore')" class="nav-btn relative text-gray-400 flex flex-col items-center justify-center w-11 h-11 rounded-full hover:bg-gray-100/80 transition-colors">
-					<i data-lucide="compass" class="w-5 h-5"></i>
-					<span class="nav-dot absolute bottom-1 w-1 h-1 rounded-full bg-black transition-opacity opacity-0"></span>
-				</button>
-				<button type="button" data-tab="profile" onclick="switchTab('profile')" class="nav-btn relative text-gray-400 flex flex-col items-center justify-center w-11 h-11 rounded-full hover:bg-gray-100/80 transition-colors">
-					<i data-lucide="user" class="w-5 h-5"></i>
-					<span class="nav-dot absolute bottom-1 w-1 h-1 rounded-full bg-black transition-opacity opacity-0"></span>
-				</button>
-			</nav>
-		</div>
-
-		<!-- Create Post Modal -->
-		<div id="create-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) PostsLogic.closeCreateModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] max-h-[90dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
-				<div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-					<button type="button" onclick="PostsLogic.closeCreateModal()" class="text-sm font-medium text-gray-500 hover:text-black" data-i18n="cancel">Cancel</button>
-					<h3 id="create-modal-title" class="font-bold text-sm" data-i18n="createPostTitle">Create Post</h3>
-					<button type="button" id="create-modal-submit-btn" onclick="PostsLogic.submitPost()" class="bg-black hover:bg-gray-800 text-white text-xs font-bold px-4 py-2 rounded-full transition-colors" data-i18n="postBtn">Post</button>
-				</div>
-				<div class="px-4 py-2.5 border-b border-gray-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-					<button type="button" data-type="text" onclick="PostsLogic.selectPostType('text')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-black text-white flex-shrink-0">Text</button>
-					<button type="button" data-type="photo" onclick="PostsLogic.selectPostType('photo')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">Photo</button>
-					<button type="button" data-type="video" onclick="PostsLogic.selectPostType('video')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">Video</button>
-					<button type="button" data-type="short" onclick="PostsLogic.selectPostType('short')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">Short</button>
-					<button type="button" data-type="audio" onclick="PostsLogic.selectPostType('audio')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">Audio</button>
-					<button type="button" data-type="code" onclick="PostsLogic.selectPostType('code')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">Code</button>
-					<button type="button" data-type="file" onclick="PostsLogic.selectPostType('file')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">File</button>
-					<button type="button" data-type="miniapp" onclick="PostsLogic.selectPostType('miniapp')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 flex-shrink-0">Miniapp</button>
-					<button type="button" data-type="live" onclick="PostsLogic.selectPostType('live')" class="post-type-btn px-3 py-1.5 rounded-full text-xs font-semibold text-red-500 flex-shrink-0">Live</button>
-				</div>
-				<div class="p-4 space-y-3 overflow-y-auto no-scrollbar flex-1">
-					<div class="flex items-start gap-3">
-						<div id="create-modal-avatar" class="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center text-xs font-bold flex-shrink-0">ME</div>
-						<div class="flex-1 space-y-2 min-w-0">
-							<div class="flex items-center gap-1.5 flex-wrap">
-								<span id="create-modal-author-name" class="text-sm font-bold text-gray-900">You (Guest User)</span>
-								<button type="button" id="privacy-badge-btn" onclick="PostsLogic.cyclePrivacy()" class="text-[11px] bg-gray-100 hover:bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full flex items-center gap-1 font-medium">
-									<i data-lucide="globe" class="w-3 h-3"></i><span>Public</span>
-								</button>
-							</div>
-							<textarea id="new-post-text" rows="3" placeholder="What's happening..." class="w-full resize-none border-none bg-transparent focus:ring-0 focus:outline-none text-[15px] leading-relaxed placeholder-gray-400 p-0"></textarea>
-						</div>
-					</div>
-					<div id="extra-input-container" class="hidden">
-						<input id="new-post-media-title" type="text" placeholder="Video / Audio title..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
-					</div>
-					<div id="code-input-container" class="hidden space-y-2">
-						<select id="new-post-code-lang" class="bg-gray-100 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800">
-							<option value="html">HTML + CSS + JS (Live Preview)</option>
-							<option value="javascript">JavaScript</option>
-							<option value="css">CSS</option>
-							<option value="python">Python</option>
-						</select>
-						<textarea id="new-post-code-content" rows="5" placeholder="Paste your code here..." class="w-full bg-gray-900 text-gray-100 font-mono text-xs rounded-2xl p-3.5 focus:outline-none"></textarea>
-					</div>
-					<div id="miniapp-input-container" class="hidden space-y-2 bg-gray-50 border border-gray-200 rounded-2xl p-3.5">
-						<input id="new-miniapp-name" type="text" placeholder="Miniapp Name" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-black">
-						<input id="new-miniapp-tagline" type="text" placeholder="Short description" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-black">
-						<textarea id="new-miniapp-code" rows="5" placeholder="HTML/CSS/JS code for Miniapp..." class="w-full bg-gray-900 text-gray-100 font-mono text-xs rounded-xl p-3 focus:outline-none"></textarea>
-					</div>
-					<div id="live-post-container" class="hidden space-y-2 bg-red-50/70 border border-red-100 rounded-2xl p-3.5">
-						<p class="text-xs font-bold text-red-600 flex items-center gap-1.5"><i data-lucide="radio" class="w-4 h-4"></i> Live Broadcast Settings</p>
-						<input id="new-live-title" type="text" placeholder="Live stream title..." class="w-full bg-white border border-red-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500">
-					</div>
-					<div id="file-preview-container" class="hidden flex space-x-2.5 overflow-x-auto no-scrollbar py-1"></div>
-					<div id="file-upload-wrapper" class="hidden">
-						<input type="file" id="new-post-file" multiple class="hidden" onchange="PostsLogic.handleFileSelect(event)">
-						<label for="new-post-file" class="flex items-center justify-between px-4 py-3 border-2 border-dashed border-gray-200 hover:border-black bg-gray-50/70 rounded-2xl cursor-pointer transition-all">
-							<div class="flex items-center space-x-3">
-								<div class="w-9 h-9 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-700"><i data-lucide="image-plus" class="w-4 h-4"></i></div>
-								<div class="leading-tight">
-									<p id="file-upload-title" class="text-xs font-bold text-gray-800" data-i18n="addFile">Add File</p>
-									<p id="file-upload-sub" class="text-[11px] text-gray-400" data-i18n="addFileSub">Choose files for this post</p>
-								</div>
-							</div>
-							<i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
-						</label>
-					</div>
-				</div>
-				<div class="flex items-center justify-between px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
-					<span class="flex items-center gap-1.5 font-medium"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-black"></i>Vientiane</span>
-					<span id="post-type-hint" class="bg-white border border-gray-200 px-2.5 py-1 rounded-full font-medium text-[11px] text-gray-600">Text post</span>
-				</div>
-			</div>
-		</div>
-
-		<!-- Comments Modal -->
-		<div id="comments-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) PostsLogic.closeCommentsModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] h-[82dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
-				<div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-					<h3 class="font-bold text-sm" data-i18n="commentsTitle">Comments</h3>
-					<button type="button" onclick="PostsLogic.closeCommentsModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-				</div>
-				<div id="comments-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-				<div class="p-3 border-t border-gray-100 flex items-center gap-2 bg-white">
-					<input id="comment-input" type="text" onkeydown="if(event.key==='Enter') PostsLogic.submitComment()" placeholder="Write a comment..." class="flex-1 bg-gray-100 rounded-full px-4 py-2 text-sm focus:outline-none">
-					<button type="button" onclick="PostsLogic.submitComment()" class="bg-black text-white px-4 py-2 rounded-full text-xs font-semibold" data-i18n="sendBtn">Send</button>
-				</div>
-			</div>
-		</div>
-
-		<!-- Miniapp Modal -->
-		<div id="miniapp-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeMiniappModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] h-[90dvh] rounded-t-[28px] sm:rounded-[28px] overflow-hidden flex flex-col">
-				<div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-					<div class="flex items-center gap-2 min-w-0">
-						<span id="miniapp-modal-title" class="font-bold text-sm truncate">Miniapp</span>
-						<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-bold uppercase tracking-wider flex-shrink-0">Bridge ON</span>
-					</div>
-					<div class="flex items-center gap-1.5">
-						<button type="button" onclick="JekeBridge.toggleInspector()" class="px-2.5 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-[10px] font-bold text-gray-700 transition-colors" title="Bridge Logs">Logs</button>
-						<button type="button" onclick="closeMiniappModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-					</div>
-				</div>
-				<div id="miniapp-bridge-inspector" class="hidden bg-zinc-950 text-zinc-200 border-b border-zinc-800 px-3 py-2 text-[10px] font-mono max-h-28 overflow-y-auto no-scrollbar space-y-1"></div>
-				<iframe id="miniapp-iframe" class="flex-1 w-full border-0 bg-white" sandbox="allow-scripts allow-forms"></iframe>
-			</div>
-		</div>
-
-		<!-- Delete Confirm Modal -->
-		<div id="delete-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-6" onclick="if(event.target===this) PostsLogic.closeDeleteModal()">
-			<div class="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-4">
-				<h3 class="font-bold text-base" data-i18n="deleteConfirmTitle">Move post to trash?</h3>
-				<p class="text-xs text-gray-500" data-i18n="deleteConfirmSub">You can restore it within 30 days</p>
-				<div class="grid grid-cols-2 gap-2">
-					<button type="button" onclick="PostsLogic.closeDeleteModal()" class="py-2.5 rounded-xl bg-gray-100 text-sm font-semibold" data-i18n="cancel">Cancel</button>
-					<button type="button" onclick="PostsLogic.confirmDeletePost()" class="py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold" data-i18n="moveToTrash">Move to trash</button>
-				</div>
-			</div>
-		</div>
-
-		<!-- Report Modal -->
-		<div id="report-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-6" onclick="if(event.target===this) PostsLogic.closeReportModal()">
-			<div class="bg-white rounded-3xl p-5 w-full max-w-xs space-y-3 shadow-2xl">
-				<h3 class="font-bold text-base" data-i18n="reportTitle">Report Post</h3>
-				<div class="space-y-1.5">
-					<button type="button" onclick="PostsLogic.submitReport('Spam or misleading')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-800 transition-colors">Spam or misleading</button>
-					<button type="button" onclick="PostsLogic.submitReport('Inappropriate content')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-800 transition-colors">Inappropriate content</button>
-					<button type="button" onclick="PostsLogic.submitReport('Harassment or hate speech')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-800 transition-colors">Harassment or hate speech</button>
-					<button type="button" onclick="PostsLogic.submitReport('Scam or fraud')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-800 transition-colors">Scam or fraud</button>
-				</div>
-				<button type="button" onclick="PostsLogic.closeReportModal()" class="w-full py-2 text-xs font-semibold text-gray-500 hover:text-black" data-i18n="cancel">Cancel</button>
-			</div>
-		</div>
-
-		<!-- Friends Modal -->
-		<div id="friends-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) SocialLogic.closeFriendsModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] h-[82dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
-				<div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-					<h3 class="font-bold text-base" data-i18n="friendsModalTitle">Friends & Following</h3>
-					<button type="button" onclick="SocialLogic.closeFriendsModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-				</div>
-				<div class="p-4 border-b border-gray-100 bg-gray-50 space-y-2.5">
-					<div class="flex gap-2">
-						<input id="add-friend-name" type="text" placeholder="Friend name" class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-black">
-						<input id="add-friend-handle" type="text" placeholder="@handle" class="w-28 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-black">
-						<button type="button" onclick="SocialLogic.addFriend()" class="bg-black text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex-shrink-0" data-i18n="addBtn">Add</button>
-					</div>
-					<div class="grid grid-cols-2 gap-1.5 bg-gray-200/70 p-1 rounded-xl text-[11px] font-semibold">
-						<button type="button" data-ftab="friends" onclick="SocialLogic.switchFriendsTab('friends')" class="friends-tab-btn py-1.5 rounded-lg bg-black text-white transition-colors">Friends (<span id="ftab-friends-count">0</span>)</button>
-						<button type="button" data-ftab="following" onclick="SocialLogic.switchFriendsTab('following')" class="friends-tab-btn py-1.5 rounded-lg text-gray-600 transition-colors">Following (<span id="ftab-following-count">0</span>)</button>
-					</div>
-				</div>
-				<div id="friends-list-container" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
-			</div>
-		</div>
-
-		<!-- Edit Profile Modal -->
-		<div id="edit-profile-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) ProfileLogic.closeEditProfileModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] rounded-t-[28px] sm:rounded-[28px] shadow-2xl overflow-hidden p-5 space-y-3">
-				<div class="flex items-center justify-between pb-2 border-b border-gray-100">
-					<h3 class="font-bold text-base" data-i18n="editProfile">Edit Profile</h3>
-					<button type="button" onclick="ProfileLogic.closeEditProfileModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-				</div>
-				<div class="space-y-2.5">
-					<input id="edit-profile-name" type="text" placeholder="Display Name" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
-					<input id="edit-profile-handle" type="text" placeholder="@handle" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
-					<textarea id="edit-profile-bio" rows="2" placeholder="Bio" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black"></textarea>
-					<input id="edit-profile-link" type="url" placeholder="Website or social link (https://...)" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-black">
-				</div>
-				<button type="button" onclick="ProfileLogic.saveProfileChanges()" class="w-full py-2.5 rounded-2xl bg-black text-white text-sm font-bold hover:opacity-90" data-i18n="saveProfile">Save Profile</button>
-			</div>
-		</div>
-
-		<!-- Notifications Modal -->
-		<div id="notifications-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) SocialLogic.closeNotificationsModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] h-[75dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
-				<div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-					<h3 class="font-bold text-base" data-i18n="notifications">Notifications</h3>
-					<div class="flex items-center gap-2">
-						<button type="button" onclick="SocialLogic.clearAllNotifications()" class="text-[11px] font-semibold text-gray-500 hover:text-black" data-i18n="clearAll">Clear all</button>
-						<button type="button" onclick="SocialLogic.closeNotificationsModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-					</div>
-				</div>
-				<div id="notifications-list" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
-			</div>
-		</div>
-
-		<!-- Story Creator Modal -->
-		<div id="story-create-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) StoriesLogic.closeStoryCreateModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[540px] max-h-[90dvh] rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden">
-				<div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-					<button type="button" onclick="StoriesLogic.closeStoryCreateModal()" class="text-sm font-medium text-gray-500 hover:text-black" data-i18n="cancel">Cancel</button>
-					<h3 class="font-bold text-sm" data-i18n="storyTitle">Add Story (24h)</h3>
-					<button type="button" onclick="StoriesLogic.publishStory()" class="bg-black hover:bg-gray-800 text-white text-xs font-bold px-4 py-2 rounded-full transition-colors" data-i18n="shareStory">Share Story</button>
-				</div>
-				<div class="p-4 space-y-3 overflow-y-auto no-scrollbar flex-1">
-					<div class="flex items-start gap-3">
-						<div id="story-modal-avatar" class="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center text-xs font-bold flex-shrink-0">ME</div>
-						<div class="flex-1 space-y-2 min-w-0">
-							<div class="flex items-center gap-1.5 flex-wrap">
-								<span id="story-modal-author-name" class="text-sm font-bold text-gray-900">You (Guest User)</span>
-								<span class="text-[11px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full flex items-center gap-1 font-medium">
-									<i data-lucide="clock" class="w-3 h-3"></i><span>24h</span>
-								</span>
-							</div>
-							<textarea id="story-text-input" rows="3" oninput="StoriesLogic.updatePreview()" placeholder="Write on your story..." class="w-full resize-none border-none bg-transparent focus:ring-0 focus:outline-none text-[15px] leading-relaxed placeholder-gray-400 p-0"></textarea>
-							<div class="flex items-center gap-2 pt-1">
-								<span class="text-[11px] text-gray-400 font-medium">Theme:</span>
-								<button type="button" onclick="StoriesLogic.setBg('bg-gradient-to-br from-zinc-900 to-black')" class="w-6 h-6 rounded-full bg-gradient-to-br from-zinc-900 to-black ring-2 ring-offset-1 ring-black/20 hover:scale-110 transition-transform" title="Dark"></button>
-								<button type="button" onclick="StoriesLogic.setBg('bg-gradient-to-br from-pink-500 via-red-500 to-yellow-500')" class="w-6 h-6 rounded-full bg-gradient-to-br from-pink-500 via-red-500 to-yellow-500 hover:scale-110 transition-transform" title="Sunset"></button>
-								<button type="button" onclick="StoriesLogic.setBg('bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700')" class="w-6 h-6 rounded-full bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 hover:scale-110 transition-transform" title="Ocean"></button>
-								<button type="button" onclick="StoriesLogic.setBg('bg-gradient-to-br from-emerald-500 to-teal-800')" class="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500 to-teal-800 hover:scale-110 transition-transform" title="Forest"></button>
-							</div>
-						</div>
-					</div>
-					<!-- Live Theme Preview -->
-					<div id="story-live-preview" class="rounded-2xl p-6 text-white text-center font-bold text-base bg-gradient-to-br from-zinc-900 to-black transition-all min-h-[100px] flex items-center justify-center">
-						<span id="story-live-preview-text" class="opacity-80">Preview your story...</span>
-					</div>
-					<div id="story-media-preview" class="hidden"></div>
-					<div>
-						<input id="story-file-input" type="file" accept="image/*,video/*" class="hidden" onchange="StoriesLogic.handleFileSelect(event)">
-						<label for="story-file-input" class="flex items-center justify-between px-4 py-3 border-2 border-dashed border-gray-200 hover:border-black bg-gray-50/70 rounded-2xl cursor-pointer transition-all">
-							<div class="flex items-center space-x-3">
-								<div class="w-9 h-9 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-700"><i data-lucide="image-plus" class="w-4 h-4"></i></div>
-								<div class="leading-tight">
-									<p class="text-xs font-bold text-gray-800" data-i18n="addFile">Add File</p>
-									<p class="text-[11px] text-gray-400" data-i18n="addFileSub">Choose files for this post</p>
-								</div>
-							</div>
-							<i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
-						</label>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<!-- Story Viewer Modal (Single Clean Instance) -->
-		<div id="story-viewer-modal" class="fixed inset-0 bg-black z-50 hidden flex flex-col justify-between text-white">
-			<div id="story-emoji-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-30"></div>
-			<div class="pt-3 px-4 pb-3 bg-gradient-to-b from-black/80 to-transparent z-20 space-y-2.5">
-				<div id="story-progress-bars" class="flex items-center gap-1"></div>
-				<div class="flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<div id="story-viewer-avatar" class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center text-xs font-bold">ME</div>
-						<div>
-							<p id="story-viewer-author" class="text-xs font-bold">You</p>
-							<p class="text-[10px] opacity-75 flex items-center gap-2">
-								<span id="story-viewer-time">Just now</span>
-								<span id="story-viewer-views" class="hidden inline-flex items-center gap-0.5"><i data-lucide="eye" class="w-3 h-3"></i> <span>0</span></span>
-							</p>
-						</div>
-					</div>
-					<div class="flex items-center gap-1.5">
-						<button type="button" id="story-pause-btn" onclick="StoriesLogic.togglePause()" class="w-8 h-8 rounded-full bg-black/50 hover:bg-white/20 flex items-center justify-center transition-colors" title="Pause/Resume">
-							<i data-lucide="pause" class="w-4 h-4"></i>
-						</button>
-						<button type="button" id="story-delete-btn" onclick="StoriesLogic.deleteActiveStory()" class="hidden w-8 h-8 rounded-full bg-black/50 hover:bg-red-500/80 flex items-center justify-center transition-colors" title="Delete story">
-							<i data-lucide="trash-2" class="w-4 h-4"></i>
-						</button>
-						<button type="button" onclick="StoriesLogic.closeStoryViewer()" class="w-8 h-8 rounded-full bg-black/50 flex items-center justify-center">
-							<i data-lucide="x" class="w-4 h-4"></i>
-						</button>
-					</div>
-				</div>
-			</div>
-			<div class="relative flex-1 flex items-center justify-center p-4 overflow-hidden">
-				<button type="button" onclick="StoriesLogic.prevStory()" class="absolute left-0 top-0 bottom-0 w-1/3 z-10 focus:outline-none" aria-label="Previous story"></button>
-				<div id="story-viewer-content" class="relative z-0 flex-1 flex items-center justify-center max-h-full"></div>
-				<button type="button" onclick="StoriesLogic.nextStory()" class="absolute right-0 top-0 bottom-0 w-1/3 z-10 focus:outline-none" aria-label="Next story"></button>
-			</div>
-			<div class="p-4 bg-gradient-to-t from-black/80 to-transparent z-20 space-y-2.5">
-				<p id="story-viewer-caption" class="text-sm"></p>
-				<div class="flex items-center gap-2">
-					<input id="story-reply-input" type="text" onkeydown="if(event.key==='Enter') StoriesLogic.sendReply()" placeholder="Reply to story..." class="flex-1 bg-white/15 backdrop-blur-md rounded-full px-4 py-2 text-xs text-white placeholder-white/70 focus:outline-none focus:bg-white/25 transition-colors">
-					<button type="button" onclick="StoriesLogic.sendReply()" class="px-3.5 py-2 rounded-full bg-white text-black text-xs font-bold hover:opacity-90">Send</button>
-					<button type="button" id="story-like-btn" onclick="StoriesLogic.toggleLike()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center flex-shrink-0 transition-colors">
-						<i data-lucide="heart" class="w-5 h-5"></i>
-					</button>
-				</div>
-				<div class="flex items-center gap-2 pt-0.5">
-					<button type="button" onclick="StoriesLogic.sendQuickReact('🔥')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-sm transition-colors">🔥</button>
-					<button type="button" onclick="StoriesLogic.sendQuickReact('👏')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-sm transition-colors">👏</button>
-					<button type="button" onclick="StoriesLogic.sendQuickReact('😍')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-sm transition-colors">😍</button>
-					<button type="button" onclick="StoriesLogic.sendQuickReact('💯')" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-sm transition-colors">💯</button>
-				</div>
-			</div>
-		</div>
-
-		<!-- Social Login Modal -->
-		<div id="login-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) AuthLogic.closeLoginModal()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[460px] rounded-t-[28px] sm:rounded-[28px] shadow-2xl overflow-hidden p-6 space-y-4">
-				<div class="flex items-start justify-between">
-					<div>
-						<h3 class="text-2xl font-black tracking-tighter text-black">JEKE</h3>
-						<p id="auth-modal-subtitle" class="text-xs text-gray-500 mt-0.5">Sign in or create an account to continue</p>
-					</div>
-					<button type="button" onclick="AuthLogic.closeLoginModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors">
-						<i data-lucide="x" class="w-4 h-4"></i>
-					</button>
-				</div>
-
-				<!-- Auth Mode Tabs -->
-				<div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-2xl text-xs font-semibold">
-					<button type="button" data-amode="signin" onclick="AuthLogic.switchMode('signin')" class="auth-mode-btn py-2 rounded-xl bg-black text-white transition-colors">Sign In</button>
-					<button type="button" data-amode="signup" onclick="AuthLogic.switchMode('signup')" class="auth-mode-btn py-2 rounded-xl text-gray-600 transition-colors">Create Account</button>
-				</div>
-
-				<!-- Email / Password Form -->
-				<form onsubmit="AuthLogic.submitEmailAuth(event)" class="space-y-2.5">
-					<div id="auth-name-wrap" class="hidden">
-						<input id="auth-name-input" type="text" placeholder="Full Name" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-black">
-					</div>
-					<input id="auth-email-input" type="email" required placeholder="Email address" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-black">
-					<input id="auth-password-input" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:border-black">
-					<p id="auth-error-msg" class="hidden text-[11px] font-semibold text-red-500 px-1"></p>
-					<button type="submit" id="auth-submit-btn" class="w-full py-2.5 px-4 rounded-2xl bg-black hover:bg-gray-800 text-white text-sm font-bold transition-colors">Sign In</button>
-				</form>
-
-				<div class="flex items-center gap-3 text-[11px] text-gray-400">
-					<div class="h-px flex-1 bg-gray-200"></div>
-					<span>OR CONTINUE WITH</span>
-					<div class="h-px flex-1 bg-gray-200"></div>
-				</div>
-
-				<button type="button" onclick="AuthLogic.loginWith('Google')" class="w-full py-2.5 px-4 rounded-2xl border border-gray-200 hover:bg-gray-50 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
-					<svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12S6.8 21.5 12 21.5c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z"/></svg>
-					<span>Continue with Google</span>
-				</button>
-			</div>
-		</div>
-
-		<!-- Image Lightbox Modal -->
-		<div id="lightbox-modal" class="fixed inset-0 bg-black/95 z-[60] hidden flex items-center justify-center p-4" onclick="closeLightbox()">
-			<button type="button" onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center">
-				<i data-lucide="x" class="w-5 h-5"></i>
+		<!-- Bottom Nav -->
+		<nav class="fixed bottom-0 w-full max-w-md bg-white/95 dark:bg-zinc-950/95 backdrop-blur border-t border-zinc-200 dark:border-zinc-800 px-3 py-2 flex items-center justify-around z-30">
+			<button onclick="switchTab('home')" data-nav="home" class="nav-btn flex flex-col items-center gap-1 p-2 text-zinc-900 dark:text-white">
+				<i class="fa-solid fa-house text-lg"></i>
+				<span class="text-[10px] font-bold" data-i18n="navHome">Home</span>
 			</button>
-			<img id="lightbox-img" src="" class="max-h-[90dvh] max-w-full rounded-2xl object-contain" onclick="event.stopPropagation()">
-		</div>
+			<button onclick="switchTab('search')" data-nav="search" class="nav-btn flex flex-col items-center gap-1 p-2 text-zinc-400">
+				<i class="fa-solid fa-magnifying-glass text-lg"></i>
+				<span class="text-[10px] font-bold" data-i18n="navSearch">Search</span>
+			</button>
+			<button onclick="PostsLogic.openCreateModal()" class="w-12 h-12 -mt-4 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-black shadow-lg flex items-center justify-center text-xl hover:scale-105 transition-transform" title="Create Post">
+				<i class="fa-solid fa-plus"></i>
+			</button>
+			<button onclick="switchTab('explore')" data-nav="explore" class="nav-btn flex flex-col items-center gap-1 p-2 text-zinc-400">
+				<i class="fa-solid fa-compass text-lg"></i>
+				<span class="text-[10px] font-bold" data-i18n="navExplore">Explore</span>
+			</button>
+			<button onclick="switchTab('profile')" data-nav="profile" class="nav-btn flex flex-col items-center gap-1 p-2 text-zinc-400">
+				<i class="fa-regular fa-user text-lg"></i>
+				<span class="text-[10px] font-bold" data-i18n="navProfile">Profile</span>
+			</button>
+		</nav>
+	</div>
 
-		<!-- Quick Create Action Sheet -->
-		<div id="quick-create-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center" onclick="if(event.target===this) PostsLogic.closeQuickCreate()">
-			<div class="bg-white w-full max-w-[430px] md:max-w-[460px] rounded-t-[32px] sm:rounded-[32px] shadow-2xl p-5 pb-7 sm:pb-5 space-y-4">
-				<div class="w-10 h-1 bg-gray-200 rounded-full mx-auto sm:hidden"></div>
-				<div class="flex items-center justify-between">
-					<h3 class="font-bold text-base" data-i18n="createNewTitle">Create New</h3>
-					<button type="button" onclick="PostsLogic.closeQuickCreate()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 active:scale-95 transition-all">
-						<i data-lucide="x" class="w-4 h-4"></i>
-					</button>
+	<!-- LOGIN MODAL (Email/Password + Google ONLY) -->
+	<div id="login-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+		<div class="w-full max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 space-y-4 shadow-2xl">
+			<div class="flex items-start justify-between">
+				<div>
+					<h2 class="text-2xl font-black tracking-tight">JEKE</h2>
+					<p class="text-xs text-zinc-500 dark:text-zinc-400">Sign in or create an account to continue</p>
 				</div>
-				<div class="grid grid-cols-2 gap-3">
-					<button type="button" onclick="PostsLogic.openCreateWithType('text')" class="p-4 rounded-2xl bg-gray-50 hover:bg-gray-100 active:scale-[0.98] border border-gray-100 flex flex-col items-start gap-2.5 transition-all text-left">
-						<div class="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center shadow-sm"><i data-lucide="square-pen" class="w-5 h-5"></i></div>
-						<div>
-							<p class="text-sm font-bold text-gray-900" data-i18n="qcPost">Post</p>
-							<p class="text-[11px] text-gray-500" data-i18n="qcPostSub">Text, photo, video, code</p>
-						</div>
-					</button>
-					<button type="button" onclick="PostsLogic.closeQuickCreate(); StoriesLogic.openStoryCreateModal();" class="p-4 rounded-2xl bg-gray-50 hover:bg-gray-100 active:scale-[0.98] border border-gray-100 flex flex-col items-start gap-2.5 transition-all text-left">
-						<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-500 text-white flex items-center justify-center shadow-sm"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
-						<div>
-							<p class="text-sm font-bold text-gray-900" data-i18n="qcStory">Story</p>
-							<p class="text-[11px] text-gray-500" data-i18n="qcStorySub">Share for 24 hours</p>
-						</div>
-					</button>
-					<button type="button" onclick="PostsLogic.openCreateWithType('miniapp')" class="p-4 rounded-2xl bg-gray-50 hover:bg-gray-100 active:scale-[0.98] border border-gray-100 flex flex-col items-start gap-2.5 transition-all text-left">
-						<div class="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center shadow-sm"><i data-lucide="layout-grid" class="w-5 h-5"></i></div>
-						<div>
-							<p class="text-sm font-bold text-gray-900" data-i18n="qcMiniapp">Miniapp</p>
-							<p class="text-[11px] text-gray-500" data-i18n="qcMiniappSub">Build instant web app</p>
-						</div>
-					</button>
-					<button type="button" onclick="PostsLogic.openCreateWithType('live')" class="p-4 rounded-2xl bg-red-50 hover:bg-red-100 active:scale-[0.98] border border-red-100 flex flex-col items-start gap-2.5 transition-all text-left">
-						<div class="w-10 h-10 rounded-xl bg-red-500 text-white flex items-center justify-center shadow-sm"><i data-lucide="radio" class="w-5 h-5"></i></div>
-						<div>
-							<p class="text-sm font-bold text-red-600" data-i18n="qcLive">Go LIVE</p>
-							<p class="text-[11px] text-red-400" data-i18n="qcLiveSub">Start live broadcast</p>
-						</div>
-					</button>
+				<button onclick="AuthLogic.closeModal()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+
+			<div class="grid grid-cols-2 gap-1 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-2xl">
+				<button id="auth-tab-signin" onclick="AuthLogic.setMode('signin')" class="py-2 rounded-xl text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black">Sign In</button>
+				<button id="auth-tab-signup" onclick="AuthLogic.setMode('signup')" class="py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-300">Create Account</button>
+			</div>
+
+			<form id="email-auth-form" onsubmit="AuthLogic.submitEmailAuth(event)" class="space-y-3">
+				<input id="auth-name" type="text" placeholder="Full Name" class="hidden w-full px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none">
+				<input id="auth-email" type="email" required placeholder="Email address" class="w-full px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none">
+				<input id="auth-password" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="w-full px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none">
+				<p id="auth-error" class="hidden text-xs text-red-500 font-medium"></p>
+				<button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-black text-sm font-bold hover:opacity-90">Sign In</button>
+			</form>
+
+			<div class="flex items-center gap-3">
+				<div class="h-px flex-1 bg-zinc-200 dark:bg-zinc-800"></div>
+				<span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Or continue with</span>
+				<div class="h-px flex-1 bg-zinc-200 dark:bg-zinc-800"></div>
+			</div>
+
+			<button onclick="AuthLogic.loginWithGoogle()" class="w-full py-2.5 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-center gap-2 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors">
+				<i class="fa-brands fa-google text-red-500"></i> Continue with Google
+			</button>
+		</div>
+	</div>
+
+	<!-- CREATE POST MODAL -->
+	<div id="create-post-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+		<div class="w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 border border-zinc-200 dark:border-zinc-800 max-h-[90vh] overflow-y-auto">
+			<div class="flex items-center justify-between">
+				<h3 class="text-base font-black">Create Post</h3>
+				<button onclick="PostsLogic.closeCreateModal()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+			<textarea id="post-text-input" rows="4" placeholder="What's happening? Use #hashtags..." class="w-full p-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none"></textarea>
+			<div class="flex flex-wrap gap-2">
+				<label class="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+					<i class="fa-regular fa-image"></i> Photo / Video
+					<input id="post-file-input" type="file" accept="image/*,video/*" class="hidden" onchange="PostsLogic.handleFileSelect(event)">
+				</label>
+				<select id="post-type-select" class="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold focus:outline-none">
+					<option value="post">Standard Post</option>
+					<option value="code">Code / Miniapp</option>
+					<option value="live">LIVE Update</option>
+				</select>
+			</div>
+			<div id="post-file-preview" class="flex flex-wrap gap-2"></div>
+			<button onclick="PostsLogic.submitPost()" class="w-full py-3 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-black text-sm font-bold">Post</button>
+		</div>
+	</div>
+
+	<!-- STORY CREATE MODAL -->
+	<div id="story-create-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+		<div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-3xl p-5 space-y-4 border border-zinc-200 dark:border-zinc-800">
+			<div class="flex items-center justify-between">
+				<h3 class="text-base font-black">Share Story (24h)</h3>
+				<button onclick="StoriesLogic.closeCreateModal()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+			<div id="story-preview-box" class="h-48 rounded-2xl bg-gradient-to-br from-zinc-900 to-zinc-700 text-white flex items-center justify-center p-4 text-center font-bold text-lg">Your story text...</div>
+			<input id="story-text-input" type="text" oninput="StoriesLogic.updatePreview()" placeholder="Type your story..." class="w-full px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-sm focus:outline-none">
+			<div class="flex items-center gap-2">
+				<button onclick="StoriesLogic.setBg('from-zinc-900 to-zinc-700')" class="w-7 h-7 rounded-full bg-gradient-to-br from-zinc-900 to-zinc-700 ring-2 ring-offset-1 ring-zinc-400"></button>
+				<button onclick="StoriesLogic.setBg('from-indigo-600 to-pink-500')" class="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-600 to-pink-500"></button>
+				<button onclick="StoriesLogic.setBg('from-emerald-600 to-teal-500')" class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500"></button>
+				<button onclick="StoriesLogic.setBg('from-amber-500 to-red-500')" class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-500 to-red-500"></button>
+			</div>
+			<button onclick="StoriesLogic.submitStory()" class="w-full py-3 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-black text-sm font-bold">Share Story</button>
+		</div>
+	</div>
+
+	<!-- STORY VIEWER MODAL -->
+	<div id="story-viewer-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between p-4 text-white">
+		<div class="space-y-3">
+			<div class="w-full h-1 bg-white/30 rounded-full overflow-hidden">
+				<div id="story-progress-bar" class="h-full bg-white w-0"></div>
+			</div>
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-2.5">
+					<div id="story-viewer-avatar" class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs"></div>
+					<div>
+						<p id="story-viewer-name" class="text-sm font-bold leading-tight"></p>
+						<p id="story-viewer-time" class="text-[11px] text-white/70"></p>
+					</div>
 				</div>
-				<!-- Quick Type Shortcuts -->
-				<div class="flex items-center gap-2 pt-1 overflow-x-auto no-scrollbar">
-					<button type="button" onclick="PostsLogic.openCreateWithType('photo')" class="px-3 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 text-[11px] font-semibold text-gray-700 flex items-center gap-1.5 flex-shrink-0 transition-all">
-						<i data-lucide="image" class="w-3.5 h-3.5"></i><span>Photo</span>
-					</button>
-					<button type="button" onclick="PostsLogic.openCreateWithType('short')" class="px-3 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 text-[11px] font-semibold text-gray-700 flex items-center gap-1.5 flex-shrink-0 transition-all">
-						<i data-lucide="film" class="w-3.5 h-3.5"></i><span>Short</span>
-					</button>
-					<button type="button" onclick="PostsLogic.openCreateWithType('code')" class="px-3 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 text-[11px] font-semibold text-gray-700 flex items-center gap-1.5 flex-shrink-0 transition-all">
-						<i data-lucide="code-2" class="w-3.5 h-3.5"></i><span>Code</span>
-					</button>
-					<button type="button" onclick="PostsLogic.openCreateWithType('audio')" class="px-3 py-2 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 text-[11px] font-semibold text-gray-700 flex items-center gap-1.5 flex-shrink-0 transition-all">
-						<i data-lucide="mic" class="w-3.5 h-3.5"></i><span>Audio</span>
-					</button>
+				<div class="flex items-center gap-2">
+					<span id="story-viewer-views" class="text-[11px] text-white/80"></span>
+					<button id="story-pause-btn" onclick="StoriesLogic.togglePause()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-xs"><i class="fa-solid fa-pause"></i></button>
+					<button id="story-delete-btn" onclick="StoriesLogic.deleteCurrentStory()" class="hidden w-8 h-8 rounded-full bg-red-500/80 flex items-center justify-center text-xs"><i class="fa-solid fa-trash"></i></button>
+					<button onclick="StoriesLogic.closeViewer()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
 				</div>
 			</div>
 		</div>
 
-	<script type="module">
-		import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-		import {
-			getAuth,
-			createUserWithEmailAndPassword,
-			signInWithEmailAndPassword,
-			signInWithPopup,
-			GoogleAuthProvider,
-			signInAnonymously,
-			signInWithCustomToken,
-			signOut,
-			onAuthStateChanged,
-			updateProfile
-		} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-		import {
-			getFirestore,
-			doc,
-			setDoc,
-			getDoc,
-			addDoc,
-			updateDoc,
-			deleteDoc,
-			collection,
-			onSnapshot
-		} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+		<div id="story-viewer-body" class="flex-1 flex items-center justify-center p-6 text-center text-2xl font-black rounded-3xl my-4 relative overflow-hidden"></div>
 
-		const appId = typeof __app_id !== 'undefined' ? __app_id : 'jeke-app';
-		const firebaseConfig = typeof __firebase_config !== 'undefined'
-			? JSON.parse(__firebase_config)
-			: {
-				apiKey: "AIzaSyB5cYQ0cPh7QUFW_FQg-ob55xk74ccUTVw",
-				authDomain: "jeke-web-app.firebaseapp.com",
-				projectId: "jeke-web-app",
-				storageBucket: "jeke-web-app.firebasestorage.app",
-				messagingSenderId: "492602627017",
-				appId: "1:492602627017:web:3e5be30985813f31340e18"
-			};
+		<div class="space-y-3">
+			<div class="flex items-center justify-center gap-4 text-2xl">
+				<button onclick="StoriesLogic.sendEmoji('❤️')">❤️</button>
+				<button onclick="StoriesLogic.sendEmoji('🔥')">🔥</button>
+				<button onclick="StoriesLogic.sendEmoji('😂')">😂</button>
+				<button onclick="StoriesLogic.sendEmoji('👏')">👏</button>
+			</div>
+			<div class="flex items-center gap-2">
+				<input id="story-reply-input" type="text" placeholder="Reply to story..." class="flex-1 px-4 py-2.5 rounded-full bg-white/15 border border-white/20 text-sm text-white placeholder-white/60 focus:outline-none">
+				<button onclick="StoriesLogic.sendReply()" class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+			</div>
+		</div>
+	</div>
 
-		if (firebaseConfig) {
-			const fbApp = initializeApp(firebaseConfig);
-			const fbAuth = getAuth(fbApp);
-			const fbDb = getFirestore(fbApp);
-			const googleProvider = new GoogleAuthProvider();
+	<!-- COMMENTS MODAL -->
+	<div id="comments-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center">
+		<div class="w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[80vh] flex flex-col">
+			<div class="flex items-center justify-between">
+				<h3 class="text-base font-black">Comments</h3>
+				<button onclick="PostsLogic.closeCommentsModal()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+			<div id="comments-list" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+			<div class="flex items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+				<input id="comment-input" type="text" placeholder="Write a comment..." class="flex-1 px-4 py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-sm focus:outline-none">
+				<button onclick="PostsLogic.submitComment()" class="px-4 py-2.5 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black text-xs font-bold">Send</button>
+			</div>
+		</div>
+	</div>
 
-			window.JekeRealAuth = {
-				auth: fbAuth,
-				db: fbDb,
-				appId,
-				async init() {
-					try {
-						if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-							await signInWithCustomToken(fbAuth, __initial_auth_token);
-						} else if (!fbAuth.currentUser) {
-							await signInAnonymously(fbAuth);
-						}
-					} catch (e) {
-						console.warn('Auth bootstrap skipped:', e.message);
-					}
-					onAuthStateChanged(fbAuth, async (user) => {
-						if (!user) return;
-						window.JekeRealAuth.subscribePublicData();
-						if (user.isAnonymous) {
-							AppState.authUser = null;
-							AuthLogic.renderStatus();
-							return;
-						}
-						const token = await user.getIdToken();
-						const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'JEKE Member');
-						const handle = '@' + displayName.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 14);
-						const initials = displayName.slice(0, 2).toUpperCase() || 'JK';
+	<!-- FRIENDS / USERS MODAL -->
+	<div id="friends-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+		<div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-3xl p-5 space-y-4 max-h-[80vh] flex flex-col">
+			<div class="flex items-center justify-between">
+				<h3 class="text-base font-black">People on JEKE</h3>
+				<button onclick="document.getElementById('friends-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+			<div id="friends-list" class="flex-1 overflow-y-auto space-y-2.5"></div>
+		</div>
+	</div>
 
-						AppState.authUser = {
-							uid: user.uid,
-							provider: user.providerData?.[0]?.providerId === 'google.com' ? 'Google' : 'Email',
-							email: user.email || '',
-							token,
-							loggedInAt: Date.now()
-						};
-						AppState.userProfile.name = displayName;
-						AppState.userProfile.handle = handle || '@jeke_member';
-						AppState.userProfile.initials = initials;
+	<!-- CHAT MODAL -->
+	<div id="chat-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center">
+		<div class="w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl p-5 space-y-3 h-[75vh] flex flex-col">
+			<div class="flex items-center justify-between">
+				<div>
+					<h3 id="chat-title" class="text-base font-black">Messages</h3>
+					<p class="text-[11px] text-zinc-500">Real-time chat via Firestore</p>
+				</div>
+				<button onclick="document.getElementById('chat-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+			<div id="chat-users-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+			<div id="chat-messages" class="flex-1 overflow-y-auto space-y-2 p-2 rounded-2xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800"></div>
+			<div class="flex items-center gap-2">
+				<input id="chat-input" type="text" placeholder="Type a message..." class="flex-1 px-4 py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-sm focus:outline-none">
+				<button onclick="SocialLogic.sendMessage()" class="px-4 py-2.5 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black text-xs font-bold">Send</button>
+			</div>
+		</div>
+	</div>
 
-						try {
-							const userRef = doc(fbDb, 'artifacts', appId, 'users', user.uid, 'profile', 'main');
-							const snap = await getDoc(userRef);
-							if (snap.exists()) {
-								Object.assign(AppState.userProfile, snap.data());
-							} else {
-								await setDoc(userRef, AppState.userProfile);
-							}
-						} catch (err) {
-							console.warn('Profile sync warning:', err.message);
-						}
+	<!-- NOTIFICATIONS MODAL -->
+	<div id="notifications-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+		<div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-3xl p-5 space-y-4 max-h-[75vh] flex flex-col">
+			<div class="flex items-center justify-between">
+				<h3 class="text-base font-black">Notifications</h3>
+				<button onclick="document.getElementById('notifications-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+			</div>
+			<div id="notifications-list" class="flex-1 overflow-y-auto space-y-2"></div>
+		</div>
+	</div>
 
-						AppState.save();
-						AuthLogic.renderStatus();
-						ProfileLogic.renderHeader();
-						PostsLogic.renderAll();
-					});
-				},
-				async signInEmail(email, password, isSignUp, fullName) {
-					if (isSignUp) {
-						const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
-						if (fullName) await updateProfile(cred.user, { displayName: fullName });
-						return cred.user;
-					}
-					const cred = await signInWithEmailAndPassword(fbAuth, email, password);
-					return cred.user;
-				},
-				async signInGoogle() {
-					const cred = await signInWithPopup(fbAuth, googleProvider);
-					return cred.user;
-				},
-				async saveProfile(profileData) {
-					const user = fbAuth.currentUser;
-					if (!user || user.isAnonymous) return;
-					const userRef = doc(fbDb, 'artifacts', appId, 'users', user.uid, 'profile', 'main');
-					await setDoc(userRef, profileData, { merge: true });
-				},
-				_unsubPosts: null,
-				_unsubStories: null,
-				subscribePublicData() {
-					const user = fbAuth.currentUser;
-					if (!user) return;
-					if (!this._unsubPosts) {
-						const postsCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'posts');
-						this._unsubPosts = onSnapshot(postsCol, (snap) => {
-							const list = [];
-							snap.forEach((d) => {
-								const data = d.data();
-								list.push({
-									...data,
-									id: d.id,
-									isMine: Boolean(AppState.authUser && data.authorUid === AppState.authUser.uid)
-								});
-							});
-							list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-							AppState.posts = list;
-							PostsLogic.renderAll();
-							if (typeof ExploreLogic !== 'undefined') ExploreLogic.render();
-						}, (err) => console.warn('Posts sync error:', err.message));
-					}
-					if (!this._unsubStories) {
-						const storiesCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'stories');
-						this._unsubStories = onSnapshot(storiesCol, (snap) => {
-							const list = [];
-							snap.forEach((d) => list.push({ ...d.data(), id: d.id }));
-							list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-							AppState.stories = list;
-							StoriesLogic.renderBar();
-						}, (err) => console.warn('Stories sync error:', err.message));
-					}
-				},
-				async createPost(postData) {
-					const user = fbAuth.currentUser;
-					if (!user || user.isAnonymous) return null;
-					const postsCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'posts');
-					const ref = await addDoc(postsCol, {
-						...postData,
-						authorUid: user.uid,
-						createdAt: Date.now()
-					});
-					return ref.id;
-				},
-				async updatePost(postId, patch) {
-					const user = fbAuth.currentUser;
-					if (!user || user.isAnonymous || !postId) return;
-					const postRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'posts', String(postId));
-					await updateDoc(postRef, patch);
-				},
-				async deletePostForever(postId) {
-					const user = fbAuth.currentUser;
-					if (!user || user.isAnonymous || !postId) return;
-					const postRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'posts', String(postId));
-					await deleteDoc(postRef);
-				},
-				async createStory(storyData) {
-					const user = fbAuth.currentUser;
-					if (!user || user.isAnonymous) return null;
-					const storiesCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'stories');
-					const ref = await addDoc(storiesCol, {
-						...storyData,
-						authorUid: user.uid,
-						createdAt: Date.now()
-					});
-					return ref.id;
-				},
-				async deleteStory(storyId) {
-					const user = fbAuth.currentUser;
-					if (!user || user.isAnonymous || !storyId) return;
-					const storyRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'stories', String(storyId));
-					await deleteDoc(storyRef);
-				},
-				async signOutUser() {
-					await signOut(fbAuth);
-				}
-			};
-			window.JekeRealAuth.init();
-		}
-	</script>
+	<!-- MINIAPP MODAL -->
+	<div id="miniapp-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex flex-col">
+		<div class="bg-zinc-900 text-white px-4 py-3 flex items-center justify-between">
+			<span id="miniapp-title" class="text-sm font-bold">JEKE Miniapp</span>
+			<button onclick="closeMiniappModal()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+		</div>
+		<iframe id="miniapp-iframe" sandbox="allow-scripts" class="flex-1 w-full bg-white"></iframe>
+	</div>
 
+	<!-- LIGHTBOX -->
+	<div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onclick="closeLightbox()">
+		<img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded-2xl object-contain" alt="Preview">
+	</div>
+
+	<!-- TOAST -->
+	<div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black text-xs font-bold shadow-xl whitespace-nowrap"></div>
+
+	<!-- Main App Script -->
 	<script>
-		// ==========================================
-		// 0. Core Helpers & 6-Continent I18N
-		// ==========================================
 		const LANG_ORDER = ['EN', 'ES', 'FR', 'AR', 'ZH', 'PT'];
 		const I18N = {
-			EN: {
-				feedForYou: 'For You', following: 'Following', friends: 'Friends',
-				searchPlaceholder: 'Search people, tags, or ideas...', trendingTitle: 'Trending in Vientiane',
-				exploreTitle: 'Explore New Ideas', exploreRec: 'Featured', exploreMiniapp: 'Miniapp', exploreLife: 'Lifestyle',
-				posts: 'Posts', editProfile: 'Edit Profile', manageFriends: 'Friends',
-				createPostTitle: 'Create Post', cancel: 'Cancel', postBtn: 'Post',
-				addFile: 'Add File', addFileSub: 'Choose files for this post',
-				commentsTitle: 'Comments', sendBtn: 'Send',
-				deleteConfirmTitle: 'Move post to trash?', deleteConfirmSub: 'You can restore it within 30 days', moveToTrash: 'Move to trash',
-				reportTitle: 'Report Post', friendsModalTitle: 'Friends & Following', addBtn: 'Add',
-				saveProfile: 'Save Profile', notifications: 'Notifications', clearAll: 'Clear all',
-				storyTitle: 'Add Story (24h)', shareStory: 'Share Story',
-				createNewTitle: 'Create New', qcPost: 'Post', qcPostSub: 'Text, photo, video, code',
-				qcStory: 'Story', qcStorySub: 'Share for 24 hours', qcMiniapp: 'Miniapp', qcMiniappSub: 'Build instant web app',
-				qcLive: 'Go LIVE', qcLiveSub: 'Start live broadcast'
-			},
-			ES: {
-				feedForYou: 'Para ti', following: 'Siguiendo', friends: 'Amigos',
-				searchPlaceholder: 'Buscar personas, etiquetas o ideas...', trendingTitle: 'Tendencias en Vientiane',
-				exploreTitle: 'Explorar ideas', exploreRec: 'Destacado', exploreMiniapp: 'Miniapp', exploreLife: 'Estilo de vida',
-				posts: 'Publicaciones', editProfile: 'Editar perfil', manageFriends: 'Amigos',
-				createPostTitle: 'Crear publicación', cancel: 'Cancelar', postBtn: 'Publicar',
-				commentsTitle: 'Comentarios', sendBtn: 'Enviar',
-				notifications: 'Notificaciones', clearAll: 'Limpiar todo',
-				createNewTitle: 'Crear nuevo', qcPost: 'Publicación', qcStory: 'Historia', qcMiniapp: 'Miniapp', qcLive: 'En VIVO'
-			},
-			FR: {
-				feedForYou: 'Pour vous', following: 'Abonnements', friends: 'Amis',
-				searchPlaceholder: 'Rechercher des personnes, tags ou idées...', trendingTitle: 'Tendances à Vientiane',
-				exploreTitle: 'Explorer', exploreRec: 'À la une', exploreMiniapp: 'Miniapp', exploreLife: 'Style de vie',
-				posts: 'Publications', editProfile: 'Modifier le profil', manageFriends: 'Amis',
-				createPostTitle: 'Créer une publication', cancel: 'Annuler', postBtn: 'Publier',
-				commentsTitle: 'Commentaires', sendBtn: 'Envoyer',
-				notifications: 'Notifications', clearAll: 'Tout effacer',
-				createNewTitle: 'Nouveau', qcPost: 'Post', qcStory: 'Story', qcMiniapp: 'Miniapp', qcLive: 'En DIRECT'
-			},
-			AR: {
-				feedForYou: 'لك', following: 'المتابعون', friends: 'الأصدقاء',
-				searchPlaceholder: 'ابحث عن أشخاص أو وسوم أو أفكار...', trendingTitle: 'رائج في فيينتيان',
-				exploreTitle: 'استكشف أفكاراً جديدة', exploreRec: 'مميز', exploreMiniapp: 'تطبيق مصغر', exploreLife: 'أسلوب حياة',
-				posts: 'المنشورات', editProfile: 'تعديل الملف الشخصي', manageFriends: 'الأصدقاء',
-				createPostTitle: 'إنشاء منشور', cancel: 'إلغاء', postBtn: 'نشر',
-				commentsTitle: 'التعليقات', sendBtn: 'إرسال',
-				notifications: 'الإشعارات', clearAll: 'مسح الكل',
-				createNewTitle: 'إنشاء جديد', qcPost: 'منشور', qcStory: 'قصة', qcMiniapp: 'تطبيق مصغر', qcLive: 'بث مباشر'
-			},
-			ZH: {
-				feedForYou: '推荐', following: '关注', friends: '朋友',
-				searchPlaceholder: '搜索用户、标签或灵感...', trendingTitle: '万象热门',
-				exploreTitle: '探索新灵感', exploreRec: '精选', exploreMiniapp: '小程序', exploreLife: '生活方式',
-				posts: '动态', editProfile: '编辑资料', manageFriends: '朋友',
-				createPostTitle: '发布动态', cancel: '取消', postBtn: '发布',
-				commentsTitle: '评论', sendBtn: '发送',
-				notifications: '通知', clearAll: '清空',
-				createNewTitle: '新建', qcPost: '动态', qcStory: '快拍', qcMiniapp: '小程序', qcLive: '直播'
-			},
-			PT: {
-				feedForYou: 'Para você', following: 'Seguindo', friends: 'Amigos',
-				searchPlaceholder: 'Pesquisar pessoas, tags ou ideias...', trendingTitle: 'Em alta em Vientiane',
-				exploreTitle: 'Explorar ideias', exploreRec: 'Destaque', exploreMiniapp: 'Miniapp', exploreLife: 'Estilo de vida',
-				posts: 'Publicações', editProfile: 'Editar perfil', manageFriends: 'Amigos',
-				createPostTitle: 'Criar publicação', cancel: 'Cancelar', postBtn: 'Publicar',
-				commentsTitle: 'Comentários', sendBtn: 'Enviar',
-				notifications: 'Notificações', clearAll: 'Limpar tudo',
-				createNewTitle: 'Criar novo', qcPost: 'Post', qcStory: 'Story', qcMiniapp: 'Miniapp', qcLive: 'AO VIVO'
-			}
+			EN: { forYou: 'For You', following: 'Following', friends: 'Friends', navHome: 'Home', navSearch: 'Search', navExplore: 'Explore', navProfile: 'Profile', exploreTitle: 'Explore Miniapps', searchPlaceholder: 'Search posts, #hashtags, people...' },
+			ES: { forYou: 'Para ti', following: 'Siguiendo', friends: 'Amigos', navHome: 'Inicio', navSearch: 'Buscar', navExplore: 'Explorar', navProfile: 'Perfil', exploreTitle: 'Explorar Miniapps', searchPlaceholder: 'Buscar publicaciones, #hashtags...' },
+			FR: { forYou: 'Pour vous', following: 'Abonnements', friends: 'Amis', navHome: 'Accueil', navSearch: 'Chercher', navExplore: 'Explorer', navProfile: 'Profil', exploreTitle: 'Explorer les Miniapps', searchPlaceholder: 'Rechercher des posts, #hashtags...' },
+			AR: { forYou: 'لك', following: 'تتابع', friends: 'أصدقاء', navHome: 'الرئيسية', navSearch: 'بحث', navExplore: 'استكشف', navProfile: 'الملف', exploreTitle: 'استكشاف التطبيقات', searchPlaceholder: 'ابحث عن المنشورات...' },
+			ZH: { forYou: '推荐', following: '关注', friends: '朋友', navHome: '首页', navSearch: '搜索', navExplore: '探索', navProfile: '我的', exploreTitle: '探索小程序', searchPlaceholder: '搜索帖子、#话题...' },
+			PT: { forYou: 'Para você', following: 'Seguindo', friends: 'Amigos', navHome: 'Início', navSearch: 'Buscar', navExplore: 'Explorar', navProfile: 'Perfil', exploreTitle: 'Explorar Miniapps', searchPlaceholder: 'Buscar posts, #hashtags...' }
 		};
 
-		function escapeHTML(str) {
-			return String(str ?? '')
-				.replace(/&/g, '&amp;')
-				.replace(/</g, '&lt;')
-				.replace(/>/g, '&gt;')
-				.replace(/"/g, '&quot;')
-				.replace(/'/g, '&#39;');
+		function escapeHTML(str = '') {
+			return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 		}
 
-		function showToast(message) {
-			let el = document.getElementById('jeke-toast');
-			if (!el) {
-				el = document.createElement('div');
-				el.id = 'jeke-toast';
-				el.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl pointer-events-none transition-all duration-300 opacity-0';
-				document.body.appendChild(el);
-			}
-			el.textContent = String(message || '');
-			el.classList.remove('opacity-0');
-			el.classList.add('opacity-100');
-			clearTimeout(el._timer);
-			el._timer = setTimeout(() => {
-				el.classList.remove('opacity-100');
-				el.classList.add('opacity-0');
-			}, 2600);
+		function showToast(msg) {
+			const el = document.getElementById('toast');
+			if (!el) return;
+			el.textContent = msg;
+			el.classList.remove('hidden');
+			clearTimeout(window.__toastTimer);
+			window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
 		}
 
-		function switchTab(id) {
-			NavRouter.go(id);
-		}
-
-		function closeMiniappModal() {
-			document.getElementById('miniapp-modal')?.classList.add('hidden');
-			const frame = document.getElementById('miniapp-iframe');
-			if (frame) frame.srcdoc = '';
-		}
-
-		function closeLightbox() {
-			document.getElementById('lightbox-modal')?.classList.add('hidden');
-		}
-
-		function handleSearch(e) {
-			const q = (e?.target?.value ?? document.getElementById('search-input')?.value ?? '').trim().toLowerCase();
-			document.getElementById('clear-search-btn')?.classList.toggle('hidden', !q);
-			const resEl = document.getElementById('search-results');
-			if (!resEl) return;
-			if (!q) { resEl.innerHTML = ''; return; }
-			const matches = AppState.posts.filter(p => !p.deleted && [p.author, p.handle, p.text, p.title, p.miniappName].join(' ').toLowerCase().includes(q));
-			resEl.innerHTML = matches.length
-				? matches.map(p => PostsLogic.createCardHTML(p)).join('')
-				: `<p class="text-center text-xs text-gray-400 py-6">No results found for "${escapeHTML(q)}"</p>`;
-			if (typeof lucide !== 'undefined') lucide.createIcons();
-		}
-
-		function clearSearch() {
-			const inp = document.getElementById('search-input');
-			if (inp) inp.value = '';
-			document.getElementById('clear-search-btn')?.classList.add('hidden');
-			const resEl = document.getElementById('search-results');
-			if (resEl) resEl.innerHTML = '';
-		}
-
-		function searchTag(tag) {
-			if (!AuthLogic.requireAuth('search tags')) return;
-			NavRouter.go('search');
-			const inp = document.getElementById('search-input');
-			if (inp) { inp.value = tag; handleSearch({ target: inp }); }
-		}
-
-		function searchFromExplore(term) {
-			NavRouter.go('search');
-			const inp = document.getElementById('search-input');
-			if (inp) { inp.value = term; handleSearch({ target: inp }); }
-		}
-
-		// ==========================================
-		// 1. AppState (Real Data Only)
-		// ==========================================
 		const AppState = {
-			key: 'jeke_app_state_v4_real',
+			key: 'jeke_state_v2',
 			isDarkMode: false,
 			lang: 'EN',
+			currentTab: 'home',
+			homeFeed: 'foryou',
+			profileTab: 'posts',
 			authUser: null,
-			userProfile: { name: 'Guest User', handle: '@guest', bio: '', link: '', location: 'Vientiane', initials: 'GU' },
+			userProfile: { name: 'Guest', handle: '@guest', initials: 'G', bio: '' },
+			posts: [],
+			stories: [],
+			allUsers: [],
+			messages: [],
 			following: [],
 			friends: [],
 			savedPostIds: [],
 			hiddenPostIds: [],
 			blockedUsers: [],
-			userInterests: {},
 			notifications: [],
-			stories: [],
-			posts: [],
+			activeChatUid: null,
 			save() {
 				try {
 					localStorage.setItem(this.key, JSON.stringify({
-						isDarkMode: this.isDarkMode, lang: this.lang, authUser: this.authUser,
-						userProfile: this.userProfile, following: this.following, friends: this.friends,
-						savedPostIds: this.savedPostIds, hiddenPostIds: this.hiddenPostIds,
-						blockedUsers: this.blockedUsers, userInterests: this.userInterests,
+						isDarkMode: this.isDarkMode,
+						lang: this.lang,
+						userProfile: this.userProfile,
+						following: this.following,
+						friends: this.friends,
+						savedPostIds: this.savedPostIds,
+						hiddenPostIds: this.hiddenPostIds,
+						blockedUsers: this.blockedUsers,
 						notifications: this.notifications
 					}));
 				} catch (e) {}
@@ -1039,892 +396,725 @@
 			}
 		};
 
-		// ==========================================
-		// 2. JekeBridge (postMessage Handshake & Logs)
-		// ==========================================
 		const JekeBridge = {
-			logs: [],
-			createSessionToken() {
-				return 'jeke_jwt_' + btoa(Date.now() + ':' + Math.random().toString(36).slice(2)).slice(0, 24);
-			},
-			log(tag, msg) {
-				const t = new Date().toTimeString().slice(0, 8);
-				this.logs.unshift(`[${t}] ${tag}: ${msg}`);
-				const box = document.getElementById('miniapp-bridge-inspector');
-				if (box) box.innerHTML = this.logs.slice(0, 12).map(l => `<div>${escapeHTML(l)}</div>`).join('');
-			},
-			toggleInspector() {
-				document.getElementById('miniapp-bridge-inspector')?.classList.toggle('hidden');
-			},
-			handleMessage(e) {
-				const data = e.data || {};
-				if (!data.type || typeof data.type !== 'string' || !data.type.startsWith('JEKE_')) return;
-				this.log('SUB→HOST', JSON.stringify(data));
-				if (data.type === 'JEKE_SUBAPP_READY') {
-					const frame = document.getElementById('miniapp-iframe');
-					const payload = { type: 'JEKE_AUTH_CONTEXT', tenantId: 'vte_01', token: AppState.authUser?.token || this.createSessionToken(), user: AppState.userProfile.name };
-					frame?.contentWindow?.postMessage(payload, '*');
-					this.log('HOST→SUB', 'Sent AUTH_CONTEXT (tenantId: vte_01)');
-				} else if (data.type === 'JEKE_SUBMIT_SCORE') {
-					showToast(`Miniapp Score Synced: +${data.score || 0}`);
-				} else if (data.type === 'JEKE_TOAST' && data.message) {
-					showToast(String(data.message));
-				}
+			openMiniapp(title, htmlCode) {
+				if (!AuthLogic.requireAuth()) return;
+				document.getElementById('miniapp-title').textContent = title || 'JEKE Miniapp';
+				document.getElementById('miniapp-iframe').srcdoc = htmlCode || '<div style="font-family:sans-serif;padding:24px;text-align:center;"><h2>JEKE Miniapp</h2><p>Connected via JekeBridge</p></div>';
+				document.getElementById('miniapp-modal').classList.remove('hidden');
 			}
 		};
 
-		// ==========================================
-		// 3. Modular NavRouter (Sub-App Lifecycle)
-		// ==========================================
-		const NavRouter = {
-			apps: {},
-			current: 'home',
-			register(id, config) { this.apps[id] = config; },
-			go(id) {
-				if (id !== 'home' && !AuthLogic.requireAuth('navigate')) return;
-				this.current = id;
-				['home', 'search', 'explore', 'profile'].forEach(t => {
-					document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== id);
-				});
-				const showChrome = Boolean(this.apps[id]?.showHomeChrome);
-				document.getElementById('home-feed-tabs')?.classList.toggle('hidden', !showChrome);
-				document.getElementById('stories-bar')?.classList.toggle('hidden', !showChrome);
-				document.querySelectorAll('.nav-btn').forEach(btn => {
-					const active = btn.dataset.tab === id;
-					btn.classList.toggle('text-black', active);
-					btn.classList.toggle('text-gray-400', !active);
-					const dot = btn.querySelector('.nav-dot');
-					if (dot) dot.classList.toggle('opacity-100', active);
-					if (dot) dot.classList.toggle('opacity-0', !active);
-				});
-				this.apps[id]?.onEnter?.();
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+		function closeMiniappModal() {
+			document.getElementById('miniapp-modal').classList.add('hidden');
+			document.getElementById('miniapp-iframe').srcdoc = '';
+		}
+
+		function closeLightbox() {
+			document.getElementById('lightbox-modal').classList.add('hidden');
+		}
+
+		function openLightbox(src) {
+			document.getElementById('lightbox-img').src = src;
+			document.getElementById('lightbox-modal').classList.remove('hidden');
+		}
+
+		function switchTab(tab) {
+			if (tab !== 'home' && !AuthLogic.requireAuth()) return;
+			AppState.currentTab = tab;
+			['home', 'search', 'explore', 'profile'].forEach(t => {
+				document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+			});
+			document.querySelectorAll('.nav-btn').forEach(btn => {
+				const active = btn.dataset.nav === tab;
+				btn.classList.toggle('text-zinc-900', active);
+				btn.classList.toggle('dark:text-white', active);
+				btn.classList.toggle('text-zinc-400', !active);
+			});
+			if (tab === 'profile') ProfileLogic.render();
+			if (tab === 'explore') ExploreLogic.render();
+		}
+
+		function searchTag(tag) {
+			if (!AuthLogic.requireAuth()) return;
+			switchTab('search');
+			const input = document.getElementById('search-input');
+			input.value = tag;
+			handleSearch(tag);
+		}
+
+		function handleSearch(query) {
+			const q = (query || '').trim().toLowerCase();
+			const box = document.getElementById('search-results');
+			if (!q) {
+				box.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">Type to search posts, #hashtags, or users.</p>`;
+				return;
 			}
-		};
+			const matched = AppState.posts.filter(p => !p.deleted && (String(p.text || '').toLowerCase().includes(q) || String(p.author || '').toLowerCase().includes(q)));
+			box.innerHTML = matched.length ? matched.map(p => PostsLogic.createCardHTML(p)).join('') : `<p class="text-xs text-zinc-500 text-center py-8">No matching results found.</p>`;
+		}
 
-		// ==========================================
-		// 4. AlgorithmLogic
-		// ==========================================
-		const AlgorithmLogic = {
-			recordInterest(post) {
-				if (!post) return;
-				AppState.userInterests[post.type] = (AppState.userInterests[post.type] || 0) + 1;
-				AppState.save();
+		const AuthLogic = {
+			mode: 'signin',
+			requireAuth() {
+				if (AppState.authUser) return true;
+				this.openModal();
+				return false;
 			},
-			scorePost(p) {
-				const engagement = (p.likes || 0) * 1.2 + (p.reposts || 0) * 2 + (p.comments?.length || 0) * 3;
-				const followBoost = AppState.following.includes(p.author) ? 25 : 0;
-				const interestBoost = (AppState.userInterests[p.type] || 0) * 10;
-				return engagement + followBoost + interestBoost;
+			openModal() {
+				document.getElementById('login-modal').classList.remove('hidden');
+				document.getElementById('auth-error').classList.add('hidden');
 			},
-			rankFeed(list) {
-				return [...list].sort((a, b) => this.scorePost(b) - this.scorePost(a));
-			}
-		};
-
-		// ==========================================
-		// 5. PostsLogic
-		// ==========================================
-		const PostsLogic = {
-			activeFeed: 'foryou',
-			activeType: 'text',
-			editingPostId: null,
-			pendingDeleteId: null,
-			pendingReportId: null,
-			activeCommentsPostId: null,
-			openMenuPostId: null,
-			attachedFiles: [],
-			privacyOptions: ['Public', 'Friends', 'Only Me'],
-			privacyIdx: 0,
-			switchHomeFeed(feed) {
-				if (feed !== 'foryou' && !AuthLogic.requireAuth('view ' + feed + ' feed')) return;
-				this.activeFeed = feed;
-				document.querySelectorAll('.home-feed-btn').forEach(btn => {
-					const active = btn.dataset.feed === feed;
-					btn.classList.toggle('bg-black', active);
-					btn.classList.toggle('text-white', active);
-					btn.classList.toggle('text-gray-600', !active);
-				});
-				this.renderAll();
+			closeModal() {
+				document.getElementById('login-modal').classList.add('hidden');
 			},
-			openQuickCreate() {
-				if (!AuthLogic.requireAuth('create a post')) return;
-				document.getElementById('quick-create-modal')?.classList.remove('hidden');
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+			setMode(mode) {
+				this.mode = mode;
+				const isUp = mode === 'signup';
+				document.getElementById('auth-name').classList.toggle('hidden', !isUp);
+				document.getElementById('auth-submit-btn').textContent = isUp ? 'Create Account' : 'Sign In';
+				document.getElementById('auth-tab-signin').className = !isUp ? 'py-2 rounded-xl text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black' : 'py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-300';
+				document.getElementById('auth-tab-signup').className = isUp ? 'py-2 rounded-xl text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black' : 'py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-300';
 			},
-			closeQuickCreate() { document.getElementById('quick-create-modal')?.classList.add('hidden'); },
-			openCreateWithType(type) {
-				this.closeQuickCreate();
-				this.editingPostId = null;
-				this.attachedFiles = [];
-				document.getElementById('new-post-text').value = '';
-				document.getElementById('create-modal-author-name').innerText = AppState.userProfile.name;
-				document.getElementById('create-modal-avatar').innerText = AppState.userProfile.initials;
-				this.selectPostType(type || 'text');
-				document.getElementById('create-modal')?.classList.remove('hidden');
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+			showError(msg) {
+				const el = document.getElementById('auth-error');
+				el.textContent = msg;
+				el.classList.remove('hidden');
 			},
-			closeCreateModal() { document.getElementById('create-modal')?.classList.add('hidden'); },
-			cyclePrivacy() {
-				this.privacyIdx = (this.privacyIdx + 1) % this.privacyOptions.length;
-				const btn = document.getElementById('privacy-badge-btn');
-				if (btn) btn.querySelector('span').innerText = this.privacyOptions[this.privacyIdx];
-			},
-			selectPostType(type) {
-				this.activeType = type;
-				document.querySelectorAll('.post-type-btn').forEach(btn => {
-					const active = btn.dataset.type === type;
-					btn.classList.toggle('bg-black', active);
-					btn.classList.toggle('text-white', active);
-					btn.classList.toggle('text-gray-500', !active && btn.dataset.type !== 'live');
-				});
-				document.getElementById('extra-input-container')?.classList.toggle('hidden', !['video', 'short', 'audio'].includes(type));
-				document.getElementById('code-input-container')?.classList.toggle('hidden', type !== 'code');
-				document.getElementById('miniapp-input-container')?.classList.toggle('hidden', type !== 'miniapp');
-				document.getElementById('live-post-container')?.classList.toggle('hidden', type !== 'live');
-				document.getElementById('file-upload-wrapper')?.classList.toggle('hidden', !['photo', 'video', 'short', 'audio', 'file'].includes(type));
-				const hint = document.getElementById('post-type-hint');
-				if (hint) hint.innerText = type.toUpperCase() + ' post';
-			},
-			handleFileSelect(e) {
-				const files = Array.from(e.target.files || []);
-				files.forEach(f => {
-					const url = URL.createObjectURL(f);
-					this.attachedFiles.push({ name: f.name, type: f.type, url });
-				});
-				this.renderFilePreviews();
-			},
-			renderFilePreviews() {
-				const box = document.getElementById('file-preview-container');
-				if (!box) return;
-				box.classList.toggle('hidden', this.attachedFiles.length === 0);
-				box.innerHTML = this.attachedFiles.map((f, i) => `
-					<div class="relative bg-gray-100 rounded-xl p-2 flex items-center gap-2 text-xs flex-shrink-0">
-						<span class="truncate max-w-[100px]">${escapeHTML(f.name)}</span>
-						<button type="button" onclick="PostsLogic.attachedFiles.splice(${i},1);PostsLogic.renderFilePreviews()" class="text-red-500 font-bold">×</button>
-					</div>
-				`).join('');
-			},
-			submitPost() {
-				const text = (document.getElementById('new-post-text')?.value || '').trim();
-				const post = {
-					id: 'local_' + Date.now(),
-					author: AppState.userProfile.name || 'You',
-					handle: AppState.userProfile.handle || '@jeke_member',
-					initials: AppState.userProfile.initials || 'ME',
-					time: 'Just now',
-					createdAt: Date.now(),
-					type: this.activeType,
-					text,
-					title: document.getElementById('new-post-media-title')?.value || '',
-					codeLang: document.getElementById('new-post-code-lang')?.value || 'html',
-					codeContent: document.getElementById('new-post-code-content')?.value || '',
-					miniappName: document.getElementById('new-miniapp-name')?.value || 'Untitled Miniapp',
-					miniappTagline: document.getElementById('new-miniapp-tagline')?.value || 'Instant web app',
-					miniappCode: document.getElementById('new-miniapp-code')?.value || '<h3>Hello Miniapp</h3>',
-					liveTitle: document.getElementById('new-live-title')?.value || 'Live Now',
-					files: [...this.attachedFiles],
-					likes: 0, liked: false, reposts: 0, reposted: false, comments: [], deleted: false,
-					isMine: true,
-					privacy: this.privacyOptions[this.privacyIdx]
-				};
-
-				const hasContent = text || post.codeContent || post.files.length > 0 || post.type === 'miniapp' || post.type === 'live';
-				if (!hasContent) {
-					showToast('Please write something first');
+			async submitEmailAuth(e) {
+				e.preventDefault();
+				const email = document.getElementById('auth-email').value.trim();
+				const pass = document.getElementById('auth-password').value;
+				const name = document.getElementById('auth-name').value.trim();
+				if (!window.JekeRealAuth) {
+					this.showError('Authentication service is still initializing...');
 					return;
 				}
-
-				const finalizeLocalPost = (toastMsg) => {
-					AppState.posts.unshift(post);
-					this.attachedFiles = [];
-					const previewBox = document.getElementById('file-preview-container');
-					if (previewBox) { previewBox.innerHTML = ''; previewBox.classList.add('hidden'); }
-					this.closeCreateModal();
-					PostsLogic.renderAll();
-					if (typeof ExploreLogic !== 'undefined') ExploreLogic.render();
-					showToast(toastMsg);
-				};
-
-				if (window.JekeRealAuth && AppState.authUser) {
-					// Firestore ไม่รองรับ blob URL จาก createObjectURL ข้ามเครื่อง จึงตัด files ออกก่อนส่งคลาวด์
-					const cloudPayload = { ...post, files: [] };
-					delete cloudPayload.id;
-					window.JekeRealAuth.createPost(cloudPayload)
-						.then(() => {
-							this.attachedFiles = [];
-							this.closeCreateModal();
-							showToast('Post published to Cloud!');
-						})
-						.catch((err) => {
-							console.warn('Cloud post failed, saving locally:', err);
-							finalizeLocalPost('Posted locally (check Firestore Rules)');
-						});
-				} else {
-					finalizeLocalPost('Post published!');
-				}
-			},
-			toggleMenu(e, id) {
-				e.stopPropagation();
-				if (!AuthLogic.requireAuth('use post options')) return;
-				const sid = String(id);
-				this.openMenuPostId = String(this.openMenuPostId) === sid ? null : sid;
-				this.renderAll();
-			},
-			toggleLike(id) {
-				if (!AuthLogic.requireAuth('like posts')) return;
-				const p = AppState.posts.find(x => String(x.id) === String(id));
-				if (!p) return;
-				p.liked = !p.liked;
-				p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
-				if (p.liked) AlgorithmLogic.recordInterest(p);
-				if (window.JekeRealAuth && AppState.authUser) {
-					window.JekeRealAuth.updatePost(p.id, { likes: p.likes, liked: p.liked }).catch(() => {});
-				}
-				this.renderAll();
-			},
-			toggleRepost(id) {
-				if (!AuthLogic.requireAuth('repost')) return;
-				const p = AppState.posts.find(x => String(x.id) === String(id));
-				if (!p) return;
-				p.reposted = !p.reposted;
-				p.reposts = Math.max(0, (p.reposts || 0) + (p.reposted ? 1 : -1));
-				if (window.JekeRealAuth && AppState.authUser) {
-					window.JekeRealAuth.updatePost(p.id, { reposts: p.reposts, reposted: p.reposted }).catch(() => {});
-				}
-				this.renderAll();
-			},
-			toggleSave(id) {
-				if (!AuthLogic.requireAuth('save posts')) return;
-				const sid = String(id);
-				const idx = AppState.savedPostIds.map(String).indexOf(sid);
-				if (idx >= 0) AppState.savedPostIds.splice(idx, 1);
-				else AppState.savedPostIds.push(sid);
-				AppState.save(); this.renderAll();
-				showToast(idx >= 0 ? 'Removed from saved' : 'Saved post');
-			},
-			hidePost(id) {
-				const sid = String(id);
-				if (!AppState.hiddenPostIds.map(String).includes(sid)) AppState.hiddenPostIds.push(sid);
-				this.openMenuPostId = null; AppState.save(); this.renderAll(); showToast('Post hidden');
-			},
-			blockUser(author) {
-				if (!AppState.blockedUsers.includes(author)) AppState.blockedUsers.push(author);
-				this.openMenuPostId = null; AppState.save(); this.renderAll(); showToast(`Blocked ${author}`);
-			},
-			openDeleteModal(id) { this.pendingDeleteId = String(id); this.openMenuPostId = null; document.getElementById('delete-modal')?.classList.remove('hidden'); },
-			closeDeleteModal() { document.getElementById('delete-modal')?.classList.add('hidden'); },
-			confirmDeletePost() {
-				const p = AppState.posts.find(x => String(x.id) === String(this.pendingDeleteId));
-				if (p) {
-					p.deleted = true;
-					if (window.JekeRealAuth && AppState.authUser) {
-						window.JekeRealAuth.updatePost(p.id, { deleted: true }).catch(() => {});
+				try {
+					if (this.mode === 'signup') {
+						await window.JekeRealAuth.signUpEmail(email, pass, name || email.split('@')[0]);
+					} else {
+						await window.JekeRealAuth.signInEmail(email, pass);
 					}
+					this.closeModal();
+					showToast('Signed in successfully!');
+				} catch (err) {
+					this.showError(err.message || 'Authentication failed');
 				}
-				this.closeDeleteModal(); AppState.save(); this.renderAll(); showToast('Moved to trash');
 			},
-			restorePost(id) {
-				const p = AppState.posts.find(x => String(x.id) === String(id));
-				if (p) {
-					p.deleted = false;
-					if (window.JekeRealAuth && AppState.authUser) {
-						window.JekeRealAuth.updatePost(p.id, { deleted: false }).catch(() => {});
-					}
+			async loginWithGoogle() {
+				if (!window.JekeRealAuth) return;
+				try {
+					await window.JekeRealAuth.signInGoogle();
+					this.closeModal();
+					showToast('Signed in with Google!');
+				} catch (err) {
+					this.showError(err.message || 'Google sign-in failed');
 				}
-				AppState.save(); this.renderAll(); showToast('Post restored');
 			},
-			deleteForever(id) {
-				const sid = String(id);
-				if (window.JekeRealAuth && AppState.authUser) {
-					window.JekeRealAuth.deletePostForever(sid).catch(() => {});
-				}
-				AppState.posts = AppState.posts.filter(x => String(x.id) !== sid);
-				AppState.save(); this.renderAll(); showToast('Deleted forever');
-			},
-			openReportModal(id) { this.pendingReportId = String(id); this.openMenuPostId = null; document.getElementById('report-modal')?.classList.remove('hidden'); },
-			closeReportModal() { document.getElementById('report-modal')?.classList.add('hidden'); },
-			submitReport(reason) { this.closeReportModal(); showToast(`Reported: ${reason}`); },
-			openMiniapp(id) {
-				if (!AuthLogic.requireAuth('open miniapps')) return;
-				const p = AppState.posts.find(x => String(x.id) === String(id));
-				if (!p) return;
-				document.getElementById('miniapp-modal-title').innerText = p.miniappName || 'Miniapp';
-				const frame = document.getElementById('miniapp-iframe');
-				if (frame) frame.srcdoc = p.miniappCode || '<h3>Miniapp</h3>';
-				document.getElementById('miniapp-modal')?.classList.remove('hidden');
-				JekeBridge.log('HOST', `Loaded "${p.miniappName}"`);
-			},
-			openCommentsModal(id) {
-				if (!AuthLogic.requireAuth('comment')) return;
-				this.activeCommentsPostId = String(id);
-				this.renderComments();
-				document.getElementById('comments-modal')?.classList.remove('hidden');
-			},
-			closeCommentsModal() { document.getElementById('comments-modal')?.classList.add('hidden'); },
-			renderComments() {
-				const p = AppState.posts.find(x => String(x.id) === String(this.activeCommentsPostId));
-				const list = document.getElementById('comments-list');
-				if (!p || !list) return;
-				list.innerHTML = (p.comments || []).length
-					? p.comments.map(c => `<div class="bg-gray-50 rounded-2xl p-3 text-xs"><p class="font-bold">${escapeHTML(c.author)}</p><p class="text-gray-700 mt-0.5">${escapeHTML(c.text)}</p></div>`).join('')
-					: `<p class="text-center text-xs text-gray-400 py-6">No comments yet. Be the first!</p>`;
-			},
-			submitComment() {
-				const inp = document.getElementById('comment-input');
-				const text = (inp?.value || '').trim();
-				const p = AppState.posts.find(x => String(x.id) === String(this.activeCommentsPostId));
-				if (!text || !p) return;
-				p.comments = p.comments || [];
-				p.comments.push({ author: AppState.userProfile.name, text, createdAt: Date.now() });
-				inp.value = '';
-				if (window.JekeRealAuth && AppState.authUser) {
-					window.JekeRealAuth.updatePost(p.id, { comments: p.comments }).catch(() => {});
-				}
-				AppState.save(); this.renderComments(); this.renderAll();
-			},
-			createCardHTML(p, isTrash = false) {
-				const pid = escapeHTML(String(p.id));
-				const saved = AppState.savedPostIds.map(String).includes(String(p.id));
-				const isFollowing = AppState.following.includes(p.author);
-				const menuOpen = String(this.openMenuPostId) === String(p.id);
-				let mediaHTML = '';
-				if (p.type === 'miniapp') {
-					mediaHTML = `<div onclick="PostsLogic.openMiniapp('${pid}')" class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-4 cursor-pointer hover:opacity-95 transition-opacity"><p class="text-[10px] font-bold uppercase tracking-wider opacity-75">JEKE MINIAPP</p><p class="text-lg font-black mt-1">${escapeHTML(p.miniappName || 'Miniapp')}</p><p class="text-xs opacity-80">${escapeHTML(p.miniappTagline || '')}</p></div>`;
-				} else if (p.type === 'code') {
-					mediaHTML = `<pre class="bg-zinc-900 text-zinc-100 rounded-2xl p-3 text-[11px] font-mono overflow-x-auto"><code>${escapeHTML(p.codeContent || '')}</code></pre>`;
-				} else if (p.type === 'live') {
-					mediaHTML = `<div class="bg-red-500 text-white rounded-2xl p-4 flex items-center justify-between"><span class="font-bold text-sm">LIVE: ${escapeHTML(p.liveTitle || 'Broadcast')}</span><span class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full">ON AIR</span></div>`;
-				} else if (Array.isArray(p.files) && p.files.length > 0) {
-					mediaHTML = `<div class="grid grid-cols-1 gap-2">${p.files.map(f => {
-						if ((f.type || '').startsWith('image/')) {
-							return `<img src="${escapeHTML(f.url)}" alt="${escapeHTML(f.name)}" class="w-full max-h-80 object-cover rounded-2xl bg-gray-100">`;
-						}
-						if ((f.type || '').startsWith('video/')) {
-							return `<video src="${escapeHTML(f.url)}" controls class="w-full max-h-80 rounded-2xl bg-black"></video>`;
-						}
-						return `<div class="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 truncate">${escapeHTML(f.name || 'Attachment')}</div>`;
-					}).join('')}</div>`;
-				}
-				const formattedText = escapeHTML(p.text || '').replace(/(#\w+)/g, `<button type="button" onclick="searchTag('$1')" class="text-blue-600 font-semibold hover:underline">$1</button>`);
-				return `
-				<article class="bg-gray-50 border border-gray-100 rounded-3xl p-4 space-y-3 relative">
-					<div class="flex items-center justify-between gap-2">
-						<div class="flex items-center gap-2.5 min-w-0">
-							<div class="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center text-xs font-bold flex-shrink-0">${escapeHTML(p.initials || 'JK')}</div>
-							<div class="min-w-0">
-								<p class="text-sm font-bold text-gray-900 truncate">${escapeHTML(p.author)}</p>
-								<p class="text-[11px] text-gray-400">${escapeHTML(p.time)} • ${escapeHTML((p.type || 'text').toUpperCase())}</p>
-							</div>
-						</div>
-						<div class="flex items-center gap-1 relative">
-							${!p.isMine && !isTrash ? `<button type="button" onclick="SocialLogic.toggleFollow('${escapeHTML(p.author)}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isFollowing ? 'bg-gray-200 text-gray-700' : 'bg-black text-white'}">${isFollowing ? 'Following' : 'Follow'}</button>` : ''}
-							${isTrash ? `<button type="button" onclick="PostsLogic.restorePost('${pid}')" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Restore</button><button type="button" onclick="PostsLogic.deleteForever('${pid}')" class="px-2.5 py-1 rounded-full bg-red-100 text-red-600 text-[10px] font-bold">Delete</button>` : `<button type="button" onclick="PostsLogic.toggleMenu(event,'${pid}')" class="p-1.5 rounded-full hover:bg-gray-200 text-gray-500"><i data-lucide="more-vertical" class="w-4 h-4"></i></button>`}
-							${menuOpen ? `<div onclick="event.stopPropagation()" class="absolute right-0 top-8 w-40 bg-white border border-gray-200 rounded-2xl shadow-xl py-1.5 z-20 text-xs font-semibold">
-								<button type="button" onclick="PostsLogic.toggleSave('${pid}');PostsLogic.openMenuPostId=null;PostsLogic.renderAll()" class="w-full text-left px-3.5 py-2 hover:bg-gray-50">${saved ? 'Unsave' : 'Save post'}</button>
-								${p.isMine ? `<button type="button" onclick="PostsLogic.openDeleteModal('${pid}')" class="w-full text-left px-3.5 py-2 text-red-600 hover:bg-red-50">Delete</button>` : `<button type="button" onclick="PostsLogic.hidePost('${pid}')" class="w-full text-left px-3.5 py-2 hover:bg-gray-50">Hide post</button><button type="button" onclick="PostsLogic.blockUser('${escapeHTML(p.author)}')" class="w-full text-left px-3.5 py-2 text-red-600 hover:bg-red-50">Block user</button><button type="button" onclick="PostsLogic.openReportModal('${pid}')" class="w-full text-left px-3.5 py-2 text-amber-600 hover:bg-amber-50">Report</button>`}
-							</div>` : ''}
-						</div>
-					</div>
-					<p class="text-sm leading-relaxed text-gray-800">${formattedText}</p>
-					${mediaHTML}
-					${!isTrash ? `<div class="flex items-center justify-between pt-1 text-gray-500 text-xs font-semibold">
-						<button type="button" onclick="PostsLogic.toggleLike('${pid}')" class="flex items-center gap-1 ${p.liked ? 'text-red-500' : 'hover:text-black'}"><i data-lucide="heart" class="w-4 h-4"></i><span>${p.likes || 0}</span></button>
-						<button type="button" onclick="PostsLogic.openCommentsModal('${pid}')" class="flex items-center gap-1 hover:text-black"><i data-lucide="message-circle" class="w-4 h-4"></i><span>${p.comments?.length || 0}</span></button>
-						<button type="button" onclick="PostsLogic.toggleRepost('${pid}')" class="flex items-center gap-1 ${p.reposted ? 'text-emerald-600' : 'hover:text-black'}"><i data-lucide="repeat-2" class="w-4 h-4"></i><span>${p.reposts || 0}</span></button>
-						<button type="button" onclick="PostsLogic.toggleSave('${pid}')" class="${saved ? 'text-black' : 'hover:text-black'}"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
-					</div>` : ''}
-				</article>`;
-			},
-			renderAll() {
-				const hiddenSet = new Set(AppState.hiddenPostIds.map(String));
-				const savedSet = new Set(AppState.savedPostIds.map(String));
-				const visible = AppState.posts.filter(p => !p.deleted && !hiddenSet.has(String(p.id)) && !AppState.blockedUsers.includes(p.author));
-				let feed = visible;
-				if (this.activeFeed === 'foryou') feed = AlgorithmLogic.rankFeed(visible);
-				else if (this.activeFeed === 'following') feed = visible.filter(p => AppState.following.includes(p.author) || p.isMine);
-				else if (this.activeFeed === 'friends') feed = visible.filter(p => AppState.friends.some(f => f.name === p.author) || p.isMine);
-
-				const homeEl = document.getElementById('tab-home');
-				if (homeEl) homeEl.innerHTML = feed.length ? feed.map(p => this.createCardHTML(p)).join('') : `<p class="text-center text-xs text-gray-400 py-10">No posts here yet.</p>`;
-
-				const mine = visible.filter(p => p.isMine);
-				const saved = visible.filter(p => savedSet.has(String(p.id)));
-				const trash = AppState.posts.filter(p => p.deleted);
-				document.getElementById('profile-post-count').innerText = mine.length;
-				document.getElementById('profile-saved-count').innerText = saved.length;
-				document.getElementById('profile-trash-count').innerText = trash.length;
-				document.getElementById('profile-posts').innerHTML = mine.length ? mine.map(p => this.createCardHTML(p)).join('') : `<p class="text-center text-xs text-gray-400 py-8">No posts yet.</p>`;
-				document.getElementById('profile-saved-posts').innerHTML = saved.length ? saved.map(p => this.createCardHTML(p)).join('') : `<p class="text-center text-xs text-gray-400 py-8">No saved posts.</p>`;
-				document.getElementById('profile-trash-posts').innerHTML = trash.length ? trash.map(p => this.createCardHTML(p, true)).join('') : `<p class="text-center text-xs text-gray-400 py-8">Trash is empty.</p>`;
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+			async logout() {
+				if (window.JekeRealAuth) await window.JekeRealAuth.signOut();
+				AppState.authUser = null;
+				AppState.userProfile = { name: 'Guest', handle: '@guest', initials: 'G', bio: '' };
+				switchTab('home');
+				showToast('Signed out');
 			}
 		};
 
-		// ==========================================
-		// 6. StoriesLogic, SocialLogic, ExploreLogic, ProfileLogic
-		// ==========================================
+		const PostsLogic = {
+			pendingFile: null,
+			activeCommentPostId: null,
+			switchHomeFeed(feed) {
+				if (feed !== 'foryou' && !AuthLogic.requireAuth()) return;
+				AppState.homeFeed = feed;
+				document.querySelectorAll('.feed-tab').forEach(btn => {
+					const active = btn.dataset.feed === feed;
+					btn.className = active
+						? 'feed-tab px-4 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black transition-colors'
+						: 'feed-tab px-4 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 transition-colors';
+				});
+				this.renderFeed();
+			},
+			openCreateModal() {
+				if (!AuthLogic.requireAuth()) return;
+				document.getElementById('create-post-modal').classList.remove('hidden');
+			},
+			closeCreateModal() {
+				document.getElementById('create-post-modal').classList.add('hidden');
+			},
+			handleFileSelect(e) {
+				const file = e.target.files?.[0];
+				if (!file) return;
+				const reader = new FileReader();
+				reader.onload = () => {
+					this.pendingFile = { name: file.name, type: file.type, dataUrl: reader.result };
+					this.renderFilePreviews();
+				};
+				reader.readAsDataURL(file);
+			},
+			renderFilePreviews() {
+				const box = document.getElementById('post-file-preview');
+				if (!this.pendingFile) { box.innerHTML = ''; return; }
+				const isVideo = this.pendingFile.type.startsWith('video/');
+				box.innerHTML = `<div class="relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-700 w-28 h-28">${isVideo ? `<video src="${this.pendingFile.dataUrl}" class="w-full h-full object-cover"></video>` : `<img src="${this.pendingFile.dataUrl}" class="w-full h-full object-cover">`}<button onclick="PostsLogic.removeFile()" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs">×</button></div>`;
+			},
+			removeFile() {
+				this.pendingFile = null;
+				this.renderFilePreviews();
+			},
+			async submitPost() {
+				if (!AuthLogic.requireAuth()) return;
+				const text = document.getElementById('post-text-input').value.trim();
+				const postType = document.getElementById('post-type-select').value;
+				if (!text && !this.pendingFile) { showToast('Please write something first'); return; }
+				const newPost = {
+					id: 'local_' + Date.now(),
+					uid: AppState.authUser.uid,
+					author: AppState.userProfile.name,
+					handle: AppState.userProfile.handle,
+					initials: AppState.userProfile.initials,
+					text,
+					type: postType,
+					mediaUrl: this.pendingFile?.dataUrl || '',
+					mediaType: this.pendingFile?.type || '',
+					likes: 0,
+					likedBy: [],
+					reposts: 0,
+					comments: [],
+					deleted: false,
+					createdAt: Date.now()
+				};
+				try {
+					if (window.JekeDB) {
+						await window.JekeDB.createPost(newPost);
+					} else {
+						AppState.posts.unshift(newPost);
+					}
+					document.getElementById('post-text-input').value = '';
+					this.removeFile();
+					this.closeCreateModal();
+					this.renderFeed();
+					showToast('Post published!');
+				} catch (err) {
+					AppState.posts.unshift(newPost);
+					this.closeCreateModal();
+					this.renderFeed();
+					showToast('Posted locally (check Firestore Rules to sync)');
+				}
+			},
+			async toggleLike(id) {
+				if (!AuthLogic.requireAuth()) return;
+				const post = AppState.posts.find(p => String(p.id) === String(id));
+				if (!post) return;
+				const uid = AppState.authUser.uid;
+				post.likedBy = Array.isArray(post.likedBy) ? post.likedBy : [];
+				const idx = post.likedBy.indexOf(uid);
+				if (idx >= 0) post.likedBy.splice(idx, 1); else post.likedBy.push(uid);
+				post.likes = post.likedBy.length;
+				this.renderFeed();
+				if (window.JekeDB && !String(id).startsWith('local_')) {
+					window.JekeDB.updatePost(id, { likedBy: post.likedBy, likes: post.likes }).catch(() => {});
+				}
+			},
+			toggleSave(id) {
+				if (!AuthLogic.requireAuth()) return;
+				const sid = String(id);
+				const i = AppState.savedPostIds.indexOf(sid);
+				if (i >= 0) AppState.savedPostIds.splice(i, 1); else AppState.savedPostIds.push(sid);
+				AppState.save();
+				showToast(i >= 0 ? 'Removed from saved' : 'Saved post');
+				this.renderFeed();
+			},
+			async softDelete(id) {
+				if (!AuthLogic.requireAuth()) return;
+				const post = AppState.posts.find(p => String(p.id) === String(id));
+				if (!post) return;
+				post.deleted = true;
+				this.renderFeed();
+				if (AppState.currentTab === 'profile') ProfileLogic.render();
+				if (window.JekeDB && !String(id).startsWith('local_')) {
+					window.JekeDB.updatePost(id, { deleted: true }).catch(() => {});
+				}
+				showToast('Moved to Trash');
+			},
+			async restorePost(id) {
+				const post = AppState.posts.find(p => String(p.id) === String(id));
+				if (!post) return;
+				post.deleted = false;
+				ProfileLogic.render();
+				if (window.JekeDB && !String(id).startsWith('local_')) {
+					window.JekeDB.updatePost(id, { deleted: false }).catch(() => {});
+				}
+				showToast('Post restored');
+			},
+			openCommentsModal(id) {
+				if (!AuthLogic.requireAuth()) return;
+				this.activeCommentPostId = id;
+				this.renderComments();
+				document.getElementById('comments-modal').classList.remove('hidden');
+			},
+			closeCommentsModal() {
+				document.getElementById('comments-modal').classList.add('hidden');
+			},
+			renderComments() {
+				const post = AppState.posts.find(p => String(p.id) === String(this.activeCommentPostId));
+				const list = document.getElementById('comments-list');
+				const comments = post?.comments || [];
+				list.innerHTML = comments.length
+					? comments.map(c => `<div class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800"><p class="text-xs font-bold">${escapeHTML(c.author)}</p><p class="text-xs text-zinc-700 dark:text-zinc-300 mt-0.5">${escapeHTML(c.text)}</p></div>`).join('')
+					: `<p class="text-xs text-zinc-500 text-center py-6">No comments yet.</p>`;
+			},
+			async submitComment() {
+				const input = document.getElementById('comment-input');
+				const text = input.value.trim();
+				if (!text) return;
+				const post = AppState.posts.find(p => String(p.id) === String(this.activeCommentPostId));
+				if (!post) return;
+				post.comments = Array.isArray(post.comments) ? post.comments : [];
+				post.comments.push({ author: AppState.userProfile.name, text, createdAt: Date.now() });
+				input.value = '';
+				this.renderComments();
+				this.renderFeed();
+				if (window.JekeDB && !String(post.id).startsWith('local_')) {
+					window.JekeDB.updatePost(post.id, { comments: post.comments }).catch(() => {});
+				}
+			},
+			createCardHTML(p) {
+				const sid = escapeHTML(String(p.id));
+				const isMine = AppState.authUser && p.uid === AppState.authUser.uid;
+				const isLiked = AppState.authUser && Array.isArray(p.likedBy) && p.likedBy.includes(AppState.authUser.uid);
+				const isSaved = AppState.savedPostIds.includes(String(p.id));
+				const mediaHTML = p.mediaUrl
+					? (String(p.mediaType).startsWith('video/')
+						? `<video src="${p.mediaUrl}" controls class="w-full rounded-2xl max-h-72 object-cover mt-2"></video>`
+						: `<img src="${p.mediaUrl}" onclick="openLightbox('${p.mediaUrl}')" class="w-full rounded-2xl max-h-72 object-cover mt-2 cursor-pointer" alt="post media">`)
+					: '';
+				return `
+				<article class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-4 space-y-2.5">
+					<div class="flex items-center justify-between">
+						<div class="flex items-center gap-2.5">
+							<div class="w-9 h-9 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-black text-xs">${escapeHTML(p.initials || 'U')}</div>
+							<div>
+								<p class="text-xs font-bold leading-tight">${escapeHTML(p.author || 'User')}</p>
+								<p class="text-[11px] text-zinc-500">${escapeHTML(p.handle || '@user')}</p>
+							</div>
+						</div>
+						${isMine && !p.deleted ? `<button onclick="PostsLogic.softDelete('${sid}')" class="text-xs text-zinc-400 hover:text-red-500 px-2 py-1" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+						${p.deleted ? `<button onclick="PostsLogic.restorePost('${sid}')" class="text-xs font-bold text-emerald-500 px-2 py-1">Restore</button>` : ''}
+					</div>
+					<p class="text-sm leading-relaxed whitespace-pre-wrap">${escapeHTML(p.text || '')}</p>
+					${mediaHTML}
+					${p.type === 'code' ? `<button onclick="JekeBridge.openMiniapp('Miniapp Preview', ${JSON.stringify(p.text || '')})" class="px-3 py-1.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-black text-[11px] font-bold">Open Miniapp</button>` : ''}
+					<div class="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs text-zinc-500">
+						<button onclick="PostsLogic.toggleLike('${sid}')" class="flex items-center gap-1.5 ${isLiked ? 'text-red-500 font-bold' : ''}"><i class="fa-${isLiked ? 'solid' : 'regular'} fa-heart"></i> ${p.likes || 0}</button>
+						<button onclick="PostsLogic.openCommentsModal('${sid}')" class="flex items-center gap-1.5"><i class="fa-regular fa-comment"></i> ${(p.comments || []).length}</button>
+						<button onclick="PostsLogic.toggleSave('${sid}')" class="flex items-center gap-1.5 ${isSaved ? 'text-amber-500' : ''}"><i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark"></i></button>
+					</div>
+				</article>`;
+			},
+			renderFeed() {
+				const box = document.getElementById('feed-container');
+				let list = AppState.posts.filter(p => !p.deleted && !AppState.hiddenPostIds.includes(String(p.id)));
+				if (AppState.homeFeed === 'following') {
+					list = list.filter(p => AppState.following.includes(p.uid));
+				} else if (AppState.homeFeed === 'friends') {
+					list = list.filter(p => AppState.friends.includes(p.uid));
+				}
+				box.innerHTML = list.length
+					? list.map(p => this.createCardHTML(p)).join('')
+					: `<div class="py-16 text-center space-y-2 text-zinc-400"><i class="fa-regular fa-newspaper text-3xl"></i><p class="text-xs font-medium">No posts here yet.</p></div>`;
+			}
+		};
+
 		const StoriesLogic = {
-			selectedBg: 'bg-gradient-to-br from-zinc-900 to-black',
-			activeIdx: 0,
-			isPaused: false,
+			bgClass: 'from-zinc-900 to-zinc-700',
+			activeIdx: -1,
 			timer: null,
 			progress: 0,
-			setBg(bg) {
-				this.selectedBg = bg;
-				this.updatePreview();
+			paused: false,
+			openCreateModal() {
+				if (!AuthLogic.requireAuth()) return;
+				document.getElementById('story-create-modal').classList.remove('hidden');
+			},
+			closeCreateModal() {
+				document.getElementById('story-create-modal').classList.add('hidden');
+			},
+			setBg(cls) {
+				this.bgClass = cls;
+				document.getElementById('story-preview-box').className = `h-48 rounded-2xl bg-gradient-to-br ${cls} text-white flex items-center justify-center p-4 text-center font-bold text-lg`;
 			},
 			updatePreview() {
-				const preview = document.getElementById('story-live-preview');
-				const textEl = document.getElementById('story-live-preview-text');
-				const val = (document.getElementById('story-text-input')?.value || '').trim();
-				if (preview) {
-					preview.className = `rounded-2xl p-6 text-white text-center font-bold text-base ${this.selectedBg} transition-all min-h-[100px] flex items-center justify-center`;
-				}
-				if (textEl) textEl.innerText = val || 'Preview your story...';
+				const val = document.getElementById('story-text-input').value.trim();
+				document.getElementById('story-preview-box').textContent = val || 'Your story text...';
 			},
-			closeStoryCreateModal() {
-				document.getElementById('story-create-modal')?.classList.add('hidden');
-			},
-			renderBar() {
-				const bar = document.getElementById('stories-bar');
-				if (!bar) return;
-				bar.innerHTML = `<button type="button" onclick="StoriesLogic.openStoryCreateModal()" class="flex flex-col items-center gap-1 flex-shrink-0"><div class="w-14 h-14 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center text-gray-500"><i data-lucide="plus" class="w-5 h-5"></i></div><span class="text-[11px] text-gray-500">Story</span></button>` +
-					AppState.stories.map((s, i) => `<button type="button" onclick="StoriesLogic.openStory(${i})" class="flex flex-col items-center gap-1 flex-shrink-0"><div class="p-[2px] rounded-full ${s.viewed ? 'bg-gray-300' : 'bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-500'}"><div class="w-[52px] h-[52px] rounded-full bg-black text-white flex items-center justify-center text-xs font-bold border-2 border-white">${escapeHTML(s.initials || 'ST')}</div></div><span class="text-[11px] text-gray-700 truncate max-w-[56px]">${escapeHTML((s.author || 'User').split(' ')[0])}</span></button>`).join('');
-				if (typeof lucide !== 'undefined') lucide.createIcons();
-			},
-			handleProfileAvatarClick() { if (AppState.stories.length) this.openStory(0); else this.openStoryCreateModal(); },
-			openStoryCreateModal() {
-				if (!AuthLogic.requireAuth('create a story')) return;
-				document.getElementById('story-create-modal')?.classList.remove('hidden');
-				this.updatePreview();
-			},
-			handleFileSelect() { showToast('Story media selected'); },
-			publishStory() {
-				const text = (document.getElementById('story-text-input')?.value || '').trim();
-				if (!text) { showToast('Write something on your story'); return; }
+			async submitStory() {
+				if (!AuthLogic.requireAuth()) return;
+				const text = document.getElementById('story-text-input').value.trim();
+				if (!text) return;
 				const story = {
+					id: 'local_' + Date.now(),
+					uid: AppState.authUser.uid,
 					author: AppState.userProfile.name,
 					initials: AppState.userProfile.initials,
 					text,
-					bg: this.selectedBg,
-					time: 'Just now',
-					viewed: false,
-					liked: false,
-					views: 0
+					bgClass: this.bgClass,
+					views: 0,
+					createdAt: Date.now()
 				};
-				if (window.JekeRealAuth && AppState.authUser) {
-					window.JekeRealAuth.createStory(story)
-						.then(() => {
-							document.getElementById('story-text-input').value = '';
-							this.closeStoryCreateModal();
-							showToast('Story shared!');
-						})
-						.catch((err) => showToast('Failed to share story: ' + err.message));
-				} else {
-					showToast('Please sign in to share a story.');
+				try {
+					if (window.JekeDB) await window.JekeDB.createStory(story);
+					else AppState.stories.unshift(story);
+					document.getElementById('story-text-input').value = '';
+					this.closeCreateModal();
+					this.renderBar();
+					showToast('Story shared!');
+				} catch (err) {
+					AppState.stories.unshift(story);
+					this.closeCreateModal();
+					this.renderBar();
+					showToast('Story shown locally (check Firestore Rules)');
 				}
 			},
-			startProgress() {
-				clearInterval(this.timer);
-				this.progress = 0;
-				this.isPaused = false;
-				const pauseBtn = document.getElementById('story-pause-btn');
-				if (pauseBtn) pauseBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i>`;
-				this.timer = setInterval(() => {
-					if (this.isPaused) return;
-					this.progress += 2;
-					const fill = document.getElementById(`story-prog-fill-${this.activeIdx}`);
-					if (fill) fill.style.width = `${Math.min(100, this.progress)}%`;
-					if (this.progress >= 100) {
-						clearInterval(this.timer);
-						this.nextStory();
-					}
-				}, 100);
+			renderBar() {
+				const bar = document.getElementById('stories-bar');
+				const addBtn = `
+				<button onclick="StoriesLogic.openCreateModal()" class="flex flex-col items-center gap-1 flex-shrink-0">
+					<div class="w-14 h-14 rounded-full border-2 border-dashed border-zinc-400 flex items-center justify-center text-zinc-500 text-lg"><i class="fa-solid fa-plus"></i></div>
+					<span class="text-[10px] font-bold">Add</span>
+				</button>`;
+				const items = AppState.stories.map((s, idx) => `
+				<button onclick="StoriesLogic.openViewer(${idx})" class="flex flex-col items-center gap-1 flex-shrink-0">
+					<div class="w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-amber-500 to-pink-500">
+						<div class="w-full h-full rounded-full bg-zinc-900 text-white flex items-center justify-center font-black text-xs border-2 border-white dark:border-zinc-950">${escapeHTML(s.initials || 'U')}</div>
+					</div>
+					<span class="text-[10px] font-semibold max-w-[56px] truncate">${escapeHTML(s.author || 'User')}</span>
+				</button>`).join('');
+				bar.innerHTML = addBtn + items;
 			},
-			openStory(idx) {
-				if (!AuthLogic.requireAuth('view stories')) return;
+			openViewer(idx) {
+				if (!AuthLogic.requireAuth()) return;
 				const s = AppState.stories[idx];
 				if (!s) return;
 				this.activeIdx = idx;
-				s.viewed = true;
-				const isMine = Boolean(AppState.authUser && s.authorUid && s.authorUid === AppState.authUser.uid);
-				const bars = document.getElementById('story-progress-bars');
-				if (bars) {
-					bars.innerHTML = AppState.stories.map((_, i) => `
-						<div class="h-0.5 flex-1 bg-white/30 rounded-full overflow-hidden">
-							<div id="story-prog-fill-${i}" class="h-full bg-white transition-all duration-100" style="width:${i < idx ? '100%' : '0%'}"></div>
-						</div>
-					`).join('');
-				}
-				document.getElementById('story-viewer-author').innerText = s.author || 'User';
-				document.getElementById('story-viewer-avatar').innerText = s.initials || 'ST';
-				document.getElementById('story-viewer-time').innerText = s.time || 'Just now';
-				const viewsEl = document.getElementById('story-viewer-views');
-				if (viewsEl) {
-					viewsEl.classList.toggle('hidden', !isMine);
-					const span = viewsEl.querySelector('span');
-					if (span) span.innerText = s.views || 0;
-				}
-				document.getElementById('story-delete-btn')?.classList.toggle('hidden', !isMine);
-				document.getElementById('story-viewer-content').innerHTML = `<div class="w-full h-full max-h-[65dvh] rounded-3xl ${s.bg || 'bg-zinc-900'} flex items-center justify-center p-8 text-center text-2xl font-bold">${escapeHTML(s.text)}</div>`;
-				document.getElementById('story-viewer-modal')?.classList.remove('hidden');
-				this.startProgress();
-				this.renderBar();
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+				this.progress = 0;
+				this.paused = false;
+				document.getElementById('story-viewer-avatar').textContent = s.initials || 'U';
+				document.getElementById('story-viewer-name').textContent = s.author || 'User';
+				document.getElementById('story-viewer-time').textContent = 'Just now';
+				const body = document.getElementById('story-viewer-body');
+				body.className = `flex-1 flex items-center justify-center p-6 text-center text-2xl font-black rounded-3xl my-4 relative overflow-hidden bg-gradient-to-br ${s.bgClass || 'from-zinc-900 to-zinc-700'}`;
+				body.textContent = s.text || '';
+				const isMine = AppState.authUser && s.uid === AppState.authUser.uid;
+				document.getElementById('story-delete-btn').classList.toggle('hidden', !isMine);
+				document.getElementById('story-viewer-views').textContent = isMine ? `👁 ${s.views || 0}` : '';
+				document.getElementById('story-viewer-modal').classList.remove('hidden');
+				this.startTimer();
 			},
-			closeStoryViewer() {
+			startTimer() {
 				clearInterval(this.timer);
-				document.getElementById('story-viewer-modal')?.classList.add('hidden');
+				const bar = document.getElementById('story-progress-bar');
+				this.timer = setInterval(() => {
+					if (this.paused) return;
+					this.progress += 2;
+					bar.style.width = this.progress + '%';
+					if (this.progress >= 100) {
+						if (this.activeIdx + 1 < AppState.stories.length) this.openViewer(this.activeIdx + 1);
+						else this.closeViewer();
+					}
+				}, 100);
 			},
-			nextStory() { if (this.activeIdx < AppState.stories.length - 1) this.openStory(this.activeIdx + 1); else this.closeStoryViewer(); },
-			prevStory() { if (this.activeIdx > 0) this.openStory(this.activeIdx - 1); else this.openStory(0); },
 			togglePause() {
-				this.isPaused = !this.isPaused;
-				const pauseBtn = document.getElementById('story-pause-btn');
-				if (pauseBtn) pauseBtn.innerHTML = `<i data-lucide="${this.isPaused ? 'play' : 'pause'}" class="w-4 h-4"></i>`;
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+				this.paused = !this.paused;
+				document.getElementById('story-pause-btn').innerHTML = this.paused ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-pause"></i>';
 			},
-			deleteActiveStory() {
+			sendEmoji(emoji) {
+				const body = document.getElementById('story-viewer-body');
+				const el = document.createElement('span');
+				el.className = 'emoji-float';
+				el.style.left = (25 + Math.random() * 50) + '%';
+				el.textContent = emoji;
+				body.appendChild(el);
+				setTimeout(() => el.remove(), 1400);
+			},
+			async sendReply() {
+				const input = document.getElementById('story-reply-input');
+				const text = input.value.trim();
+				const s = AppState.stories[this.activeIdx];
+				if (!text || !s) return;
+				input.value = '';
+				if (window.JekeDB && s.uid) {
+					await window.JekeDB.sendMessage(s.uid, `Replied to story: ${text}`).catch(() => {});
+				}
+				showToast('Reply sent!');
+			},
+			async deleteCurrentStory() {
 				const s = AppState.stories[this.activeIdx];
 				if (!s) return;
-				if (window.JekeRealAuth && AppState.authUser && s.id) {
-					window.JekeRealAuth.deleteStory(s.id).catch(() => {});
+				if (window.JekeDB && !String(s.id).startsWith('local_')) {
+					await window.JekeDB.deleteStory(s.id).catch(() => {});
+				} else {
+					AppState.stories.splice(this.activeIdx, 1);
 				}
-				AppState.stories.splice(this.activeIdx, 1);
-				this.closeStoryViewer();
+				this.closeViewer();
 				this.renderBar();
 				showToast('Story deleted');
 			},
-			toggleLike() { const s = AppState.stories[this.activeIdx]; if (s) { s.liked = !s.liked; showToast(s.liked ? 'Liked story!' : 'Unliked'); } },
-			sendReply() { const inp = document.getElementById('story-reply-input'); if (inp?.value.trim()) { showToast('Reply sent!'); inp.value = ''; } },
-			sendQuickReact(emoji) {
-				const layer = document.getElementById('story-emoji-layer');
-				if (layer) {
-					const span = document.createElement('span');
-					span.innerText = emoji;
-					span.className = 'absolute bottom-20 text-3xl animate-float-heart';
-					span.style.left = `${20 + Math.random() * 60}%`;
-					layer.appendChild(span);
-					setTimeout(() => span.remove(), 1450);
-				}
-				showToast(`Reacted ${emoji}`);
+			closeViewer() {
+				clearInterval(this.timer);
+				document.getElementById('story-viewer-modal').classList.add('hidden');
 			}
 		};
 
 		const SocialLogic = {
-			activeFriendsTab: 'friends',
-			toggleFollow(author) {
-				if (!AuthLogic.requireAuth('follow users')) return;
-				const i = AppState.following.indexOf(author);
-				if (i >= 0) AppState.following.splice(i, 1); else AppState.following.push(author);
-				AppState.save(); ProfileLogic.renderHeader(); PostsLogic.renderAll();
-			},
 			openNotificationsModal() {
-				if (!AuthLogic.requireAuth('view notifications')) return;
-				const list = document.getElementById('notifications-list');
-				if (list) list.innerHTML = AppState.notifications.length ? AppState.notifications.map(n => `<div class="bg-gray-50 rounded-2xl p-3 text-xs"><p class="font-semibold">${escapeHTML(n.text)}</p><p class="text-[10px] text-gray-400 mt-0.5">${escapeHTML(n.time)}</p></div>`).join('') : `<p class="text-center text-xs text-gray-400 py-8">No notifications.</p>`;
-				document.getElementById('notifications-modal')?.classList.remove('hidden');
+				if (!AuthLogic.requireAuth()) return;
+				const box = document.getElementById('notifications-list');
+				box.innerHTML = AppState.notifications.length
+					? AppState.notifications.map(n => `<div class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-xs">${escapeHTML(n.text)}</div>`).join('')
+					: `<p class="text-xs text-zinc-500 text-center py-8">No notifications yet.</p>`;
+				document.getElementById('notifications-modal').classList.remove('hidden');
 			},
-			closeNotificationsModal() { document.getElementById('notifications-modal')?.classList.add('hidden'); },
-			clearAllNotifications() { AppState.notifications = []; AppState.save(); this.openNotificationsModal(); },
+			openFriendsModal() {
+				if (!AuthLogic.requireAuth()) return;
+				const list = document.getElementById('friends-list');
+				const others = AppState.allUsers.filter(u => u.uid !== AppState.authUser?.uid);
+				list.innerHTML = others.length ? others.map(u => {
+					const isFol = AppState.following.includes(u.uid);
+					return `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800">
+						<div class="flex items-center gap-2.5">
+							<div class="w-9 h-9 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xs">${escapeHTML(u.initials || 'U')}</div>
+							<div><p class="text-xs font-bold">${escapeHTML(u.name)}</p><p class="text-[10px] text-zinc-500">${escapeHTML(u.handle)}</p></div>
+						</div>
+						<div class="flex items-center gap-1.5">
+							<button onclick="SocialLogic.toggleFollow('${u.uid}')" class="px-3 py-1 rounded-full text-[11px] font-bold ${isFol ? 'bg-zinc-300 dark:bg-zinc-700' : 'bg-zinc-900 text-white dark:bg-white dark:text-black'}">${isFol ? 'Following' : 'Follow'}</button>
+							<button onclick="SocialLogic.openChatWith('${u.uid}')" class="w-7 h-7 rounded-full bg-white dark:bg-zinc-700 flex items-center justify-center text-xs"><i class="fa-regular fa-paper-plane"></i></button>
+						</div>
+					</div>`;
+				}).join('') : `<p class="text-xs text-zinc-500 text-center py-8">No other users registered yet.</p>`;
+				document.getElementById('friends-modal').classList.remove('hidden');
+			},
+			toggleFollow(uid) {
+				const i = AppState.following.indexOf(uid);
+				if (i >= 0) AppState.following.splice(i, 1); else AppState.following.push(uid);
+				AppState.save();
+				this.openFriendsModal();
+			},
 			openChatModal() {
-				if (!AuthLogic.requireAuth('open chat')) return;
-				showToast('Chat coming online soon!');
+				if (!AuthLogic.requireAuth()) return;
+				this.renderChatUsers();
+				this.renderMessages();
+				document.getElementById('chat-modal').classList.remove('hidden');
 			},
-			openFriendsModal(tab = 'friends') {
-				if (!AuthLogic.requireAuth('manage friends')) return;
-				this.switchFriendsTab(tab);
-				document.getElementById('friends-modal')?.classList.remove('hidden');
+			openChatWith(uid) {
+				AppState.activeChatUid = uid;
+				document.getElementById('friends-modal').classList.add('hidden');
+				this.openChatModal();
 			},
-			closeFriendsModal() { document.getElementById('friends-modal')?.classList.add('hidden'); },
-			switchFriendsTab(tab) {
-				this.activeFriendsTab = tab;
-				document.getElementById('ftab-friends-count').innerText = AppState.friends.length;
-				document.getElementById('ftab-following-count').innerText = AppState.following.length;
-				const box = document.getElementById('friends-list-container');
-				if (!box) return;
-				const items = tab === 'friends' ? AppState.friends.map(f => `<div class="bg-gray-50 rounded-2xl p-3 flex items-center justify-between text-xs"><span class="font-bold">${escapeHTML(f.name)}</span><span class="text-gray-400">${escapeHTML(f.handle)}</span></div>`) : AppState.following.map(name => `<div class="bg-gray-50 rounded-2xl p-3 flex items-center justify-between text-xs"><span class="font-bold">${escapeHTML(name)}</span><button type="button" onclick="SocialLogic.toggleFollow('${escapeHTML(name)}');SocialLogic.switchFriendsTab('following')" class="text-red-500 font-semibold">Unfollow</button></div>`);
-				box.innerHTML = items.length ? items.join('') : `<p class="text-center text-xs text-gray-400 py-6">Empty list</p>`;
+			renderChatUsers() {
+				const bar = document.getElementById('chat-users-bar');
+				const others = AppState.allUsers.filter(u => u.uid !== AppState.authUser?.uid);
+				bar.innerHTML = others.map(u => `<button onclick="SocialLogic.selectChatUser('${u.uid}')" class="px-3 py-1 rounded-full text-xs font-bold flex-shrink-0 ${AppState.activeChatUid === u.uid ? 'bg-zinc-900 text-white dark:bg-white dark:text-black' : 'bg-zinc-100 dark:bg-zinc-800'}">${escapeHTML(u.name)}</button>`).join('');
 			},
-			addFriend() {
-				const name = document.getElementById('add-friend-name')?.value.trim();
-				const handle = document.getElementById('add-friend-handle')?.value.trim() || '@friend';
-				if (!name) return;
-				AppState.friends.push({ name, handle, initials: name.slice(0, 2).toUpperCase() });
-				document.getElementById('add-friend-name').value = '';
-				AppState.save(); this.switchFriendsTab('friends'); ProfileLogic.renderHeader(); showToast('Friend added!');
+			selectChatUser(uid) {
+				AppState.activeChatUid = uid;
+				this.renderChatUsers();
+				this.renderMessages();
+			},
+			renderMessages() {
+				const box = document.getElementById('chat-messages');
+				const myUid = AppState.authUser?.uid;
+				const target = AppState.activeChatUid;
+				const msgs = AppState.messages.filter(m => (m.fromUid === myUid && m.toUid === target) || (m.fromUid === target && m.toUid === myUid));
+				box.innerHTML = msgs.length
+					? msgs.map(m => `<div class="flex ${m.fromUid === myUid ? 'justify-end' : 'justify-start'}"><div class="px-3 py-2 rounded-2xl text-xs max-w-[75%] ${m.fromUid === myUid ? 'bg-zinc-900 text-white dark:bg-white dark:text-black' : 'bg-zinc-200 dark:bg-zinc-800'}">${escapeHTML(m.text)}</div></div>`).join('')
+					: `<p class="text-xs text-zinc-500 text-center py-8">Select a user and start chatting!</p>`;
+			},
+			async sendMessage() {
+				const input = document.getElementById('chat-input');
+				const text = input.value.trim();
+				if (!text || !AppState.activeChatUid) { showToast('Select a user first'); return; }
+				input.value = '';
+				if (window.JekeDB) {
+					await window.JekeDB.sendMessage(AppState.activeChatUid, text).catch(() => showToast('Failed to send message'));
+				}
 			}
 		};
 
 		const ExploreLogic = {
-			category: 'all',
-			setCategory(cat) {
-				this.category = cat;
-				document.querySelectorAll('.explore-cat-btn').forEach(btn => {
-					const active = btn.dataset.ecat === cat;
-					btn.classList.toggle('bg-black', active);
-					btn.classList.toggle('text-white', active);
-					btn.classList.toggle('bg-gray-100', !active);
-					btn.classList.toggle('text-gray-600', !active);
-				});
-				this.render();
-			},
+			apps: [
+				{ title: 'XOX Game', icon: 'fa-solid fa-gamepad', code: '<div style="font-family:sans-serif;text-align:center;padding:30px"><h2>XOX Miniapp</h2><p>Ready to play inside JEKE Bridge!</p></div>' },
+				{ title: 'Calculator', icon: 'fa-solid fa-calculator', code: '<div style="font-family:sans-serif;text-align:center;padding:30px"><h2>Quick Calc</h2><p>Sandboxed Miniapp</p></div>' }
+			],
 			render() {
-				const el = document.getElementById('explore-feed-list');
-				if (!el) return;
-				let list = AppState.posts.filter(p => !p.deleted && !AppState.hiddenPostIds.includes(p.id));
-				if (this.category === 'media') list = list.filter(p => ['photo', 'video', 'short', 'audio'].includes(p.type));
-				else if (this.category !== 'all') list = list.filter(p => p.type === this.category);
-				list = AlgorithmLogic.rankFeed(list);
-				el.innerHTML = list.length ? list.map(p => PostsLogic.createCardHTML(p)).join('') : `<p class="text-center text-xs text-gray-400 py-6">No posts in this category yet.</p>`;
-				if (typeof lucide !== 'undefined') lucide.createIcons();
+				document.getElementById('explore-grid').innerHTML = this.apps.map(a => `
+				<button onclick="JekeBridge.openMiniapp('${a.title}', ${JSON.stringify(a.code)})" class="p-4 rounded-3xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex flex-col items-center gap-2 hover:scale-[1.02] transition-transform">
+					<div class="w-12 h-12 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-black flex items-center justify-center text-lg"><i class="${a.icon}"></i></div>
+					<span class="text-xs font-bold">${a.title}</span>
+				</button>`).join('');
 			}
 		};
 
 		const ProfileLogic = {
-			toggleDarkMode() {
-				AppState.isDarkMode = !AppState.isDarkMode;
-				document.documentElement.classList.toggle('dark', AppState.isDarkMode);
-				AppState.save();
-			},
 			cycleLanguage() {
 				const idx = (LANG_ORDER.indexOf(AppState.lang) + 1) % LANG_ORDER.length;
 				AppState.lang = LANG_ORDER[idx];
 				AppState.save();
 				this.applyLanguage();
-				showToast(`Language: ${AppState.lang}`);
 			},
 			applyLanguage() {
 				const dict = I18N[AppState.lang] || I18N.EN;
-				document.getElementById('lang-toggle-btn').innerText = AppState.lang;
+				document.getElementById('lang-btn').textContent = AppState.lang;
 				document.documentElement.dir = AppState.lang === 'AR' ? 'rtl' : 'ltr';
 				document.querySelectorAll('[data-i18n]').forEach(el => {
-					const k = el.getAttribute('data-i18n');
-					if (dict[k]) el.innerText = dict[k];
+					const k = el.dataset.i18n;
+					if (dict[k]) el.textContent = dict[k];
 				});
-				const sInp = document.getElementById('search-input');
-				if (sInp && dict.searchPlaceholder) sInp.placeholder = dict.searchPlaceholder;
+				const s = document.getElementById('search-input');
+				if (s) s.placeholder = dict.searchPlaceholder;
 			},
-			renderHeader() {
-				document.getElementById('profile-avatar-circle').innerText = AppState.userProfile.initials;
-				document.getElementById('profile-display-name').innerText = AppState.userProfile.name;
-				document.getElementById('profile-display-handle').innerText = `${AppState.userProfile.handle} • ${AppState.userProfile.location || 'Vientiane'}`;
-				document.getElementById('profile-display-bio').innerText = AppState.userProfile.bio;
-				document.getElementById('profile-following-count').innerText = AppState.following.length;
-				document.getElementById('profile-friends-count').innerText = AppState.friends.length;
-				const linksBox = document.getElementById('profile-display-links');
-				if (linksBox) {
-					if (AppState.userProfile.link) {
-						linksBox.classList.remove('hidden');
-						linksBox.innerHTML = `<a href="${escapeHTML(AppState.userProfile.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-semibold text-blue-600 hover:underline">${escapeHTML(AppState.userProfile.link)}</a>`;
-					} else linksBox.classList.add('hidden');
-				}
-			},
-			switchSubTab(tab) {
-				document.querySelectorAll('.profile-sub-btn').forEach(btn => {
-					const active = btn.dataset.subtab === tab;
-					btn.classList.toggle('bg-black', active);
-					btn.classList.toggle('text-white', active);
-					btn.classList.toggle('text-gray-600', !active);
-				});
-				document.getElementById('profile-posts')?.classList.toggle('hidden', tab !== 'mine');
-				document.getElementById('profile-saved-posts')?.classList.toggle('hidden', tab !== 'saved');
-				document.getElementById('profile-trash-posts')?.classList.toggle('hidden', tab !== 'trash');
-			},
-			openEditProfileModal() {
-				document.getElementById('edit-profile-name').value = AppState.userProfile.name;
-				document.getElementById('edit-profile-handle').value = AppState.userProfile.handle;
-				document.getElementById('edit-profile-bio').value = AppState.userProfile.bio;
-				document.getElementById('edit-profile-link').value = AppState.userProfile.link || '';
-				document.getElementById('edit-profile-modal')?.classList.remove('hidden');
-			},
-			closeEditProfileModal() { document.getElementById('edit-profile-modal')?.classList.add('hidden'); },
-			saveProfileChanges() {
-				AppState.userProfile.name = document.getElementById('edit-profile-name').value.trim() || AppState.userProfile.name;
-				AppState.userProfile.handle = document.getElementById('edit-profile-handle').value.trim() || AppState.userProfile.handle;
-				AppState.userProfile.bio = document.getElementById('edit-profile-bio').value.trim();
-				AppState.userProfile.link = document.getElementById('edit-profile-link').value.trim();
-				AppState.userProfile.initials = AppState.userProfile.name.slice(0, 2).toUpperCase();
+			toggleDarkMode() {
+				AppState.isDarkMode = !AppState.isDarkMode;
+				document.documentElement.classList.toggle('dark', AppState.isDarkMode);
 				AppState.save();
-				if (window.JekeRealAuth) window.JekeRealAuth.saveProfile(AppState.userProfile);
-				this.renderHeader();
-				this.closeEditProfileModal();
-				showToast('Profile updated!');
 			},
-			shareProfile() {
-				try {
-					const ta = document.createElement('textarea');
-					ta.value = `${AppState.userProfile.name} (${AppState.userProfile.handle}) on JEKE`;
-					document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-				} catch (e) {}
-				showToast('Profile link copied!');
+			switchTab(tab) {
+				AppState.profileTab = tab;
+				document.querySelectorAll('.ptab-btn').forEach(b => {
+					const active = b.dataset.ptab === tab;
+					b.className = active ? 'ptab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-black' : 'ptab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300';
+				});
+				this.renderPosts();
+			},
+			render() {
+				const p = AppState.userProfile;
+				document.getElementById('profile-header').innerHTML = `
+					<div class="flex items-center justify-between">
+						<div class="flex items-center gap-3">
+							<div class="w-14 h-14 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-black text-xl">${escapeHTML(p.initials || 'G')}</div>
+							<div>
+								<h2 class="text-base font-black">${escapeHTML(p.name)}</h2>
+								<p class="text-xs text-zinc-500">${escapeHTML(p.handle)}</p>
+							</div>
+						</div>
+						<button onclick="SocialLogic.openFriendsModal()" class="px-3 py-1.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-bold">People</button>
+					</div>
+					<div class="flex gap-2">
+						${AppState.authUser ? `<button onclick="AuthLogic.logout()" class="flex-1 py-2 rounded-xl bg-red-500/10 text-red-500 text-xs font-bold">Sign Out</button>` : `<button onclick="AuthLogic.openModal()" class="flex-1 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-black text-xs font-bold">Sign In</button>`}
+					</div>`;
+				this.renderPosts();
+			},
+			renderPosts() {
+				const box = document.getElementById('profile-posts');
+				let list = [];
+				if (AppState.profileTab === 'posts') list = AppState.posts.filter(p => !p.deleted && p.uid === AppState.authUser?.uid);
+				if (AppState.profileTab === 'saved') list = AppState.posts.filter(p => !p.deleted && AppState.savedPostIds.includes(String(p.id)));
+				if (AppState.profileTab === 'trash') list = AppState.posts.filter(p => p.deleted && p.uid === AppState.authUser?.uid);
+				box.innerHTML = list.length ? list.map(p => PostsLogic.createCardHTML(p)).join('') : `<p class="text-xs text-zinc-500 text-center py-8">Nothing here yet.</p>`;
 			}
 		};
 
-		// ==========================================
-		// 6.5. Auth Logic (Email/Password + Social + Session Token)
-		// ==========================================
-		const AuthLogic = {
-			mode: 'signin',
-			requireAuth(action = 'continue') {
-				if (AppState.authUser) return true;
-				this.openLoginModal(`Please sign in to ${action}`);
-				return false;
-			},
-			openLoginModal(subtitle) {
-				const subEl = document.getElementById('auth-modal-subtitle');
-				if (subEl) subEl.innerText = subtitle || 'Sign in or create an account to continue';
-				document.getElementById('auth-error-msg')?.classList.add('hidden');
-				this.switchMode('signin');
-				document.getElementById('login-modal').classList.remove('hidden');
-				if (typeof lucide !== 'undefined') lucide.createIcons();
-			},
-			closeLoginModal() {
-				document.getElementById('login-modal').classList.add('hidden');
-			},
-			switchMode(mode) {
-				this.mode = mode;
-				document.querySelectorAll('.auth-mode-btn').forEach(btn => {
-					const active = btn.dataset.amode === mode;
-					btn.classList.toggle('bg-black', active);
-					btn.classList.toggle('text-white', active);
-					btn.classList.toggle('text-gray-600', !active);
-				});
-				document.getElementById('auth-name-wrap')?.classList.toggle('hidden', mode !== 'signup');
-				const submitBtn = document.getElementById('auth-submit-btn');
-				if (submitBtn) submitBtn.innerText = mode === 'signup' ? 'Create Account' : 'Sign In';
-				document.getElementById('auth-error-msg')?.classList.add('hidden');
-			},
-			async submitEmailAuth(e) {
-				e.preventDefault();
-				const email = (document.getElementById('auth-email-input')?.value || '').trim().toLowerCase();
-				const password = document.getElementById('auth-password-input')?.value || '';
-				const nameInp = (document.getElementById('auth-name-input')?.value || '').trim();
-				const errEl = document.getElementById('auth-error-msg');
-				const submitBtn = document.getElementById('auth-submit-btn');
-
-				if (!email.includes('@') || password.length < 6) {
-					if (errEl) {
-						errEl.innerText = 'Please enter a valid email and password (min 6 characters).';
-						errEl.classList.remove('hidden');
-					}
-					return;
-				}
-
-				if (errEl) errEl.classList.add('hidden');
-				if (submitBtn) submitBtn.disabled = true;
-
-				try {
-					if (window.JekeRealAuth) {
-						await window.JekeRealAuth.signInEmail(email, password, this.mode === 'signup', nameInp);
-						this.closeLoginModal();
-						document.getElementById('auth-password-input').value = '';
-						showToast(this.mode === 'signup' ? 'Account created & signed in!' : 'Signed in successfully!');
-						return;
-					}
-					throw new Error('Cloud Auth is not configured in this environment.');
-				} catch (err) {
-					if (errEl) {
-						errEl.innerText = err.message || 'Authentication failed. Please try again.';
-						errEl.classList.remove('hidden');
-					}
-				} finally {
-					if (submitBtn) submitBtn.disabled = false;
-				}
-			},
-			async loginWith(provider) {
-				const errEl = document.getElementById('auth-error-msg');
-				if (errEl) errEl.classList.add('hidden');
-				try {
-					if (provider === 'Google' && window.JekeRealAuth) {
-						await window.JekeRealAuth.signInGoogle();
-						this.closeLoginModal();
-						showToast('Signed in with Google!');
-						return;
-					}
-					showToast(`${provider} login is not enabled yet. Please use Google or Email.`);
-				} catch (err) {
-					if (errEl) {
-						errEl.innerText = err.message || `Failed to sign in with ${provider}.`;
-						errEl.classList.remove('hidden');
-					}
-				}
-			},
-			async logout() {
-				try {
-					if (window.JekeRealAuth) await window.JekeRealAuth.signOutUser();
-				} catch (e) {}
-				AppState.authUser = null;
-				AppState.userProfile = { name: 'You (Guest User)', handle: '@jeke_member', bio: 'Sharing clean ideas & minimal designs', link: '', location: 'Vientiane', initials: 'ME' };
-				AppState.save();
-				this.renderStatus();
-				ProfileLogic.renderHeader();
-				showToast('Signed out');
-			},
-			renderStatus() {
-				const title = document.getElementById('auth-status-title');
-				const sub = document.getElementById('auth-status-sub');
-				const btn = document.getElementById('auth-action-btn');
-				const badge = document.getElementById('auth-provider-badge');
-				if (!title || !sub || !btn || !badge) return;
-				if (AppState.authUser) {
-					title.innerText = `Connected with ${AppState.authUser.provider}`;
-					sub.innerText = AppState.authUser.email || 'Session Token Active';
-					btn.innerText = 'Sign Out';
-					btn.className = 'px-3.5 py-1.5 rounded-xl bg-red-50 text-red-600 text-[11px] font-semibold flex-shrink-0 hover:bg-red-100 transition-colors';
-					btn.onclick = () => AuthLogic.logout();
-					badge.className = 'w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px] font-bold flex-shrink-0';
-					badge.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i>`;
-				} else {
-					title.innerText = 'Guest Mode';
-					sub.innerText = 'Sign in to sync your account';
-					btn.innerText = 'Sign In';
-					btn.className = 'px-3.5 py-1.5 rounded-xl bg-black text-white text-[11px] font-semibold flex-shrink-0 hover:opacity-90 transition-opacity';
-					btn.onclick = () => AuthLogic.openLoginModal();
-					badge.className = 'w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-[11px] font-bold flex-shrink-0';
-					badge.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4"></i>`;
-				}
-				if (typeof lucide !== 'undefined') lucide.createIcons();
-			}
-		};
-
-		// ==========================================
-		// 7. Boot Application & Smart Header Scroll
-		// ==========================================
-		window.onload = function() {
+		window.addEventListener('DOMContentLoaded', () => {
 			AppState.load();
-			document.addEventListener('click', () => {
-				if (PostsLogic.openMenuPostId !== null) {
-					PostsLogic.openMenuPostId = null;
-					PostsLogic.renderAll();
-				}
-			});
-			window.addEventListener('message', (e) => JekeBridge.handleMessage(e));
-			if (AppState.isDarkMode) document.documentElement.classList.add('dark');
-
-			NavRouter.register('home', {
-				showHomeChrome: true,
-				onEnter: () => { StoriesLogic.renderBar(); PostsLogic.renderAll(); }
-			});
-			NavRouter.register('search', {
-				onEnter: () => { document.getElementById('search-input')?.focus(); }
-			});
-			NavRouter.register('explore', {
-				onEnter: () => { ExploreLogic.render(); }
-			});
-			NavRouter.register('profile', {
-				onEnter: () => { AuthLogic.renderStatus(); ProfileLogic.renderHeader(); PostsLogic.renderAll(); }
-			});
-
+			document.documentElement.classList.toggle('dark', AppState.isDarkMode);
 			ProfileLogic.applyLanguage();
-			AuthLogic.renderStatus();
-			ProfileLogic.renderHeader();
 			StoriesLogic.renderBar();
-			PostsLogic.renderAll();
-			ExploreLogic.render();
-			NavRouter.go('home');
+			PostsLogic.renderFeed();
+		});
+	</script>
+
+	<!-- Firebase Real Auth & Firestore Sync -->
+	<script type="module">
+		import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+		import {
+			getAuth, onAuthStateChanged,
+			signInWithEmailAndPassword, createUserWithEmailAndPassword,
+			GoogleAuthProvider, signInWithPopup, signOut, updateProfile
+		} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+		import {
+			getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot
+		} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+		const firebaseConfig = {
+			apiKey: "AIzaSyB5cYQ0cPh7QUFW_FQg-ob55xk74ccUTVw",
+			authDomain: "jeke-web-app.firebaseapp.com",
+			projectId: "jeke-web-app",
+			storageBucket: "jeke-web-app.firebasestorage.app",
+			messagingSenderId: "492602627017",
+			appId: "1:492602627017:web:3e5be30985813f31340e18"
 		};
+
+		const app = initializeApp(firebaseConfig);
+		const auth = getAuth(app);
+		const db = getFirestore(app);
+		const appId = 'jeke-web-app';
+
+		const dot = document.getElementById('cloud-status-dot');
+		if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+
+		window.JekeRealAuth = {
+			signInEmail: (email, pass) => signInWithEmailAndPassword(auth, email, pass),
+			signUpEmail: async (email, pass, name) => {
+				const cred = await createUserWithEmailAndPassword(auth, email, pass);
+				await updateProfile(cred.user, { displayName: name });
+				return cred;
+			},
+			signInGoogle: () => signInWithPopup(auth, new GoogleAuthProvider()),
+			signOut: () => signOut(auth)
+		};
+
+		window.JekeDB = {
+			createPost: (data) => addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'posts'), data),
+			updatePost: (id, patch) => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'posts', id), patch),
+			createStory: (data) => addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'stories'), data),
+			deleteStory: (id) => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'stories', id)),
+			sendMessage: (toUid, text) => addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'messages'), {
+				fromUid: auth.currentUser?.uid,
+				toUid,
+				text,
+				createdAt: Date.now()
+			})
+		};
+
+		onAuthStateChanged(auth, async (user) => {
+			if (user) {
+				const name = user.displayName || user.email?.split('@')[0] || 'User';
+				const profile = {
+					uid: user.uid,
+					name,
+					handle: '@' + name.toLowerCase().replace(/\s+/g, ''),
+					initials: name.slice(0, 2).toUpperCase(),
+					bio: ''
+				};
+				AppState.authUser = user;
+				AppState.userProfile = profile;
+				AppState.save();
+				setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', user.uid), profile, { merge: true }).catch(() => {});
+			} else {
+				AppState.authUser = null;
+			}
+			PostsLogic.renderFeed();
+			if (AppState.currentTab === 'profile') ProfileLogic.render();
+		});
+
+		onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'posts'), (snap) => {
+			AppState.posts = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+			PostsLogic.renderFeed();
+			if (AppState.currentTab === 'profile') ProfileLogic.renderPosts();
+		}, () => {});
+
+		onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'stories'), (snap) => {
+			AppState.stories = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+			StoriesLogic.renderBar();
+		}, () => {});
+
+		onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
+			AppState.allUsers = snap.docs.map(d => ({ ...d.data(), uid: d.id }));
+		}, () => {});
+
+		onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'messages'), (snap) => {
+			AppState.messages = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+			SocialLogic.renderMessages();
+		}, () => {});
 	</script>
 </body>
 </html>
